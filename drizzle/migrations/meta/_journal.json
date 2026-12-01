@@ -1,0 +1,475 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791532340761,
+      "tag": "0000_speed_test_satisfaction",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791782626031,
+      "tag": "0001_close_maintenance_request_rpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792103526178,
+      "tag": "0002_applications_not_linked_to_uploaded_students",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792103943807,
+      "tag": "0003_student_linking_admin_tools",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792104560856,
+      "tag": "0004_link_applicant_overlap_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792105038087,
+      "tag": "0005_restrict_student_link_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792106291372,
+      "tag": "0006_reuse_own_student_record_on_apply",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792107398459,
+      "tag": "0007_usage_events_country",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792107932259,
+      "tag": "0008_maintenance_students_own_reports_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792108099423,
+      "tag": "0009_maintenance_rep_own_and_funder_view",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792109427845,
+      "tag": "0010_speedtest_screenshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792109545925,
+      "tag": "0011_maintenance_buildings_include_funders",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792110514015,
+      "tag": "0012_reps_see_fellow_rep_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792111633541,
+      "tag": "0013_self_assessment_requires_purchase",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792111650140,
+      "tag": "0014_self_assessment_purchase_status_relax",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1792131479005,
+      "tag": "0015_funder_signup_requires_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792166172258,
+      "tag": "0016_create_voice_threads",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792167505237,
+      "tag": "0017_whatsapp_concierge_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792749743521,
+      "tag": "0018_broaden_opportunity_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792751045163,
+      "tag": "0019_student_discipline_choices",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792753015869,
+      "tag": "0020_finance_entry_invoice_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792753808016,
+      "tag": "0021_student_assistance_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792775875757,
+      "tag": "0022_employer_sees_only_real_applicants",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793020977278,
+      "tag": "0023_opportunity_source_alumni",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793021104136,
+      "tag": "0024_alumni_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793022164530,
+      "tag": "0025_alumni_self_registration_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793080630497,
+      "tag": "0026_alumni_officer_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793080716642,
+      "tag": "0027_alumni_office_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793082413669,
+      "tag": "0028_alumni_university_and_partner_opportunities",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1793975063936,
+      "tag": "0029_cleaning_services",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1793975699155,
+      "tag": "0030_harden_opportunity_review_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793975804819,
+      "tag": "0031_opportunity_review_guard_reject_not_mask",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794632408016,
+      "tag": "0032_security_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794632576236,
+      "tag": "0033_emergency_alert_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794638256149,
+      "tag": "0034_accreditation_requirements_readable",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794681725075,
+      "tag": "0035_security_company_dispatch",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794813393705,
+      "tag": "0036_accreditation_mandatory_certificates_and_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794814248433,
+      "tag": "0037_accreditation_checklist_mandatory_certificates",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794816756378,
+      "tag": "0038_accreditation_standard_and_university_additions",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794816837794,
+      "tag": "0039_guard_standard_certificate_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794819205921,
+      "tag": "0040_accreditation_zoning_plans_structural_standard",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794831998353,
+      "tag": "0041_accreditation_staff_and_landlord_create",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1794832161510,
+      "tag": "0042_accreditation_audit_skip_deleted_application",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794836837030,
+      "tag": "0043_accreditation_ratios_room_safety_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1794837974968,
+      "tag": "0044_photo_stamps_and_onsite_residence_location",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1794838079066,
+      "tag": "0045_verify_photo_by_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1794838191106,
+      "tag": "0046_photo_capture_contractor_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794839098005,
+      "tag": "0047_accreditation_wifi_four_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1794858536501,
+      "tag": "0048_scorecard_from_checklist",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794860166652,
+      "tag": "0049_landlord_payout_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794861015770,
+      "tag": "0050_accreditation_missing_standard_certificates",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1794861429467,
+      "tag": "0051_pay_release_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1794863285646,
+      "tag": "0052_restrict_area_weights_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1794864599904,
+      "tag": "0053_accreditation_decision_reasons",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1794865099296,
+      "tag": "0054_restrict_accreditation_requirements_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1794865237130,
+      "tag": "0055_public_listing_keeps_approved_accreditation",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1794865404100,
+      "tag": "0056_hide_university_commercial_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795086541035,
+      "tag": "0057_campus_maintenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795087107639,
+      "tag": "0058_campus_maintenance_institutional_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1795087432535,
+      "tag": "0059_campus_teams_inspections",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795087454769,
+      "tag": "0060_list_university_staff",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1795088152323,
+      "tag": "0061_university_staff_departments",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795092866517,
+      "tag": "0062_accommodation_ownership",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1795093226629,
+      "tag": "0063_campus_inspection_staff_accommodation",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1795168826205,
+      "tag": "0064_campus_staff_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1795168872640,
+      "tag": "0065_campus_route_notice_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1795168898069,
+      "tag": "0066_campus_route_keep_assignee",
+      "breakpoints": true
+    }
+  ]
+}

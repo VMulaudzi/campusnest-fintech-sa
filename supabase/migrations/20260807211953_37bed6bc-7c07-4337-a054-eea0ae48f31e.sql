@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.staff_university_id() TO authenticated;

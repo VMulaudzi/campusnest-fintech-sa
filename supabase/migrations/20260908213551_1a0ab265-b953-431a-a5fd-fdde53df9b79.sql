@@ -1,0 +1,2 @@
+ALTER TABLE public.pay_allocations DROP CONSTRAINT pay_allocations_category_check;
+ALTER TABLE public.pay_allocations ADD CONSTRAINT pay_allocations_category_check CHECK (category = ANY (ARRAY['accommodation','meals','transport','books','data','stipend','emergency','living_allowance','tuition','other']));

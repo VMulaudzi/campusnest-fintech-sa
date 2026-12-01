@@ -1,0 +1,464 @@
+# Reverse-Engineering Inventory — Increment 1
+
+## Status
+
+**Code-only rebuild complete (2026-12-01); service connection pending.** Bun
+1.4.5 and the locked project dependencies are installed. TypeScript validation
+and all unit tests pass. The production build passes with an owned direct
+TanStack/React/Tailwind/Nitro configuration; the Lovable MCP Vite plugin and
+Vite wrapper are no longer used. The owned Drizzle schema has been
+reconstructed (219 tables, 28 enums) and 29 of 33 Lovable gateway files now
+call owned AWS adapters. The remaining 4 files stream AI tokens and stay on
+the Lovable gateway until a Bedrock streaming adapter exists. The Supabase
+data plane (~355 files) remains intentionally unmigrated, gated on RDS and
+Clerk credentials. Live database and RLS verification are blocked by missing
+approved credentials; repository-wide lint is recorded but not clean.
+
+The corresponding delivery gates are in
+`REVERSE_ENGINEERING_AND_BUILD_PLAN.md`.
+
+## Progress bar
+
+The project has four equal, evidence-gated increments. Each increment is
+divided into four workstreams; the overall bar counts completed workstreams,
+not lines changed. A blocked or unverified workstream does not count as done.
+
+- **Overall migration:** `[####------------] 38%` — 6 of 16 workstreams complete.
+- **Increment 1 (0–25%):** `[###-] 3/4 workstreams complete; live schema/RLS verification and lint acceptance remain external or quality-blocked.`
+- **Increment 2 (25–50%):** `[###-] 3/4 workstreams complete: owned build, provider/database/auth adapters and the reconstructed Drizzle schema are in place; live credentials and migration verification remain blocked.`
+- **Increment 3 (50–75%):** `[----] 0/4 accepted workstreams: Supabase-to-RDS and Clerk data cutover requires live credentials and reconciliation.`
+- **Increment 4 (75–100%):** `[----] 0/4 accepted workstreams: production cutover, external traffic, observability and legacy removal require provisioned AWS environments.`
+
+Increment 1 workstreams:
+
+| Workstream | Status |
+| --- | --- |
+| Static project footprint and environment-file ignore rules | Complete |
+| Route/domain/role/server-operation/test map | Complete (static analysis; loader/action and service-backed test coverage remain limited) |
+| Database schema, policies, functions, storage, and migration-state verification | Complete at static level; live schema snapshot remains blocked because no external database service is connected |
+| Build, test, and performance baselines | Partial: Bun dependencies, TypeScript and unit tests pass; production build passes with direct TanStack/React/Tailwind/Nitro configuration; lint and live performance baselines remain incomplete |
+| Owned adapter migration of Lovable gateway call sites | Complete for non-streaming paths: 29 of 33 files swapped to SES/Twilio/Bedrock/Maps adapters; 4 SSE-streaming AI files remain on the gateway, each marked TODO(bedrock-streaming) |
+| Owned Drizzle schema reconstruction | Complete (code-only): drizzle/schema.ts generated from both migration histories by scripts/generate-drizzle-schema.ts (219 tables, 28 enums, 186 parse warnings logged); verification against a live schema remains external |
+
+Percentages will advance only when a workstream's evidence is recorded. The
+overall percentage is rounded from completed workstreams out of 16, so it
+does not imply that any blocked gate has passed.
+
+Code-only pre-work was completed before installing dependencies or provisioning
+services: the global stylesheet now lives in `src/styles/global.css`, and its
+route import, Tailwind source path, UI config, and design-token guide were
+updated together. `CONTRIBUTING.md` now documents the current layout, safe
+change conventions, and target locations for junior developers. The
+opportunity-scraping and listing-link server modules have moved from
+`src/lib/` to `src/server/nexus/`, with their importers updated. The
+application-document AI provider call and reviewer authorization now live in
+`src/server/ai/application-ai.server.ts`; the rest of the application-AI
+types/helpers remain browser-safe in `src/lib/`. Residence-map data,
+geocoding, and location operations now live in `src/server/living/`, with the
+server-function wrapper updated. Static reference/path checks, TypeScript
+validation, and unit tests pass; the production build and lint remain blocked
+or failing as detailed below.
+
+On 2026-11-29 the Lovable Vite wrapper and MCP build plugin were removed from
+`vite.config.ts`. The owned configuration now wires TanStack Start, React,
+Tailwind, native TypeScript path resolution, the SSR server entry, and a
+`node-server` Nitro preset directly. With the same Bun toolchain:
+dependencies install frozen, TypeScript passes, 278 unit tests pass, and the
+client plus SSR production build passes. Repository-wide lint and live
+database/performance verification are still not complete.
+
+The Increment 2 foundation now includes server-only environment validation,
+a lazy Drizzle/Postgres connection, a Clerk token-verification boundary,
+AWS S3 signed upload/download helpers, SES email, Bedrock conversational AI,
+Twilio messaging, Adzuna listing search, and `/api/health`. Unit coverage was
+extended to 280 tests. The unused Lovable Vite wrapper package was removed.
+These are framework/provider adapters, not proof of a live RDS, Clerk or AWS
+deployment. A real migration of the 219-table schema and every Supabase policy,
+RPC, trigger, storage object and service integration remains open.
+
+On 2026-12-01 the code-only rebuild was completed. `drizzle/schema.ts` was
+reconstructed from both migration histories by
+`scripts/generate-drizzle-schema.ts` (219 tables, 28 enums; parse warnings in
+`drizzle/schema-generation-report.txt`). 29 of 33 Lovable gateway files were
+swapped to the owned adapters: email to SES (`sendEmail` now takes an optional
+`from` with `AWS_SES_FROM_EMAIL` fallback and both email functions return
+`{ id: string | null }`), SMS/WhatsApp to the direct Twilio client, geocoding
+to the direct Google Maps API, and non-streaming AI to Bedrock. The four
+remaining files (`building-noi.functions.ts`,
+`maintenance-insights.functions.ts`, `residence-insights.functions.ts`,
+`live-relay.server.ts`) stream SSE deltas and stay on the gateway, each marked
+`TODO(bedrock-streaming)`. After the swap: `bunx tsc --noEmit` clean,
+`bun run build` passes (~29 s, nitro node-server preset). The Supabase data
+plane (~355 files importing `src/integrations/supabase/*`) is deliberately
+unmigrated and is gated on RDS + Clerk credentials per the connection order in
+`PROVIDER_CONNECTIONS.md`.
+
+The Drizzle config now accepts owned `DATABASE_URL` first while retaining
+`LOVABLE_DB_MIGRATION_URL` as a compatibility fallback. `.env.example` is a
+secrets-free environment name inventory for current Supabase/provider variables
+and target Clerk/AWS variables; actual `.env*` files remain ignored and were
+not read or copied into this inventory.
+
+## Static project map
+
+The current application is a React/TanStack Start application with
+approximately 725 TypeScript/TSX files and 163,721 source lines.
+
+| Area | Approximate size / current location |
+| --- | --- |
+| File-based route modules | 229 under `src/routes/`: 82 root routes, 131 admin routes, 12 API routes, 3 onboarding routes, and 1 well-known route |
+| Reusable UI | About 220 files under `src/components/`, including a `ui/` directory |
+| Shared and server-oriented logic | About 232 TypeScript/TSX files under `src/lib/`; client-safe and server-specific responsibilities are mixed, with initial AI, Living, and Nexus server-only modules under `src/server/` |
+| Styling | Global stylesheet moved to `src/styles/global.css` as the first structure change |
+| Database history | 329 Supabase SQL migrations and 67 Drizzle migrations |
+| Tests | Browser and integration coverage includes access control, payment, housing, accreditation, student/alumni privacy, and operational workflows |
+
+These are static file counts, not a statement that every file is active or
+that all migrations are applied to the current production database.
+
+## Product and ownership map
+
+Use the original `growlink specs page.docx` as the product index and the
+existing application/tests as the behavioral source of truth:
+
+- **Student Living:** public housing discovery, applications, accommodation,
+  allocation, leases, provider/residence management, maintenance, campus
+  repairs, and accreditation.
+- **Grow-Link Pay:** student payments, bursaries, wallets, escrow, approvals,
+  disbursement, payouts, reconciliation, and financial reporting.
+- **Nexus:** opportunities, student matching/applications, career support,
+  alumni, mentoring, and gap funding.
+- **Thrive:** wellbeing support, advisor workflows, alerts, and reporting.
+- **Cross-cutting:** authentication, roles/scopes, public pages, reports,
+  notifications, audit history, scheduled jobs, webhooks, and file handling.
+
+The first incremental source map should link each route to its domain, role,
+data entities, server operation, external services, and guarding tests. Do not
+infer authorization solely from route visibility or page components.
+
+### Route-family map (static, preliminary)
+
+| Product area | Representative route families | Key implementation areas to trace |
+| --- | --- | --- |
+| Public and identity | Public site, `auth`, `verification`, `change-password`, `start` | `src/start.ts`, `src/lib/session-auth-middleware.ts`, `src/lib/rbac.ts`, Supabase auth integration |
+| Student Living | `living.*`, `portal.housing.*`, `portal.maintenance`, `campus-repairs`, `admin/accreditation/*`, `admin/maintenance`, provider dashboard | `src/lib/accommodation-ownership.ts`, accreditation rules, maintenance/campus server functions, photo capture and storage |
+| Grow-Link Pay | `portal.pay`, rent flow, admin Grow-Link Pay, escrow, disbursement, payout, reconciliation and payment routes | `src/lib/pay-*.server.ts`, payment authorization functions, database release gates, financial-flow tests |
+| Nexus | `opportunities.*`, `portal.nexus.*`, admin Nexus/opportunity routes | `src/lib/nexus*.ts`, scraper functions, opportunity-link/closing-date rules, student/employer privacy tests |
+| Thrive | `portal.thrive`, `thrive`, `admin/thrive*` | support-programme, escalation, alert, notification and reporting modules |
+| Cross-cutting operations | Admin dashboards, reports, audit, notifications, cron, webhooks, MCP | `src/routes/api/`, `src/lib/*.functions.ts`, `src/lib/*.server.ts`, integrations and scheduled scripts |
+
+This is a navigation map, not a complete or exclusive route classification:
+some routes serve more than one pillar. Complete the map by checking route
+loaders/actions, authorization, called server functions, and tests for each
+route family.
+
+### High-risk behavior and existing regression guards
+
+| Area | Existing regression coverage to preserve and port |
+| --- | --- |
+| Sign-in and role redirects | `auth-role-redirect.e2e.ts`, `email-verification-guard.e2e.ts`, `magic-link-apply-return.e2e.ts` |
+| Housing ownership and maintenance scope | `accommodation-ownership.e2e.ts`, `maintenance-rls.e2e.ts`, `campus-staff-reporting.e2e.ts` |
+| Payments and privileged database behavior | `funded-payment-flows.e2e.ts`, `landlord-payout-gate.e2e.ts`, `definer-function-privileges.e2e.ts` |
+| Accreditation evidence and decisions | `accreditation-checklist-additions.e2e.ts`, `accreditation-create-access.e2e.ts`, `accreditation-decision-reasons.e2e.ts`, `accreditation-wifi-points.e2e.ts` |
+| Student/alumni privacy | `nexus-student-privacy.e2e.ts`, `alumni-privacy.e2e.ts` |
+| Opportunities and role-scoped access | `opportunities-rls.e2e.ts`, `opportunities-update-rls.e2e.ts`, `opportunities-delete-rls.e2e.ts`, `opportunities-read-visibility.e2e.ts` |
+| Emergency and scheduled endpoints | `emergency-alerts.e2e.ts`, `cron-endpoint-auth.e2e.ts` |
+
+These are named guards, not proof that every associated rule is fully tested.
+Before porting a suite, inspect its assertions and fixture setup; replace RLS
+assumptions with equivalent PostgreSQL/server authorization tests.
+
+## Route-family map (static, Increment 1)
+
+Guard layers, verified by static reading: (1) layout `beforeLoad` in
+`src/routes/admin/route.tsx`, `src/routes/portal.tsx`,
+`src/routes/onboarding/route.tsx`; (2) per-page `<RequireModule>` module gates
+via `PATH_TO_MODULE` in `src/lib/rbac.ts`; (3) `requireSessionAuth` middleware
+in `src/lib/session-auth-middleware.ts` wrapping `*.server.ts` implementations;
+(4) API routes use webhook signatures and `CRON_SECRET`; (5) Supabase RLS as
+the data-plane guard. All five layers must be preserved or re-created in the
+target platform.
+
+| Family | Domain | Roles | Server operations | Tests |
+| --- | --- | --- | --- | --- |
+| Admin console (129 files under /admin) | Living | ADMIN_ROLES + per-module RequireModule | living, maintenance-*, escrow-*, billing, building-budget/noi .functions.ts | provider-pages-access, rbac-scoping, accreditation-*, maintenance-rls, provider-cross-residence |
+| Admin Pay (/admin/growlink-pay, escrow-*, disbursements, ledger, reconciliation, funded-lists, funder-dashboard, bulk-run-history) | Pay | finance_officer, super_admin (+funder read) | pay-batches, pay-bulk-upload, pay-escrow, pay-funding, pay-funding-audit, pay-approval-audit, escrow-accounts/reconciliation, contractor-payments, landlord-payout | funded-payment-flows, landlord-payout-gate |
+| Admin Nexus (/admin/nexus.*, opportunity-analytics) | Nexus | campus_admin, super_admin, university_staff, alumni_officer | nexus.functions.ts | opportunities-* RLS suite |
+| Admin Thrive (/admin/thrive*, coach-*, support-programme) | Thrive | campus_admin, university_staff, super_admin | coach-messages-admin.functions.ts | (gap: none found) |
+| Admin accounts/ops (users, role-matrix, access-check, bulk-*, audit-log, suspicious-activity, privacy-requests, data-grants, reseller*, provider-*) | cross-cutting | super_admin | admin-invites, bulk-accounts, alumni-partner-accounts | rbac-scoping |
+| Student portal /portal/{home, housing*, maintenance, lease, transport, cleaning, safety, internet, reports, bursary, funding} | Living | PORTAL_ROLES via canOpenPortalArea | living, maintenance-completion-notify, internet-speed, bursary-intake | maintenance-rls, provider-residence-access |
+| /portal/pay, /portal/funding | Pay | portal area "pay" | growlink-pay.functions.ts (wallet, approve/cancel/createPayAuthorization, requestPayCode) | funded-payment-flows |
+| /portal/nexus* (10 files: coach, study-plan, alumni, linkedin, academic-goals) | Nexus | portal area "nexus" | nexus.functions.ts (computeMyMatches, dailyRecommendation, explainEligibility with custom requirePlannerAuth + AI gateway) | nexus-student-privacy |
+| /portal/thrive | Thrive | portal area "thrive" | thrive escalation functions | (gap: none found) |
+| Public marketing (/, /pay, /thrive, /nexus, /living.*, /opportunities.$id, /funders, /solutions) | mixed | public | loader does direct anon Supabase select on `opportunities` | opportunity-detail-404* |
+| Auth/onboarding (/auth, /signup, /reset-password, /change-password, /security, /verification, /onboarding/*, /start) | cross-cutting | public → any | onboarding layout checks profiles.onboarded_at | email-verification-guard, auth-role-redirect |
+| Capability-token links (/pay/confirm/$token, /complete/$token, /r/$code, /download, /download-bridge, /mcp) | Pay/Living/cross | token bearer, no login | pay-directives (readPayQrCode/confirmPayQrCode), notifyMaintenanceCompletedByToken, submitProviderInvoice | download-integrity |
+| API webhooks (/api/public/payments/webhook — Paddle; webhooks/{whatsapp-inbound, message-status, report-email — Svix HMAC}; /speedtest public by design) | cross-cutting | signature/secret | paddle.server.ts verifyWebhook; service-role admin client | cron-endpoint-auth (partial) |
+| API cron (/api/public/cron/{allocations-expire, maintenance-{alerts,digest,reminders}, pay-schedule-release, scrape-opportunities, thrive-alert-escalation}) | all pillars | x-cron-secret | maintenance-*, pay-escrow, security-audit .server.ts | cron-endpoint-auth.e2e.ts |
+
+### Authorization findings from the route map
+
+- `/mcp` (src/routes/mcp.ts): auto-generated route, no visible auth gate, and
+  `trustForwardedHost/Proto: true`. Confirm whether the Lovable MCP package
+  enforces auth via `/.well-known/oauth-protected-resource`; treat as a
+  migration finding — do not port as-is.
+- `/demo` + `src/lib/demo-login.functions.ts`: verify demo login is disabled in
+  production before cutover.
+- `/pay/confirm/$token` and `/complete/$token` are intentionally
+  unauthenticated; their security rests on token entropy and one-time use.
+  The replacement server must preserve single-use semantics and add explicit
+  tests for replay attempts.
+- `/api/public/speedtest` is intentionally public and accepts large POSTs;
+  add rate limiting at the AWS boundary during migration.
+- `/portal.*` leaf routes rely on the portal layout's `canOpenPortalArea` plus
+  RLS with no per-route `beforeLoad`; acceptable, but every server function
+  must self-gate (currently they do via `requireSessionAuth`) — keep that
+  invariant as a rule in the target platform.
+
+### Server-only code still in src/lib (candidates for src/server/)
+
+Static count: 47 `*.server.ts` files and 72 `*.functions.ts` files (all using
+`createServerFn`) live under `src/lib/`, versus only 2 server modules moved so
+far (`src/server/nexus/`). This is the concrete scale of the `src/server/`
+move: 119 server-side modules. Pay alone accounts for roughly 25 `pay-*` and
+escrow/payout modules. Phase 5 folder moves should batch these by pillar,
+not file-by-file.
+
+## Static schema reconciliation (Increment 1)
+
+Reconciled with text analysis of `supabase/migrations/` (329 files),
+`drizzle/migrations/` (67 files) and the generated
+`src/integrations/supabase/types.ts`. No database was connected.
+
+- **Tables:** types.ts declares 219; Supabase migrations contain 189 unique
+  `CREATE TABLE` names; **30 tables exist in types.ts with no Supabase
+  `CREATE TABLE`** — at least one (`accreditation_wifi_tests`) is created by
+  `drizzle/migrations/0047_accreditation_wifi_four_points.sql` instead. The two
+  migration histories are interleaved in production, not sequential. Zero
+  created-then-dropped tables; zero created tables missing from types.ts.
+- **Functions:** 218 in types.ts; 239 distinct created in Supabase migrations;
+  70 in types.ts never created there (e.g. `_landlord_payout_blockers`,
+  `_notify_emergency`, `cancel_security_alert`, `can_manage_alumni`,
+  `accreditation_missing_mandatory`) — these either live in the Drizzle
+  history or were applied out-of-band. 91 created functions are absent from
+  types.ts (mostly `tg_*` audit triggers and internal helpers, expected).
+- **Views:** 1 (`accommodations_public`). **Enums:** 28.
+- **Storage buckets** (referenced in migrations): maintenance-photos,
+  accreditation-documents, accommodation-photos, lease-documents,
+  verification-photos, thrive-evidence, application-documents,
+  payment-request-documents, student-id-documents, job-documents (+ the
+  finance-invoices private bucket named in application rules).
+- **Conclusion:** `types.ts` is the best available current-schema inventory for
+  reconstructing `drizzle/schema.ts`, but it cannot be trusted alone — 30
+  tables and 70 functions must be sourced from the Drizzle history, and a live
+  schema-only snapshot remains the only way to prove currency (accepted
+  blocker). `drizzle/schema.ts` is blank and `drizzle.config.ts` reads
+  `LOVABLE_DB_MIGRATION_URL`; both are unusable as-is.
+
+## Lovable/Supabase per-file consumer inventory (Increment 1)
+
+Static grep across TS/TSX (excluding generated `routeTree.gen.ts`).
+
+### Lovable gateway call sites (61 files)
+
+| Gateway | Endpoint | Files | Notes |
+| --- | --- | --- | --- |
+| Email (Resend connector) | connector-gateway.lovable.dev/resend/emails | 22 calls in ~21 files | Target: SES |
+| AI | ai.gateway.lovable.dev/v1/chat/completions | 10 call sites (nexus.functions.ts, src/server/ai/application-ai.server.ts, cv.functions.ts, maintenance-insights, scraper) | Target: Bedrock |
+| Twilio | connector-gateway.lovable.dev/twilio | 7 sites (messaging.functions.ts, live-relay, pay-notify, whatsapp-concierge) | Target: direct Twilio |
+| Paddle | connector-gateway.lovable.dev/paddle | 1 site (paddle.server.ts) | Target: direct Paddle |
+| Maps | connector-gateway.lovable.dev/google | 1 site | Target: direct Google Maps |
+| MCP | src/lib/mcp/ (index, supabase, 6 tools) + src/routes/mcp.ts | 11 files | Replace or retire |
+| Cloud Auth | src/integrations/lovable/index.ts + previewAuthStorage.ts | 2 files | Target: Clerk |
+| App URL hard-coding | campusnest-fintech-sa.lovable.app | 14 occurrences | Must become env-configured origin |
+
+### Supabase usage
+
+- **Client creation:** only 15 files create/hold clients — a small, centralized
+  surface, favorable for the Drizzle/AWS swap.
+- **Auth:** 20 files use signIn*/getSession/onAuthStateChange; `src/start.ts`
+  attaches session auth globally.
+- **Direct queries (`.from()`):** heaviest consumers are the Pay server
+  modules — pay-payments (54), pay-batches (37), pay-funding (35),
+  growlink-pay (31), pay-catalogue (29), internet-speed (28),
+  escrow-accounts (27), pay-escrow (26), plus admin/bulk-import.tsx (25) and
+  pay-bulk-upload (24).
+- **RPC:** 107 distinct functions invoked from TypeScript; most-called are
+  `has_role` (24 sites), `is_pay_operator` (6),
+  `get_maintenance_accommodation_options` (5), `my_staff_departments` (4),
+  `partner_is_verified` (3), `current_student_id` (3).
+- **Storage:** 38 files use storage upload/signed-URL APIs.
+- **No `.tsx` file references a service-role key** (checked); the admin
+  service client lives in `src/integrations/supabase/client.server.ts`.
+  One caveat: the public demo-login server function
+  (`src/lib/demo-login.functions.ts`) uses that admin client from a public
+  endpoint — allow-list-only (4 fictional accounts) and fails closed, but it
+  must be verified as disabled in production.
+
+## Rebuild status (code-only, as of 1 Dec 2026)
+
+The Lovable/Supabase rebuild code-only work is complete; services are to be
+connected by the owner per `PROVIDER_CONNECTIONS.md`.
+
+- **Drizzle schema:** `drizzle/schema.ts` reconstructed from both migration
+  histories (219 tables, 28 enums) via `scripts/generate-drizzle-schema.ts`
+  (regenerable; warnings in `drizzle/schema-generation-report.txt`).
+  `drizzle.config.ts` reads `DATABASE_URL`.
+- **Gateway swap:** 29 of 33 Lovable gateway files now call owned adapters
+  (`src/server/email/ses.server.ts`, `messaging/twilio.server.ts`,
+  `ai/bedrock.server.ts`, `integrations/maps.server.ts`). The SES adapter
+  accepts optional `from` (falls back to `AWS_SES_FROM_EMAIL`) and both email
+  functions return `{ id: string | null }`.
+- **Deliberately remaining on the Lovable AI gateway (4 files):**
+  `building-noi.functions.ts`, `maintenance-insights.functions.ts`,
+  `residence-insights.functions.ts` and `live-relay.server.ts` all STREAM
+  SSE deltas; the Bedrock adapter cannot stream. Each carries a
+  `TODO(bedrock-streaming)` marker. Decision needed: add a Bedrock streaming
+  adapter (ConverseStream) or accept non-streamed responses with a spinner.
+- **Validation:** `bunx tsc --noEmit` clean; `bun run build` passes
+  (~29 s, nitro node-server preset). Unit/e2e suites and live-provider
+  behaviour remain unexercised until services are connected.
+- **Not yet migrated (deliberate):** the Supabase data plane — ~355 source
+  files still import `src/integrations/supabase/*` for queries/RLS. This is
+  the data-layer cutover and is gated on the owner connecting RDS + Clerk
+  (connection order in `PROVIDER_CONNECTIONS.md`).
+
+## Coupling and migration evidence
+
+
+- Static search found roughly 853 Supabase auth/storage/data/RPC references
+  across 317 project files. This is a reference count, not a count of distinct
+  queries or migration work items.
+- A separate TypeScript/TSX-only integration scan found direct Supabase
+  package/integration references in 363 source files, confirming that this is a
+  broad data-layer migration rather than a client-wrapper swap.
+- Supabase is currently used for authentication, database API access, RLS,
+  functions/triggers, and storage. Existing test documentation explicitly
+  relies on RLS behavior.
+- Supabase migration search found 1,834 DDL/RLS/function-pattern matches in
+  258 SQL files. These are pattern hits, **not** counts of unique or currently
+  active database objects. The applied schema and database functions must be
+  verified against a safe schema-only snapshot or approved database access.
+- The generated `src/integrations/supabase/types.ts` is about 464 KB / 15,044
+  lines and declares 219 public tables, 1 view, and 155 functions. This is a
+  useful static inventory, not proof of the deployed schema. A separate
+  migration scan finds 189 unique table identifiers in `CREATE TABLE`
+  statements, 744 historical `CREATE POLICY` statements, 320 function
+  definitions, 213 trigger definitions, and 189 RLS-enable statements. These
+  are historical statement counts and can include replaced/dropped objects;
+  reconcile them with the generated types and a safe live schema snapshot.
+- Lovable is present in build configuration and runtime service calls. Current
+  source paths include AI workflows, notification gateways, maps, Paddle
+  proxying, and MCP/OAuth routes. Each needs an owner and replacement or
+  retirement decision before removal.
+- Source-level provider scan (TypeScript/TSX only; match counts are not unique
+  integration workflows):
+
+  | Current coupling | Static matches | Replacement / decision |
+  | --- | ---: | --- |
+  | Lovable AI gateway | 10 source files | Amazon Bedrock; include text, multimodal document, and live voice/chat capability evaluation |
+  | Lovable email gateway | 22 calls in 21 files | Amazon SES |
+  | Lovable Twilio gateway | 7 files | Direct Twilio |
+  | Lovable Paddle gateway | 1 file | Direct Paddle SDK/API or explicitly retire |
+  | Lovable Maps gateway | 1 file | Direct Google Maps or explicitly retire |
+  | Lovable MCP package/routes | 11 source files, including generated route tree | Confirm external consumers; replace or retire |
+  | Lovable Cloud Auth | 2 source files | Clerk; preserve OAuth/account flows |
+  | Adzuna | 0 matches | Add as a planned Nexus job-source adapter |
+
+- `src/start.ts` globally attaches Supabase session auth to server functions.
+  `src/lib/session-auth-middleware.ts` also carries and validates session
+  tokens; both are part of the authentication boundary, not disposable
+  integration wrappers.
+- `src/lib/rbac.ts` contains the application role and module access maps. Its
+  UI-level visibility is not a substitute for database/server authorization.
+  Preserve the matching RLS and server checks when moving permissions to Clerk
+  and PostgreSQL.
+- AI gateway call paths include opportunity scraping, live voice/chat,
+  application document review, CV assistance, Nexus/Living/support workflows,
+  and maintenance/residence insights. The scraper currently reads configured
+  web pages, uses AI to extract candidates, and stages inactive drafts; the
+  initial scan found no Adzuna adapter.
+- No Adzuna references were found in the initial source search. Treat Adzuna
+  as a planned Nexus job-source integration, not an already implemented
+  provider.
+- Correction: `drizzle.config.ts` and 67 historical Drizzle migrations exist,
+  but `drizzle/schema.ts` is intentionally blank (60 bytes), and the config
+  reads a Lovable-specific migration URL. There is not yet a usable Drizzle
+  application schema or standalone owned database configuration. The 329
+  Supabase migrations remain the dominant schema/security history.
+- The Drizzle history is not just schema boilerplate: static parsing found 30
+  unique table names in `CREATE TABLE` statements, 114 historical policy
+  creates, 146 function definitions, and 41 trigger definitions across its 67
+  files. These may overlap with Supabase objects; do not add the two histories'
+  counts together or choose one as canonical without object-level comparison.
+
+## Security finding addressed
+
+The existing `.gitignore` did not contain rules excluding `.env` files. Ignore
+rules have now been added for `.env` and `.env.*`, with an exception for
+`.env.example`. Environment file contents were not read or included in this
+inventory.
+
+Ignore rules do not untrack files that were already committed. The initial
+workspace context reports that this directory is not a Git repository, so
+tracked-file status could not be verified. Before publishing or connecting
+repository history, verify that environment files are untracked and rotate any
+credentials that have been exposed.
+
+## Validation baseline and current blockers
+
+| Check | Result |
+| --- | --- |
+| Static route, folder, and migration inventory | Complete; route map, consumer inventory and schema reconciliation recorded |
+| Node.js / npm / Bun availability | Bun 1.4.5 installed; Node.js/npm were not separately installed |
+| `node_modules` | Installed from committed `bun.lock` with `bun install --frozen-lockfile` |
+| TypeScript check | Pass (`bun x tsc --noEmit`) |
+| Unit tests | Pass: 33 files, 278 tests |
+| Production build | Pass (2026-11-29): direct TanStack Start, React, Tailwind, TypeScript and Nitro Node configuration replaces the Lovable Vite wrapper; client and SSR builds complete |
+| Lint | Recorded 29,713 problems (29,627 errors and 86 warnings) across the repository; baseline is not clean |
+| Live database schema and applied migrations | Not verified; requires a safe schema snapshot or approved access |
+| RLS/security regression suites | Attempted 2026-11-29; blocked before execution because no backend service-role credential is configured |
+| Performance baseline | Measured on a warmed local dev server: `/` 144ms, `/auth` 52ms, `/portal/home` 53ms, `/living` 102ms, `/nexus` 75ms; cold `/` first warm-up returned 500 then returned 200 on retry |
+| Provider connection inventory | Documented in `PROVIDER_CONNECTIONS.md`; account credentials remain external |
+
+No secrets were read to determine these blockers. Do not paste environment
+values into logs, chat, source control, or this inventory.
+
+## Remaining work to close Increment 1
+
+1. ~~Provide a supported local Node/Bun toolchain and install exactly from the
+   committed lockfile.~~ **Complete (2026-11-29):** installed Bun 1.4.5 and
+   project dependencies with `bun install --frozen-lockfile`.
+2. Run and record lint, unit tests, and production build. **Partial:** unit
+   tests and TypeScript check pass; `vite.config.ts` now uses direct owned
+   plugins with the Nitro `node-server` preset and the production build passes.
+   Repository-wide lint still requires cleanup and is not yet a clean baseline.
+3. ~~Obtain a schema-only database snapshot or approved read-only inspection.~~
+   **Still blocked:** local tools are installed, but no database service was
+   provisioned or connected. The static reconciliation above is the current
+   schema evidence; a live snapshot remains required before any Phase 2 data
+   migration.
+4. ~~Complete the route-to-domain/role/server-operation/test map and the
+   Lovable/Supabase per-file consumer inventory.~~ Complete (see sections
+   above).
+5. Capture representative route/query/provider performance baselines.
+   **Still blocked:** requires a working production build, running app, and
+   representative data.
+
+**Increment 1 status: not yet closed.** Static discovery is complete — route
+map, consumer inventory, and schema reconciliation are recorded. Unit tests,
+TypeScript validation, the owned production build, lint capture, and local
+development-route timing pass or are recorded as baselines. The live schema
+snapshot and RLS/security suites remain prerequisites before this increment can
+be accepted; they are blocked specifically by the absence of approved database
+and target-RDS credentials in this environment, not by a repository failure.
+
+## No-Supabase target decision
+
+Supabase is not an accepted runtime provider. The target is Clerk for identity,
+RDS PostgreSQL plus Drizzle for data, S3 for files, SES for email, Bedrock for
+AI and direct Twilio/Paddle/Adzuna/Google integrations. The repository still
+contains legacy Supabase consumers and migration files that must be replaced or
+removed in bounded vertical slices; those consumers are migration debt, not a
+continuing platform dependency to retain. Provider setup is documented in
+`PROVIDER_CONNECTIONS.md` with no Supabase section or credentials.

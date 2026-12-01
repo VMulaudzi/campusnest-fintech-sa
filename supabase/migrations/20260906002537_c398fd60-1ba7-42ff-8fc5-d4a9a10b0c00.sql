@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.tg_service_provider_self_guard() FROM PUBLIC, anon, authenticated;

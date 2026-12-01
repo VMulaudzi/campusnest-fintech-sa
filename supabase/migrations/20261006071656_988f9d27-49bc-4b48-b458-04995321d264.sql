@@ -1,0 +1,1 @@
+ALTER FUNCTION public.accommodation_is_accredited(uuid) SECURITY INVOKER;

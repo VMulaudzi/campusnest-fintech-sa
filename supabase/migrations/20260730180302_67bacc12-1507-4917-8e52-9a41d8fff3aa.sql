@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public._actor_email() TO authenticated;

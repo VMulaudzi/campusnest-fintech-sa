@@ -1,0 +1,82 @@
+# Contributing to Grow-Link
+
+This guide is the quick map for finding and safely changing code. The repository
+is being reorganized gradually; use the **current location** column until a
+migration is implemented and verified.
+
+## Where things live
+
+| What you are changing | Current location | Target direction |
+| --- | --- | --- |
+| A URL/page | `src/routes/` | `src/pages/` after TanStack route configuration is migrated |
+| App-wide styling and design tokens | `src/styles/global.css` | Keep shared styles under `src/styles/` |
+| Shared UI primitives | `src/components/ui/` | Keep app-wide primitives here |
+| Reusable product UI | `src/components/` | Group shared components by pillar when they are genuinely reused |
+| Pure rules and browser-safe helpers | `src/lib/` | Keep environment-neutral code out of server-only modules |
+| Server functions and integrations | `src/lib/*.functions.ts`, `src/lib/*.server.ts`, `src/integrations/`; initial AI, Living, and Nexus modules in `src/server/` | Move trusted code into `src/server/` by capability |
+| Supabase-generated database types | `src/integrations/supabase/types.ts` | Generated reference only; do not hand-edit |
+| Database history | `supabase/migrations/`, `drizzle/migrations/` | Do not add migrations until the two histories are reconciled |
+| Tests | `tests/`, `src/**/*.test.*` | Add focused regression tests alongside the existing test conventions |
+
+`src/server/` and `src/pages/` are target locations, not yet the current
+application structure beyond the initial application-AI module in
+`src/server/ai/`, residence map module in `src/server/living/`, and Nexus
+modules in `src/server/nexus/`. Do not move route modules or additional
+server functions there until the relevant route/build configuration and
+imports are migrated together.
+
+## Page and component conventions
+
+- Start with the matching file in `src/routes/`; TanStack file routes determine
+  URLs, loaders, actions, and route nesting.
+- Keep a one-use button or small helper in its page. Extract a component when
+  it is reused or when doing so makes a substantial page easier to understand.
+- Put shared design-system primitives in `src/components/ui/`. Do not create a
+  new file for every small control.
+- Keep product rules in shared rule modules rather than reimplementing them
+  differently in individual screens.
+- Keep styling in `src/styles/`; add a global token once and reuse it.
+- Use the existing `@/` import alias and naming patterns.
+- Never edit `src/routeTree.gen.ts` by hand. Change route configuration or route
+  files and let the TanStack tooling regenerate it.
+
+## Server and security boundaries
+
+- The current suffixes `*.server.ts` and `*.functions.ts` identify code that
+  may execute on the server. Check imports before moving or reusing it.
+- Do not import server-only modules or credentials into browser code.
+- Enforce authentication, role, ownership, and institution/building scope in
+  trusted server/database operations. Hiding a page or button is not
+  authorization.
+- Preserve database constraints, triggers, and RLS behavior while Supabase is
+  still active. In particular, do not bypass the established payment release,
+  student privacy, accreditation evidence, emergency alert, or photo-capture
+  controls.
+- Do not read, paste, log, or commit `.env` values. `.env` and `.env.*` are
+  ignored; `.env.example` may contain names and safe placeholders only.
+- Run database and end-to-end tests only against disposable or explicitly
+  approved test services. Never point fixtures or cleanup code at production.
+- Use [PROVIDER_CONNECTIONS.md](PROVIDER_CONNECTIONS.md) for AWS, Clerk,
+  Supabase, S3, SES, Bedrock, Twilio, Paddle, Adzuna, Maps and webhook setup.
+
+## Common commands
+
+This project uses Bun and the committed `bun.lock`:
+
+```powershell
+bun install --frozen-lockfile
+bun run lint
+bun run test:unit
+bun run build
+```
+
+Database-backed access-control tests need a dedicated test configuration and
+services. Follow `tests/README.md`; never substitute production credentials.
+Some browser suites also need the app running.
+
+## Current database caveat
+
+`drizzle/schema.ts` is intentionally blank, while the repository contains both
+Supabase and Drizzle migration histories. Do not treat either history as a
+complete, verified snapshot of the deployed schema. Follow
+`REVERSE_ENGINEERING_AND_BUILD_PLAN.md` before changing database structure.

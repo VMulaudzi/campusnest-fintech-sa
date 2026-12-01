@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.guard_gap_funding_student_update() FROM public, anon, authenticated;

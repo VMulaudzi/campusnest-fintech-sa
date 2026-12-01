@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /dashboard
+Disallow: /accommodations
+Disallow: /rooms
+Disallow: /students
+Disallow: /applications
+Disallow: /allocations
+Disallow: /assets
+Disallow: /funders
+Disallow: /bursaries
+Disallow: /disbursements
+Disallow: /ledger
+Disallow: /maintenance
+Disallow: /providers
+Sitemap: https://campusnest-fintech-sa.lovable.app/sitemap.xml

@@ -1,0 +1,2 @@
+ALTER FUNCTION public.application_reason_allowed(application_status, text) SET search_path = public;
+REVOKE ALL ON FUNCTION public.application_reason_allowed(application_status, text) FROM PUBLIC, anon, authenticated;

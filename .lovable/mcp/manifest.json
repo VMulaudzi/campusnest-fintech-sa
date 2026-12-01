@@ -1,0 +1,438 @@
+{
+  "version": 1,
+  "sdk_version": "3.0.5",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://asszujbwmdkvpegnawmb.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "grow-student-link",
+      "version": "0.1.0",
+      "title": "Grow-Student Link"
+    },
+    "tools": [
+      {
+        "name": "list_maintenance_requests",
+        "title": "List maintenance requests",
+        "description": "List maintenance requests the signed-in user can see, newest first. Optionally filter by status or category.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "status": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "acknowledged",
+                    "in_progress",
+                    "completed",
+                    "closed",
+                    "cancelled"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional status filter."
+            },
+            "category": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional trade/category filter, e.g. electrical."
+            },
+            "limit": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Max rows to return (default 25)."
+            }
+          },
+          "required": [
+            "status",
+            "category",
+            "limit"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_maintenance_request",
+        "title": "Log a maintenance request",
+        "description": "Log a new maintenance request against a residence (and optionally a room) as the signed-in user.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "accommodation_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Residence/accommodation id the issue belongs to."
+            },
+            "title": {
+              "type": "string",
+              "minLength": 3,
+              "description": "Short summary of the issue."
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Detail about the fault."
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "electrical",
+                "plumbing",
+                "structural",
+                "appliance",
+                "cleaning",
+                "security",
+                "internet",
+                "other"
+              ],
+              "description": "Trade category."
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "urgent"
+              ],
+              "description": "Urgency of the issue."
+            },
+            "area_type": {
+              "type": "string",
+              "enum": [
+                "room",
+                "common_area",
+                "service"
+              ],
+              "description": "Where the issue is."
+            },
+            "room_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Room id when the issue is inside a room."
+            },
+            "common_area": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Common area name when area_type is common_area."
+            }
+          },
+          "required": [
+            "accommodation_id",
+            "title",
+            "description",
+            "category",
+            "priority",
+            "area_type",
+            "room_id",
+            "common_area"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_housing_applications",
+        "title": "List housing applications",
+        "description": "List accommodation applications visible to the signed-in user, newest first. Optionally filter by status or academic year.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "status": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional application status filter."
+            },
+            "academic_year": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 2000,
+                  "maximum": 2100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional academic year filter."
+            },
+            "limit": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Max rows to return (default 25)."
+            }
+          },
+          "required": [
+            "status",
+            "academic_year",
+            "limit"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_room_allocations",
+        "title": "List room allocations",
+        "description": "List room allocations (room, bed, lease dates, rate, status) visible to the signed-in user.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "status": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional allocation status filter, e.g. active."
+            },
+            "limit": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Max rows to return (default 25)."
+            }
+          },
+          "required": [
+            "status",
+            "limit"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_accommodations",
+        "title": "List residences",
+        "description": "List residences/accommodations visible to the signed-in user, with accreditation status and contact details. Useful for finding an accommodation_id.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "query": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional name search."
+            },
+            "limit": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Max rows to return (default 25)."
+            }
+          },
+          "required": [
+            "query",
+            "limit"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "search_opportunities",
+        "title": "Search Nexus opportunities",
+        "description": "Search active Grow-Link Nexus opportunities (bursaries, internships, learnerships, apprenticeships, work placements, graduate programmes, jobs, entrepreneurship) across every career field by keyword, type or province.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "query": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keyword matched against title and provider."
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "bursary",
+                    "scholarship",
+                    "internship",
+                    "learnership",
+                    "apprenticeship",
+                    "skills_programme",
+                    "work_placement",
+                    "graduate_programme",
+                    "job",
+                    "part_time",
+                    "vacation_work",
+                    "fellowship",
+                    "volunteering",
+                    "entrepreneurship"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional opportunity type filter."
+            },
+            "province": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional province filter."
+            },
+            "limit": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Max rows to return (default 20)."
+            }
+          },
+          "required": [
+            "query",
+            "type",
+            "province",
+            "limit"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

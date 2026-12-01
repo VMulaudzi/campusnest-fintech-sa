@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.can_view_student_id_doc(uuid) FROM PUBLIC, anon;

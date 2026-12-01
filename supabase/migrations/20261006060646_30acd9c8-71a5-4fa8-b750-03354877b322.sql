@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.gap_request_university(uuid,uuid,uuid) FROM authenticated;

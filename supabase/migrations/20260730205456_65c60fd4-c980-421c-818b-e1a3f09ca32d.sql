@@ -1,0 +1,1 @@
+ALTER FUNCTION public.application_transition_allowed(public.application_status, public.application_status) SET search_path = public;

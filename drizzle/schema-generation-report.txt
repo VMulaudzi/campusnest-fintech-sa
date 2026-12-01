@@ -1,0 +1,201 @@
+0016_create_voice_threads.sql/voice_messages: unparsed column line: created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+0016_create_voice_threads.sql/voice_threads: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+0017_whatsapp_concierge_sessions.sql/whatsapp_concierge_sessions: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+0029_cleaning_services.sql/cleaning_areas: unparsed column line: 'Fri']
+0029_cleaning_services.sql/cleaning_areas: unparsed column line: 'Thu'
+0029_cleaning_services.sql/cleaning_areas: unparsed column line: 'Tue'
+0029_cleaning_services.sql/cleaning_areas: unparsed column line: 'Wed'
+0029_cleaning_services.sql/cleaning_areas: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+0029_cleaning_services.sql/room_tidiness_notes: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+0032_security_alerts.sql/security_alerts: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+0035_security_company_dispatch.sql/security_alert_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+0035_security_company_dispatch.sql/security_companies: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+0044_photo_stamps_and_onsite_residence_location.sql/photo_captures: unparsed column line: accommodation_id uuid REFERENCES public.accommodations(id) ON DELETE SET NULL
+0048_scorecard_from_checklist.sql/accreditation_area_weights: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+0057_campus_maintenance.sql/campus_facilities: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+0057_campus_maintenance.sql/campus_maintenance_issues: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+0059_campus_teams_inspections.sql/campus_assignment_rules: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+0059_campus_teams_inspections.sql/campus_inspection_logs: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+0059_campus_teams_inspections.sql/campus_maintenance_teams: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/accommodations: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/allocations: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/applications: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/asset_verifications: unparsed column line: created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/bursaries: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/campuses: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/contact_requests: unparsed column line: created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/disbursements: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/funders: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/ledger_transactions: unparsed column line: created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/maintenance_requests: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/profiles: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/room_assets: unparsed column line: created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/service_providers: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260713222218_e6fd838c-ef34-4c01-adce-c2c40f02d2b6.sql/students: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260714092413_f116df60-064c-4d95-9827-48339ba7bbcb.sql/accreditation_applications: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260714092413_f116df60-064c-4d95-9827-48339ba7bbcb.sql/accreditation_documents: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260714092413_f116df60-064c-4d95-9827-48339ba7bbcb.sql/accreditation_inspections: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260714092413_f116df60-064c-4d95-9827-48339ba7bbcb.sql/accreditation_requirements: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260715060642_b067fcaa-357b-44f9-8f1e-10427b66c341.sql/universities: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260715074227_25dd867e-cdac-4a1e-a6e5-685522a1115a.sql/accreditation_remediation_items: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260715074227_25dd867e-cdac-4a1e-a6e5-685522a1115a.sql/accreditation_remediations: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260715081451_b8fce9a4-6b89-4a68-95f2-f24a7bf435ed.sql/access_audit_log: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260715082511_154c76d8-8f1a-40b1-95be-ba151b6a6fde.sql/accreditation_audit_log: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260715082716_afb40c87-7374-445b-81f1-37d37da370a1.sql/notifications: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260715122755_bc0ef1ed-4f6b-4a8c-87aa-48bdb4d433a7.sql/application_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260715123618_8c97dd7c-711d-4bde-aa90-f09e151754ed.sql/room_asset_templates: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260715133602_1594a88e-f24d-4b23-b3ae-6a8cc80ae51f.sql/notification_branding: unparsed column line: \nCampusNest Team'
+20260715133602_1594a88e-f24d-4b23-b3ae-6a8cc80ae51f.sql/notification_branding: unparsed column line: \nYou''ve been assigned a maintenance job:\n• {{title}}\n• Ref: {{ref}}\n{{notes
+20260715133602_1594a88e-f24d-4b23-b3ae-6a8cc80ae51f.sql/notification_branding: unparsed column line: \n\nYou have been assigned a new maintenance job:\n• {{title}}\n• Ref: {{ref}}\n
+20260715133602_1594a88e-f24d-4b23-b3ae-6a8cc80ae51f.sql/notification_branding: unparsed column line: updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL
+20260726051401_d320f747-b04e-4faa-a38f-668241c4b141.sql/maintenance_request_audit: unparsed column line: created_at timestamp with time zone NOT NULL DEFAULT now()
+20260728050029_4ebb247a-a16a-4070-9476-ed9e9a1678e3.sql/coach_conversations: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260728050029_4ebb247a-a16a-4070-9476-ed9e9a1678e3.sql/coach_messages: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260728050029_4ebb247a-a16a-4070-9476-ed9e9a1678e3.sql/employer_orgs: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260728050029_4ebb247a-a16a-4070-9476-ed9e9a1678e3.sql/gap_funding_requests: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260728050029_4ebb247a-a16a-4070-9476-ed9e9a1678e3.sql/opportunities: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260728050029_4ebb247a-a16a-4070-9476-ed9e9a1678e3.sql/opportunity_notifications: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260728050029_4ebb247a-a16a-4070-9476-ed9e9a1678e3.sql/student_profiles: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260729063342_a28fca03-10dd-480e-8856-6528950880ad.sql/message_log: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260729063342_a28fca03-10dd-480e-8856-6528950880ad.sql/opportunity_scrape_runs: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260729063342_a28fca03-10dd-480e-8856-6528950880ad.sql/opportunity_sources: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260730184307_63f6be6b-b6d8-47d8-8baa-23c6fb0720aa.sql/nexus_audit_log: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260730184952_b55fcc9a-bf2d-4cc2-abf7-df09f20ef547.sql/permission_change_alerts: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260730191238_9184736a-5c9b-473b-9efc-5d0cfde15feb.sql/opportunity_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260730194446_b9933265-be42-43ce-96a5-0e30f5f4fe12.sql/accommodation_search_requests: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260730194446_b9933265-be42-43ce-96a5-0e30f5f4fe12.sql/invoice_lines: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260730201315_c45b8a9e-cb3f-4d7c-9ebd-8d3522e88c9a.sql/analytics_report_deliveries: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260730201315_c45b8a9e-cb3f-4d7c-9ebd-8d3522e88c9a.sql/analytics_report_runs: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260730203112_0bd1ade3-d67e-45a3-9d6e-dcc0e9b0d491.sql/application_documents: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260730221503_015aa5fd-1299-47cd-a322-11b3a6076dcb.sql/partner_verification_documents: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260730224213_1adec652-1398-459a-937e-4d56c8950422.sql/admin_invitations: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260730231137_8537a7d2-5a77-45ef-a4e3-ef9db25636a7.sql/admin_invitation_audit: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731074009_1f439a2e-5f64-4dbf-8167-795b770033a4.sql/apply_funnel_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731081727_c200a40a-245c-42c7-9f4a-b4b6e8f979c5.sql/bulk_account_runs: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731123843_77257869-856c-45cb-8ff6-8f7bdc628c58.sql/allocation_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731144701_12fa6ffa-dab5-4022-a5b4-52fc90e66b74.sql/coach_error_log: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731150952_b14e399a-2986-45b2-8d10-11005fef12f1.sql/study_plans: unparsed column line: updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260731151743_87722f44-b731-4bec-b8e1-f42ac507204d.sql/academic_goal_checkins: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731151743_87722f44-b731-4bec-b8e1-f42ac507204d.sql/academic_goal_followups: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260731151743_87722f44-b731-4bec-b8e1-f42ac507204d.sql/academic_goals: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260731154034_c891116a-0bf9-4256-a288-94a5dea588f3.sql/pdf_report_logs: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731184651_66525c3e-6078-42e8-8217-65f3e1e00ccc.sql/resident_messages: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260731190338_a0144532-e6ef-4776-979a-87ed14131d3f.sql/maintenance_cost_items: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260731190338_a0144532-e6ef-4776-979a-87ed14131d3f.sql/provider_invoice_lines: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731190338_a0144532-e6ef-4776-979a-87ed14131d3f.sql/provider_invoices: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260731191711_e92d6eda-69ed-4d27-b0e2-92c13a3ef973.sql/message_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260731192113_1c39cfac-bba6-4532-ae82-5182c54e2c86.sql/provider_notification_settings: unparsed column line: 'whatsapp']::text[]
+20260731192113_1c39cfac-bba6-4532-ae82-5182c54e2c86.sql/provider_notification_settings: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260731193517_fcff23df-b2f1-4ba2-affe-f8b164c955b7.sql/reconciliation_flags: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260731194408_87146eca-42d0-4f30-955a-d9e8f05775d1.sql/building_finance_entries: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260731202339_fa4cc1f6-7cfc-4b70-9bfd-b0d005c7497f.sql/suspicious_request_alerts: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260801120526_4c644e00-4dd3-43bb-80fd-8caf23fbff14.sql/usage_events: unparsed column line: meta jsonb NOT NULL DEFAULT '{}'::jsonb
+20260801145040_57f92fc4-1b17-418d-a714-d76486caa2ce.sql/user_consents: unparsed column line: created_at timestamp with time zone NOT NULL DEFAULT now()
+20260801145930_609a9bdf-bbd4-4763-bde7-cb3b5d34b72e.sql/lease_documents: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260801170618_7a5ca869-b528-453c-b114-10ad0f89a777.sql/data_access_grants: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260801170618_7a5ca869-b528-453c-b114-10ad0f89a777.sql/provider_team_members: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260801171530_8243a8f2-002b-4fb0-bb68-e24c3bdb85f0.sql/login_attempts: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260801221044_905df94e-e0f0-4346-8746-ec4a439d9e52.sql/provider_self_assessments: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260801222508_e2d46af1-3924-49d9-b873-43130a98cb8f.sql/self_assessment_purchases: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260801223422_9677c298-e7f3-4560-90cd-2d837520e5f4.sql/progression_assessments: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260801223422_9677c298-e7f3-4560-90cd-2d837520e5f4.sql/support_interventions: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260801225737_e836ed2c-0f33-4012-92bf-9a1ba18c84eb.sql/subscriptions: unparsed column line: updated_at timestamptz not null default now()
+20260803113930_851567be-9afc-427c-a288-46f896e9737b.sql/provider_access_revocations: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260803145124_b525c820-1161-4855-a5c0-3903f55b4eab.sql/maintenance_forecast_feedback: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260803145518_f8673756-fc0a-4bde-9cb6-4c0c71b0e51c.sql/maintenance_digest_runs: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260803145518_f8673756-fc0a-4bde-9cb6-4c0c71b0e51c.sql/maintenance_digest_settings: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260803151054_8a7e7797-4dab-4dc9-9ec8-227fe5ee9ff6.sql/maintenance_alert_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260803200428_f1f0a39d-925c-49c1-82d4-9506eee613fb.sql/provider_compliance_documents: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260803223819_e2842218-92b3-41d3-b8b2-93bcfb9bead7.sql/pay_allocations: unparsed column line: category text NOT NULL DEFAULT 'accommodation'
+    CHECK (category IN ('accommod
+20260803223819_e2842218-92b3-41d3-b8b2-93bcfb9bead7.sql/pay_allocations: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260803223819_e2842218-92b3-41d3-b8b2-93bcfb9bead7.sql/pay_authorizations: unparsed column line: category text NOT NULL DEFAULT 'accommodation'
+    CHECK (category IN ('accommod
+20260803223819_e2842218-92b3-41d3-b8b2-93bcfb9bead7.sql/pay_authorizations: unparsed column line: status text NOT NULL DEFAULT 'awaiting_student'
+    CHECK (status IN ('awaiting_
+20260803223819_e2842218-92b3-41d3-b8b2-93bcfb9bead7.sql/pay_authorizations: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260803223819_e2842218-92b3-41d3-b8b2-93bcfb9bead7.sql/pay_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260803223819_e2842218-92b3-41d3-b8b2-93bcfb9bead7.sql/pay_wallets: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260803225448_952df23c-0f49-44d4-bc88-217555dac1cf.sql/pay_merchants: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260803225448_952df23c-0f49-44d4-bc88-217555dac1cf.sql/pay_schedules: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260804001358_b2d36f81-8790-41fb-952b-4f18e128d452.sql/pay_escrow_account_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260804001358_b2d36f81-8790-41fb-952b-4f18e128d452.sql/pay_escrow_accounts: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260804004845_a2547d69-2a4c-444d-8fee-64754252a38e.sql/pay_payout_approvals: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260804012754_1ecc454b-7f66-4781-99a1-b4a0198a0058.sql/thrive_student_checkins: unparsed column line: attendance_pct numeric GENERATED ALWAYS AS (
+    CASE WHEN classes_scheduled > 0
+20260804120039_3e195e47-f47d-4231-823e-b11469208184.sql/thrive_followup_attachments: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260804143214_853d54f4-5a44-4a52-993f-bb9e9eb93b52.sql/thrive_alert_audit: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260804160554_cfc5b731-c0ad-4ab9-9eeb-4e62b977495c.sql/security_audit_log: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260805071237_54683c21-3bdf-40e6-893f-8db896548009.sql/staff_university_assignments: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260809075915_8e8d3f27-1f49-43fe-b76c-6bfe8f71dc83.sql/reseller_commissions: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260809075915_8e8d3f27-1f49-43fe-b76c-6bfe8f71dc83.sql/reseller_referrals: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260809075915_8e8d3f27-1f49-43fe-b76c-6bfe8f71dc83.sql/resellers: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260809081224_989f1af9-036e-4f8f-a995-0eb082c2ec5a.sql/rate_limit_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260809083120_c9310977-d15d-4514-902e-312530c68261.sql/referral_clicks: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260809083435_28565d23-6c7e-4663-b6bf-87e38e1ce173.sql/reseller_commission_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260813025416_47edd9ec-bddc-4427-82b0-41653cdd1306.sql/platform_pricing: unparsed column line: updated_at timestamptz not null default now()
+20260813025416_47edd9ec-bddc-4427-82b0-41653cdd1306.sql/reseller_payout_batches: unparsed column line: updated_at timestamptz not null default now()
+20260814124907_45732af8-fea8-49f8-855b-7bf4801ee240.sql/payment_request_documents: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260814124907_45732af8-fea8-49f8-855b-7bf4801ee240.sql/payment_requests: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260904170917_4fc3a8f6-9b75-43e4-bb59-b1c96467952b.sql/admin_action_log: unparsed column line: created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+20260904172857_7e5327e2-b6b9-48fa-b2ef-737dbedde6db.sql/whatsapp_credit_bundles: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260904172857_7e5327e2-b6b9-48fa-b2ef-737dbedde6db.sql/whatsapp_credit_purchases: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260904172857_7e5327e2-b6b9-48fa-b2ef-737dbedde6db.sql/whatsapp_credit_wallets: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260904172857_7e5327e2-b6b9-48fa-b2ef-737dbedde6db.sql/whatsapp_messages: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260904174315_8bfe4e86-2199-457f-bed3-6c4ebe7769d2.sql/rent_payments: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260904183058_621d4d17-a6ea-405b-b78a-c9d234436653.sql/payment_payouts: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260904224605_02d29137-e9ef-4828-825a-dbcd7e14f59c.sql/provider_payment_plans: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260905215238_b4418ac1-7952-4d31-85f5-fc7b526ff675.sql/maintenance_quotes: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260905215238_b4418ac1-7952-4d31-85f5-fc7b526ff675.sql/provider_document_requirements: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_batch_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_batch_items: unparsed column line: category text NOT NULL
+    CHECK (category IN ('accommodation','living','transpo
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_batch_items: unparsed column line: funder_approval_status text NOT NULL DEFAULT 'not_applicable'
+    CHECK (funder_
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_batch_items: unparsed column line: record_action text NOT NULL DEFAULT 'add'
+    CHECK (record_action IN ('add','am
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_batch_items: unparsed column line: status text NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','valid','
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_batch_items: unparsed column line: student_bank_status text NOT NULL DEFAULT 'pending'
+    CHECK (student_bank_stat
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_batch_items: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_batches: unparsed column line: status text NOT NULL DEFAULT 'draft'
+    CHECK (status IN ('draft','changes_uplo
+20260907231054_463125c0-2990-4349-975f-5de54bfa6e42.sql/pay_upload_errors: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260907232807_b0124464-6253-4033-bcb2-63d33f8fbc66.sql/pay_escrow_ledger: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260907232807_b0124464-6253-4033-bcb2-63d33f8fbc66.sql/pay_exceptions: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260907232807_b0124464-6253-4033-bcb2-63d33f8fbc66.sql/pay_student_payouts: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260908184332_e77f0fc3-6b77-4920-8585-0a5256442a84.sql/pay_fee_rule_audit: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260908184332_e77f0fc3-6b77-4920-8585-0a5256442a84.sql/pay_fee_rules: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260908185420_3461fb88-19b7-4330-962d-dec4900498c1.sql/pay_payout_events: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260908212715_c7fec72b-9200-4a0b-a194-6e107e32dfab.sql/funder_allowance_rule_audit: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260908212715_c7fec72b-9200-4a0b-a194-6e107e32dfab.sql/funder_allowance_rules: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260908212715_c7fec72b-9200-4a0b-a194-6e107e32dfab.sql/pay_transport_applications: unparsed column line: status text NOT NULL DEFAULT 'submitted'
+    CHECK (status IN ('submitted','unde
+20260908212715_c7fec72b-9200-4a0b-a194-6e107e32dfab.sql/pay_transport_applications: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260909222121_99128344-a68a-4ce0-9d3f-cb33aa0c56bb.sql/pay_bank_partners: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260910113833_3dcb474b-e069-4a0b-bda6-e7533c5f540c.sql/pay_funding_allocations: unparsed column line: status text NOT NULL DEFAULT 'active'
+    CHECK (status IN ('active','suspended'
+20260910113833_3dcb474b-e069-4a0b-bda6-e7533c5f540c.sql/pay_funding_categories: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260910113833_3dcb474b-e069-4a0b-bda6-e7533c5f540c.sql/pay_student_funding_profiles: unparsed column line: funding_status text NOT NULL DEFAULT 'active'
+    CHECK (funding_status IN ('dra
+20260910113833_3dcb474b-e069-4a0b-bda6-e7533c5f540c.sql/pay_student_funding_profiles: unparsed column line: residence_status text NOT NULL DEFAULT 'resident'
+    CHECK (residence_status IN
+20260910113833_3dcb474b-e069-4a0b-bda6-e7533c5f540c.sql/pay_student_ledger_entries: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20260910113833_3dcb474b-e069-4a0b-bda6-e7533c5f540c.sql/pay_student_ledger_entries: unparsed column line: entry_type text NOT NULL CHECK (entry_type IN (
+    'allocation','adjustment','c
+20260916165106_cbc591e0-32a6-4ac1-b96e-d30a2bdd058f.sql/internet_speed_tests: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260916170216_9db9b54a-06d7-469d-a14a-a17e19dcf861.sql/internet_speed_alerts: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260916170216_9db9b54a-06d7-469d-a14a-a17e19dcf861.sql/internet_speed_targets: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260921043510_fab2cb7a-9026-44cc-b7a8-66c12555307b.sql/provider_student_ratings: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20260925050518_5d18d383-072f-436d-8d9b-186f274e208e.sql/maintenance_job_documents: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20261001045521_160eeda0-8275-4730-9b57-24f89db18465.sql/contractor_reviews: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20261004043056_6c523fce-9b39-401e-81eb-bf471e60fb1e.sql/transport_schedules: unparsed column line: 'Fri']
+20261004043056_6c523fce-9b39-401e-81eb-bf471e60fb1e.sql/transport_schedules: unparsed column line: 'Thu'
+20261004043056_6c523fce-9b39-401e-81eb-bf471e60fb1e.sql/transport_schedules: unparsed column line: 'Tue'
+20261004043056_6c523fce-9b39-401e-81eb-bf471e60fb1e.sql/transport_schedules: unparsed column line: 'Wed'
+20261004043056_6c523fce-9b39-401e-81eb-bf471e60fb1e.sql/transport_schedules: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20261005021408_c7cf0532-3b97-46f8-9a48-8efa2a689462.sql/id_document_access_log: unparsed column line: created_at timestamptz NOT NULL DEFAULT now()
+20261005021408_c7cf0532-3b97-46f8-9a48-8efa2a689462.sql/privacy_requests: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20261005141748_b8d6c36f-7a7a-4aed-962b-50f801ed0a98.sql/university_agreements: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()
+20261005142417_abc52147-531b-4479-b68a-7e62d44c0e3e.sql/student_signed_leases: unparsed column line: updated_at timestamptz NOT NULL DEFAULT now()

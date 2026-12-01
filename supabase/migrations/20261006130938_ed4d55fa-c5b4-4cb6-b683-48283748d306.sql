@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.university_accommodation_ids(uuid) FROM authenticated;

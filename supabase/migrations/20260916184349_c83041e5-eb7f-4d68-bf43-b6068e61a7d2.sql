@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.guard_pay_wallet_student_update() FROM PUBLIC, anon, authenticated;
