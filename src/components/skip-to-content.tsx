@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Keyboard-only "skip to main content" link.
  * Visually hidden until focused, then pinned to the top-left of the viewport.

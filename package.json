@@ -8,6 +8,9 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
+    "dev:next": "next dev --port 3000",
+    "build:next": "next build",
+    "start:next": "next start --port 3000",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test:maintenance-rls": "bun run tests/maintenance-rls.e2e.ts",
@@ -43,7 +46,8 @@
     "test:security-company-alerts": "bun run tests/security-company-alerts.e2e.ts",
     "test:landlord-payout-gate": "bun run tests/landlord-payout-gate.e2e.ts",
     "test:funded-payment-flows": "bun run tests/funded-payment-flows.e2e.ts",
-    "test:accreditation-decision-reasons": "bun run tests/accreditation-decision-reasons.e2e.ts"
+    "test:accreditation-decision-reasons": "bun run tests/accreditation-decision-reasons.e2e.ts",
+    "test:next-public-pages": "bun run tests/next-public-pages.e2e.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.93",
@@ -84,6 +88,7 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@react-pdf/renderer": "^4.5.1",
     "@supabase/supabase-js": "^2.110.2",
+    "@tailwindcss/postcss": "4.3.3",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-query": "^5.101.1",
     "@tanstack/react-router": "1.170.41",
@@ -100,6 +105,7 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "lucide-react": "^0.575.0",
+    "next": "16.5.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",

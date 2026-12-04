@@ -462,3 +462,89 @@ contains legacy Supabase consumers and migration files that must be replaced or
 removed in bounded vertical slices; those consumers are migration debt, not a
 continuing platform dependency to retain. Provider setup is documented in
 `PROVIDER_CONNECTIONS.md` with no Supabase section or credentials.
+
+## Next.js / AWS Amplify migration (started 2026-12-04)
+
+Direction change: move from TanStack Start to Next.js (App Router) and host on
+AWS. The TanStack/Supabase app keeps working untouched while pages move over
+one vertical slice at a time. Both builds live in the same repo:
+
+| | Legacy (TanStack) | New (Next.js) |
+| --- | --- | --- |
+| Pages | `src/routes/` | `src/app/<section>/<page>/` |
+| Dev / build | `bun run dev` / `bun run build` | `bun run dev:next` / `bun run build:next` |
+| TS config | `tsconfig.json` | `tsconfig.next.json` (extends it) |
+| CSS | `@tailwindcss/vite` | `@tailwindcss/postcss` (`postcss.config.mjs`) |
+
+### Slice 1 — public shell, legal pages, health check (verified)
+
+- Next.js 16.5 root layout, 404 and error pages, shared site header/footer/
+  back button in `src/components/shared/`.
+- `/privacy-policy` and `/terms-of-use` render from one content module per page
+  (`src/app/<page>/<page>-content.tsx`); the legacy TanStack routes import the
+  same module, so the two apps cannot drift.
+- `/api/health` payload is shared (`src/server/platform/health.ts`).
+- Brand logo copied to `public/brand/` because Lovable's `/__l5e/` asset path
+  does not exist on AWS. Other `*.asset.json` consumers (6 files, videos,
+  posters) still need the same treatment when their pages move.
+- Verification: `bunx tsc --noEmit` clean; legacy `bun run build` passes;
+  `bun run build:next` passes; `bun run test:next-public-pages` 25/25 against a
+  production `next start`; new unit test `tests/unit/platform-health.test.ts`.
+- Known pre-existing failure, unchanged by this slice:
+  `tests/unit/whatsapp-inbound.test.ts` fails on the untouched baseline
+  (`Route.server.handlers` undefined).
+- Deliberately not moved yet: sign-in state in the header (always shows
+  signed-out links until the auth slice), idle sign-out, student privacy
+  freeze, usage tracking, toasts. Each moves with the slice that needs it.
+
+### Region findings (checked against AWS endpoint docs, 2026-12-04)
+
+Target region for South African personal/financial data is `af-south-1`.
+
+| Service | af-south-1 |
+| --- | --- |
+| Amplify Hosting (`amplify` endpoint table) | **Not listed** — nearest listed regions are eu-west-1/eu-west-2/eu-central-1 |
+| Amplify Studio / backend (Gen 1 backend) | **Not listed** |
+| Amazon Location Service | **Not listed** |
+| Cognito user pools | Listed |
+| Bedrock | Available since Nov 2025 (model availability per model not yet checked) |
+| S3, SES, RDS/Aurora, Secrets Manager, CloudWatch, EventBridge | Not yet verified in this pass |
+
+**Decision (owner, 2026-12-04): host in the EU.** Proposed region: `eu-west-1` (Ireland), which has Amplify Hosting, Cognito, Bedrock and Amazon Location. Frankfurt (`eu-central-1`) is the alternative. Still to confirm: that the database (RDS) and S3 also go in the same EU region (a Cape Town database behind EU servers would add ~150ms to every query), and POPIA cross-border review for student/financial data. Nothing is provisioned yet; `amplify.yml` is the build spec for when the Amplify app is created.
+
+Original finding: Amplify Hosting cannot run the app in Cape Town. Hosting outside
+South Africa would put server-rendered student/financial data in another
+region, which needs an explicit owner decision. Alternatives that stay in
+af-south-1 (to be confirmed): Next.js on ECS Fargate + ALB (the plan already in
+`PROVIDER_CONNECTIONS.md`), with CloudFront in front. Decision pending.
+Google Maps stays until the region/geocoding question is settled.
+
+### Not done / not claimed
+
+No AWS deployment, no live database or Cognito/RDS connection, no data
+migration. Amplify Gen 2 data/auth (DynamoDB/AppSync) does not fit this app's
+219-table PostgreSQL schema with triggers and functions; the plan remains
+RDS/Aurora PostgreSQL + Drizzle with Cognito (replacing Clerk) — Cognito choice
+is also pending owner confirmation.
+
+### Region and POPIA gate (owner answers, 2026-12-04)
+
+- Confirmed: app hosting, database (RDS) and file storage (S3) all go in one EU region; proposed `eu-west-1` (Ireland).
+- **Gate: POPIA cross-border review has NOT been done.** Until it is completed and approved, no real student, financial, identity or health data may be loaded into AWS (no production data migration, no pointing production traffic at the EU stack). Code, migrations and tests using synthetic data are allowed.
+- Owner action: complete the POPIA section 72 transfer review and record the outcome here, then update the privacy policy wording if needed.
+
+### Slice 2 — static marketing pages (verified 2026-12-04)
+
+Moved to `src/app/`: `/about`, `/funders`, `/solutions`, `/pay`, `/nexus`, `/thrive`.
+`/about` shares its text with the legacy route (`about-content.tsx`); the others are Next.js copies because they contain router links. **Until the legacy routes are deleted, a text change to these pages must be made in both places.** New shared Next.js components: `ecosystem-diagram` and `pillar-cross-links` in `src/components/shared/`; a second logo copied to `public/brand/`.
+
+Verification: type-check, legacy build, Next build (10 routes) and `test:next-public-pages` (88 checks) pass; unit suite 279 pass, with the same pre-existing `whatsapp-inbound` failure.
+
+Still on TanStack only:
+- `/` (home) and `/demo`: their videos and posters are hosted on Lovable's CDN, so they need an S3/CloudFront asset-hosting step first.
+- `/contact`: needs the SES email slice.
+- `/living*`, `/opportunities*`, all auth, portal and admin pages.
+
+The Next.js header links to these, so they 404 in the Next.js app until moved. `amplify.yml` is the Amplify Hosting build spec and is untested until an Amplify app exists in the EU region.
+
+Planned order: asset hosting (S3 + CloudFront) → home and demo → contact + SES → Cognito sign-in → public opportunities (needs a decision on anonymous reads) → portal and admin by pillar.

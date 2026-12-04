@@ -1,0 +1,21 @@
+# AWS Amplify Hosting build spec for the Next.js app (src/app).
+# Secrets are NOT set here: add them in the Amplify console (Hosting > Environment
+# variables / Secrets), never in this file or the repo.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm install -g bun@1.4.5
+        - bun install --frozen-lockfile
+    build:
+      commands:
+        - bun run build:next
+  artifacts:
+    baseDirectory: .next
+    files:
+      - "**/*"
+  cache:
+    paths:
+      - node_modules/**/*
+      - .next/cache/**/*

@@ -8,6 +8,13 @@ Never commit secret values. Put production secrets in AWS Secrets Manager or
 the deployment platform's encrypted environment. Use `.env.example` only for
 variable names and safe placeholders.
 
+> **Hosting update (2026-12-04):** the app is moving to Next.js on AWS Amplify
+> Hosting in an EU region (proposed `eu-west-1`), because Amplify Hosting is not
+> available in `af-south-1`. Database and storage go in the same EU region.
+> **No real personal data may move to AWS until the POPIA cross-border review is
+> complete.** The ECS Fargate plan below is the fallback if Amplify proves
+> unsuitable. Details: `REVERSE_ENGINEERING_INVENTORY.md`.
+
 ## Connection order
 
 1. AWS account and region

@@ -9,6 +9,9 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  // Inline (empty) PostCSS config stops Vite from loading postcss.config.mjs,
+  // which belongs to the Next.js build. Tailwind runs via @tailwindcss/vite here.
+  css: { postcss: { plugins: [] } },
   plugins: [
     tanstackStart({
       server: { entry: "server" },

@@ -35,3 +35,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Next.js (AWS Amplify target)
+.next
+next-env.d.ts

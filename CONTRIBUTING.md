@@ -4,6 +4,26 @@ This guide is the quick map for finding and safely changing code. The repository
 is being reorganized gradually; use the **current location** column until a
 migration is implemented and verified.
 
+## Two apps while we migrate (read this first)
+
+The site is being moved from TanStack Start (`src/routes/`) to Next.js
+(`src/app/`). Both run from this repo until every page has moved.
+
+- **Moved pages** live in `src/app/<page>/page.tsx`. Their text and layout are
+  next to the page. Pages that moved are listed in the "Next.js / AWS Amplify
+  migration" section of `REVERSE_ENGINEERING_INVENTORY.md`.
+- **Every moved page still has an old copy** in `src/routes/`. If you change a
+  page's text, change both until the old route is deleted. (`/about`,
+  `/privacy-policy` and `/terms-of-use` share one content file, so edit it once.)
+- **Not moved yet:** anything that signs in, reads the database or uploads files.
+  Keep working on those in `src/routes/`.
+- Shared Next.js UI goes in `src/components/shared/`. Do not import
+  `src/components/*` files that use `@tanstack/react-router` from `src/app/`.
+- Commands: `bun run dev:next`, `bun run build:next`, then
+  `bun run start:next` and `bun run test:next-public-pages` for the smoke test.
+- Do not load real student or financial data into AWS until the POPIA
+  cross-border review is recorded in the inventory document.
+
 ## Where things live
 
 | What you are changing | Current location | Target direction |
