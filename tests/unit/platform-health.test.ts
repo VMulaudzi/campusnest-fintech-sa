@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { getHealthStatus } from "@/server/platform/health";
 
 describe("getHealthStatus", () => {
-  it("reports not-configured when any required value is missing", () => {
-    expect(getHealthStatus("nextjs", { DATABASE_URL: "postgres://x" })).toEqual({
+  it("reports not-configured when nothing is set", () => {
+    expect(getHealthStatus("nextjs", {})).toEqual({
       ok: true,
       platform: "nextjs",
       database: "not-configured",
@@ -11,7 +11,7 @@ describe("getHealthStatus", () => {
     });
   });
 
-  it("reports configured when database and auth values are all present", () => {
+  it("reports the database and Clerk separately", () => {
     const status = getHealthStatus("owned-node", {
       DATABASE_URL: "postgres://user:pw@host/db",
       CLERK_SECRET_KEY: "sk_test_secret",
@@ -19,6 +19,16 @@ describe("getHealthStatus", () => {
     });
     expect(status.database).toBe("configured");
     expect(status.auth).toBe("clerk-configured");
+    expect(getHealthStatus("nextjs", { DATABASE_URL: "postgres://x" }).auth).toBe("not-configured");
+  });
+
+  it("reports Cognito when it is the selected provider", () => {
+    const status = getHealthStatus("nextjs", {
+      AUTH_PROVIDER: "cognito",
+      COGNITO_USER_POOL_ID: "eu-west-1_x",
+      COGNITO_CLIENT_ID: "client",
+    });
+    expect(status.auth).toBe("cognito-configured");
   });
 
   it("never echoes a configuration value", () => {
@@ -27,10 +37,13 @@ describe("getHealthStatus", () => {
       DATABASE_URL: "postgres://user:pw@host/db",
       CLERK_SECRET_KEY: secret,
       CLERK_PUBLISHABLE_KEY: "pk",
+      COGNITO_USER_POOL_ID: "eu-west-1_pool",
+      COGNITO_CLIENT_ID: "client-id-value",
     });
     const body = JSON.stringify(status);
     expect(body).not.toContain(secret);
     expect(body).not.toContain("postgres://");
+    expect(body).not.toContain("eu-west-1_pool");
     expect(Object.keys(status).sort()).toEqual(["auth", "database", "ok", "platform"]);
   });
 });

@@ -335,3 +335,22 @@ A provider is not complete until:
 - provider failures are observable
 - the data-plane authorization remains enforced
 - a focused positive and negative test passes
+
+## 14. Amazon Cognito (available auth provider)
+
+Cognito is an alternative to Clerk, selected with `AUTH_PROVIDER=cognito`.
+Set `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` and `AWS_REGION` (the EU region
+that holds the user pool). The pool and client IDs are public identifiers; there
+is no Cognito secret in the server verifier. Server code calls
+`authenticateRequest` / `requirePrincipal` (`src/server/auth/authenticate.server.ts`)
+and does not care which provider is active.
+
+Status: token verification is implemented and unit tested with synthetic keys.
+No user pool exists yet, and sign-in screens, password reset, MFA, invitations
+and user import are not built. Cognito groups are exposed as `roles`, but every
+mutation must still check role, ownership and building scope in trusted server
+code. If `AUTH_PROVIDER` names a provider that is not fully configured, requests
+fail instead of falling back to the other one.
+
+RDS connections use TLS by default for non-local hosts; use `DATABASE_SSL=verify`
+with `DATABASE_SSL_CA` (the RDS CA bundle) to also verify the certificate.

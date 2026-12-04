@@ -26,7 +26,7 @@ not lines changed. A blocked or unverified workstream does not count as done.
 - **Overall migration:** `[####------------] 38%` — 6 of 16 workstreams complete.
 - **Increment 1 (0–25%):** `[###-] 3/4 workstreams complete; live schema/RLS verification and lint acceptance remain external or quality-blocked.`
 - **Increment 2 (25–50%):** `[###-] 3/4 workstreams complete: owned build, provider/database/auth adapters and the reconstructed Drizzle schema are in place; live credentials and migration verification remain blocked.`
-- **Increment 3 (50–75%):** `[----] 0/4 accepted workstreams: Supabase-to-RDS and Clerk data cutover requires live credentials and reconciliation.`
+- **Increment 3 (50–75%):** `[----] 0/4 accepted workstreams: Cognito verifier and RDS-ready client exist in code (offline-tested), but the Supabase-to-RDS data cutover and user migration need live services and reconciliation.`
 - **Increment 4 (75–100%):** `[----] 0/4 accepted workstreams: production cutover, external traffic, observability and legacy removal require provisioned AWS environments.`
 
 Increment 1 workstreams:
@@ -548,3 +548,21 @@ Still on TanStack only:
 The Next.js header links to these, so they 404 in the Next.js app until moved. `amplify.yml` is the Amplify Hosting build spec and is untested until an Amplify app exists in the EU region.
 
 Planned order: asset hosting (S3 + CloudFront) → home and demo → contact + SES → Cognito sign-in → public opportunities (needs a decision on anonymous reads) → portal and admin by pillar.
+
+### Slice 3 — Cognito as an available auth provider; RDS-ready database client (code-only, 2026-12-04)
+
+Done in code and covered by offline unit tests (no AWS account, no network, synthetic keys only):
+
+- `src/server/auth/cognito.server.ts` verifies Cognito access/ID tokens (signature, issuer, expiry, app client) with `aws-jwt-verify`; invalid tokens return `null`. Cognito groups are mapped to `roles`, but roles are never the only authorization check.
+- `src/server/auth/auth-provider.ts` picks the provider from `AUTH_PROVIDER` (`clerk` | `cognito`). If the requested provider is not fully configured the result is `none`; there is no silent fallback to another identity system. Unset keeps today's behaviour (Clerk first).
+- `src/server/auth/authenticate.server.ts` is the single `authenticateRequest` / `requirePrincipal` entry point. Clerk remains available and is untouched.
+- `src/server/db/connection-options.ts` + `client.ts`: TLS is on by default for any non-local host (RDS requirement), optional certificate verification with `DATABASE_SSL=verify` + `DATABASE_SSL_CA`, and a bounded pool (`DATABASE_POOL_MAX`).
+- `/api/health` now reports `database` from `DATABASE_URL` alone and `auth` as `clerk-configured`, `cognito-configured` or `not-configured`; still no values.
+- Tests: `auth-provider.test.ts` (12), `db-connection-options.test.ts` (6), `platform-health.test.ts` (4). Unit suite 298 pass; only the pre-existing `whatsapp-inbound` file fails.
+
+Not done, and why this is not a database "conversion":
+- The Drizzle schema (219 tables, 28 enums) and the Postgres client already existed. What remains is moving ~355 files from the Supabase client to Drizzle/SQL, re-creating RLS as server-side checks, and re-creating 107 database functions. That needs a live disposable PostgreSQL to test against; none is available here, and each pillar must be cut over and verified separately.
+- No Cognito user pool exists yet. Sign-in screens, password reset, MFA, invitations and importing existing users are not built; the browser still signs in through Supabase/Clerk.
+- Nothing was run against a real Cognito pool or RDS instance, so neither is claimed working end to end.
+
+Owner/AWS actions to unblock: create a Cognito user pool and app client in the chosen EU region (set `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `AUTH_PROVIDER=cognito` in the Amplify console), create a disposable RDS PostgreSQL instance for testing, and complete the POPIA review before any real data is loaded.
