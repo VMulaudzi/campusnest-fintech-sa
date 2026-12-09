@@ -209,7 +209,11 @@ async function expectWriteBlocked(
 ) {
   const { data, error } = await client.from(table).update(patch).eq("id", id).select("id");
   const blocked = !!error || (data?.length ?? 0) === 0;
-  check(`${who} cannot update ${table}`, blocked, `rows=${data?.length ?? 0} err=${error?.message}`);
+  check(
+    `${who} cannot update ${table}`,
+    blocked,
+    `rows=${data?.length ?? 0} err=${error?.message}`,
+  );
 }
 
 async function main() {
@@ -258,11 +262,7 @@ async function main() {
     cleanup.unshift(() => admin.from("room_assets").delete().eq("id", plant.data![0]!.id));
   }
 
-  const del = await providerA.client
-    .from("room_assets")
-    .delete()
-    .eq("id", b.assetId)
-    .select("id");
+  const del = await providerA.client.from("room_assets").delete().eq("id", b.assetId).select("id");
   check(
     "provider A cannot delete a foreign room asset",
     !!del.error || (del.data?.length ?? 0) === 0,
@@ -272,13 +272,7 @@ async function main() {
   // ── room_asset_templates ────────────────────────────────────────────────
   await expectVisible(providerA.client, "provider A", "room_asset_templates", a.templateId, true);
   await expectVisible(providerA.client, "provider A", "room_asset_templates", b.templateId, false);
-  await expectVisible(
-    providerA.client,
-    "provider A",
-    "room_asset_templates",
-    sharedTpl.id,
-    true,
-  );
+  await expectVisible(providerA.client, "provider A", "room_asset_templates", sharedTpl.id, true);
 
   // ── accreditation chain ─────────────────────────────────────────────────
   const accreditationTables: Array<[string, keyof Tenant]> = [
@@ -294,12 +288,24 @@ async function main() {
     await expectVisible(providerA.client, "provider A", table, b[key], false);
   }
 
-  await expectWriteBlocked(providerA.client, "provider A", "accreditation_applications", b.applicationId, {
-    notes: "hijacked",
-  });
-  await expectWriteBlocked(providerA.client, "provider A", "accreditation_inspections", b.inspectionId, {
-    findings: "hijacked",
-  });
+  await expectWriteBlocked(
+    providerA.client,
+    "provider A",
+    "accreditation_applications",
+    b.applicationId,
+    {
+      notes: "hijacked",
+    },
+  );
+  await expectWriteBlocked(
+    providerA.client,
+    "provider A",
+    "accreditation_inspections",
+    b.inspectionId,
+    {
+      findings: "hijacked",
+    },
+  );
 
   const foreignDoc = await providerA.client
     .from("accreditation_documents")

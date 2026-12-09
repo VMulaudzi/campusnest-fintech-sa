@@ -46,9 +46,11 @@ GRANT SELECT, UPDATE ON public.accreditation_applications TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.accreditation_inspections, public.allocations TO authenticated;
 
 INSERT INTO public.staff_university_assignments (user_id, university_id)
-SELECT v.uid::uuid, v.uni::uuid FROM (VALUES
+SELECT u.id, uni.id FROM (VALUES
   ('94f5409a-24e4-46b2-9b44-10f01f6fa8f2','7655fe98-b390-45a3-8d97-213fa5531cc3'),
   ('c36df318-ea55-4d45-aa46-cc5fb89bf226','7655fe98-b390-45a3-8d97-213fa5531cc3'),
   ('702f8f4b-f84e-48ee-8127-03cb4c1972c1','32ebb923-1c89-41c4-b2ae-ad0b3db44691')
-) v(uid, uni)
-WHERE NOT EXISTS (SELECT 1 FROM public.staff_university_assignments s WHERE s.user_id = v.uid::uuid);
+) v(uid, university_id)
+JOIN auth.users u ON u.id = v.uid::uuid
+JOIN public.universities uni ON uni.id = v.university_id::uuid
+WHERE NOT EXISTS (SELECT 1 FROM public.staff_university_assignments s WHERE s.user_id = u.id);

@@ -32,7 +32,12 @@ type RequestRow = {
   student_id: string | null;
   accommodations: { name: string } | null;
   rooms: { room_number: string } | null;
-  students: { first_name: string | null; last_name: string | null; email: string | null; user_id: string | null } | null;
+  students: {
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+    user_id: string | null;
+  } | null;
 };
 
 const money = (v: number | string | null) => {
@@ -45,7 +50,8 @@ const money = (v: number | string | null) => {
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const isEmail = (s: string | null | undefined) => !!s && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
+const isEmail = (s: string | null | undefined) =>
+  !!s && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 
 export async function sendMaintenanceCompletionNotice(opts: {
   requestId?: string;
@@ -58,7 +64,9 @@ export async function sendMaintenanceCompletionNotice(opts: {
     "id, title, description, status, category, priority, area_type, common_area, provider_notes, completed_by_name, final_cost, completed_at, photo_paths, reporter_name, reporter_contact, student_id, accommodations(name), rooms(room_number), students(first_name, last_name, email, user_id)";
 
   let query = supabaseAdmin.from("maintenance_requests").select(select);
-  query = opts.token ? query.eq("completion_token", opts.token) : query.eq("id", opts.requestId ?? "");
+  query = opts.token
+    ? query.eq("completion_token", opts.token)
+    : query.eq("id", opts.requestId ?? "");
   const { data, error } = await query.maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Maintenance request not found.");
@@ -79,11 +87,13 @@ export async function sendMaintenanceCompletionNotice(opts: {
   const building = req.accommodations?.name ?? "your residence";
   const place = req.rooms?.room_number
     ? `Room ${req.rooms.room_number}`
-    : req.common_area ?? (req.area_type ? req.area_type.replaceAll("_", " ") : "Common area");
+    : (req.common_area ?? (req.area_type ? req.area_type.replaceAll("_", " ") : "Common area"));
   const technician = req.completed_by_name?.trim() || "the assigned technician";
   const notes = req.provider_notes?.trim() || "No additional notes were left.";
   const cost = money(req.final_cost);
-  const completedAt = req.completed_at ? new Date(req.completed_at).toLocaleString("en-ZA") : "just now";
+  const completedAt = req.completed_at
+    ? new Date(req.completed_at).toLocaleString("en-ZA")
+    : "just now";
   const siteUrl = process.env["PUBLIC_SITE_URL"] || "https://campusnest-fintech-sa.lovable.app";
 
   const subject = `Completed: ${req.title} (${reference})`;
@@ -100,7 +110,9 @@ export async function sendMaintenanceCompletionNotice(opts: {
     `Technician notes:`,
     notes,
     ``,
-    photoUrls.length ? `Completion photos (${photoUrls.length}):` : `No completion photos were attached.`,
+    photoUrls.length
+      ? `Completion photos (${photoUrls.length}):`
+      : `No completion photos were attached.`,
     ...photoUrls,
     ``,
     `View the full history: ${siteUrl}/portal/maintenance`,
@@ -139,7 +151,9 @@ export async function sendMaintenanceCompletionNotice(opts: {
                 (u) =>
                   `<a href="${u}" style="display:inline-block;margin:0 8px 8px 0"><img src="${u}" width="150" height="110" style="width:150px;height:110px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb" alt="Completion photo"/></a>`,
               )
-              .join("")}</div><p style="font-size:12px;color:#6b7280;margin:4px 0 0">Photo links stay active for 14 days.</p>`
+              .join(
+                "",
+              )}</div><p style="font-size:12px;color:#6b7280;margin:4px 0 0">Photo links stay active for 14 days.</p>`
           : `<p style="font-size:13px;color:#6b7280;margin-top:18px">No completion photos were attached to this job.</p>`
       }
       <p style="margin:22px 0 0"><a href="${siteUrl}/portal/maintenance" style="background:${brand};color:#ffffff;text-decoration:none;padding:11px 18px;border-radius:8px;display:inline-block">View my maintenance history</a></p>
@@ -155,8 +169,7 @@ export async function sendMaintenanceCompletionNotice(opts: {
     recipients.push({ to: reporterEmail as string, role: "reporter" });
 
   const results: CompletionNotifyResult["recipients"] = [];
-  const from =
-    process.env["MAINTENANCE_FROM_EMAIL"] || process.env["APPLICATION_FROM_EMAIL"];
+  const from = process.env["MAINTENANCE_FROM_EMAIL"] || process.env["APPLICATION_FROM_EMAIL"];
 
   for (const r of recipients) {
     const log = async (status: string, providerRef: string | null, err: string | null) => {
@@ -198,7 +211,9 @@ export async function sendMaintenanceCompletionNotice(opts: {
     `${technician} completed “${req.title}” at ${building} — ${place}.`,
     cost ? `Final cost: ${cost}.` : null,
     `Notes: ${notes}`,
-    photoUrls.length ? `${photoUrls.length} completion photo${photoUrls.length === 1 ? "" : "s"} attached.` : null,
+    photoUrls.length
+      ? `${photoUrls.length} completion photo${photoUrls.length === 1 ? "" : "s"} attached.`
+      : null,
   ]
     .filter(Boolean)
     .join(" ");

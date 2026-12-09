@@ -177,10 +177,12 @@ type Res = Awaited<ReturnType<typeof seedResidence>>;
 /** Every read the provider console performs for a residence. */
 function readsFor(c: SupabaseClient, r: Res) {
   return {
-    residence: () => c.from("accommodations").select("id,owner_user_id,contact_email").eq("id", r.id),
+    residence: () =>
+      c.from("accommodations").select("id,owner_user_id,contact_email").eq("id", r.id),
     rooms: () => c.from("rooms").select("id,room_number").eq("accommodation_id", r.id),
     allocations: () => c.from("allocations").select("id,student_id").eq("room_id", r.roomId),
-    maintenance: () => c.from("maintenance_requests").select("id,title").eq("accommodation_id", r.id),
+    maintenance: () =>
+      c.from("maintenance_requests").select("id,title").eq("accommodation_id", r.id),
     assets: () => c.from("room_assets").select("id").eq("room_id", r.roomId),
   };
 }
@@ -188,7 +190,8 @@ function readsFor(c: SupabaseClient, r: Res) {
 /** Every write the provider console performs for a residence. */
 function writesFor(c: SupabaseClient, r: Res, tag: string) {
   return {
-    editResidence: () => c.from("accommodations").update({ notes: tag }).eq("id", r.id).select("id"),
+    editResidence: () =>
+      c.from("accommodations").update({ notes: tag }).eq("id", r.id).select("id"),
     editRoom: () => c.from("rooms").update({ monthly_rate: 4242 }).eq("id", r.roomId).select("id"),
     deleteRoom: () => c.from("rooms").delete().eq("id", r.roomId).select("id"),
     plantRoom: () =>
@@ -267,7 +270,11 @@ async function main() {
   const anon = createClient(SUPABASE_URL, ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const mineView = await me.client.from("accommodations").select("*").eq("id", theirs.id).maybeSingle();
+  const mineView = await me.client
+    .from("accommodations")
+    .select("*")
+    .eq("id", theirs.id)
+    .maybeSingle();
   const anonView = await anon.from("accommodations").select("*").eq("id", theirs.id).maybeSingle();
   check(
     "the rival residence exposes no more to me than to an anonymous visitor",
@@ -277,7 +284,10 @@ async function main() {
 
   await expectBlocked("I cannot read the rival residence's rooms", theirsRead.rooms);
   await expectBlocked("I cannot read allocations in the rival residence", theirsRead.allocations);
-  await expectBlocked("I cannot read the rival residence's maintenance requests", theirsRead.maintenance);
+  await expectBlocked(
+    "I cannot read the rival residence's maintenance requests",
+    theirsRead.maintenance,
+  );
   await expectBlocked("I cannot read room assets in the rival residence", theirsRead.assets);
 
   console.log("\n--- cross-residence WRITES must be blocked ---");
@@ -289,13 +299,20 @@ async function main() {
     theirsWrite.plantRoom,
   );
   for (const row of crossPlanted) cleanup.push(() => admin.from("rooms").delete().eq("id", row.id));
-  await expectBlocked("I cannot change allocations in the rival residence", theirsWrite.editAllocation);
-  await expectBlocked("I cannot close a maintenance job in the rival residence", theirsWrite.closeJob);
+  await expectBlocked(
+    "I cannot change allocations in the rival residence",
+    theirsWrite.editAllocation,
+  );
+  await expectBlocked(
+    "I cannot close a maintenance job in the rival residence",
+    theirsWrite.closeJob,
+  );
   const crossJob = await expectBlocked(
     "I cannot raise a maintenance job against the rival residence",
     theirsWrite.raiseJob,
   );
-  for (const row of crossJob) cleanup.push(() => admin.from("maintenance_requests").delete().eq("id", row.id));
+  for (const row of crossJob)
+    cleanup.push(() => admin.from("maintenance_requests").delete().eq("id", row.id));
 
   console.log("\n--- nothing on the rival side actually changed ---");
   const { data: rivalRoom } = await admin

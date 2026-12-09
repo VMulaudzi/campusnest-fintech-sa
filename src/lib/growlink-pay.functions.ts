@@ -8,7 +8,7 @@ export const getMyWallet = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .handler(async ({ context }): Promise<WalletSummary> => {
     const { loadWallet } = await import("@/lib/growlink-pay.server");
-    return loadWallet(context as any);
+    return loadWallet(context);
   });
 
 /** Staff only: set a student's payment PIN. */
@@ -17,7 +17,7 @@ export const setPayPin = createServerFn({ method: "POST" })
   .inputValidator((data: { studentId: string; pin: string }) => data)
   .handler(async ({ data, context }) => {
     const { setWalletPin } = await import("@/lib/growlink-pay.server");
-    return setWalletPin(context as any, data);
+    return setWalletPin(context, data);
   });
 
 /** Staff only: set a student's monthly wallet spending limit. */
@@ -26,23 +26,25 @@ export const setPayMonthlyLimit = createServerFn({ method: "POST" })
   .inputValidator((data: { studentId: string; monthlyLimit: number }) => data)
   .handler(async ({ data, context }) => {
     const { setWalletMonthlyLimit } = await import("@/lib/growlink-pay.server");
-    return setWalletMonthlyLimit(context as any, data);
+    return setWalletMonthlyLimit(context, data);
   });
 
 export const createPayAuthorization = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: {
-    accommodationId: string | null;
-    invoiceId: string | null;
-    amount: number;
-    category: PayCategory;
-    periodMonth: string | null;
-    escrowCondition: string | null;
-    notes: string | null;
-  }) => data)
+  .inputValidator(
+    (data: {
+      accommodationId: string | null;
+      invoiceId: string | null;
+      amount: number;
+      category: PayCategory;
+      periodMonth: string | null;
+      escrowCondition: string | null;
+      notes: string | null;
+    }) => data,
+  )
   .handler(async ({ data, context }) => {
     const { createAuthorization } = await import("@/lib/growlink-pay.server");
-    return createAuthorization(context as any, data);
+    return createAuthorization(context, data);
   });
 
 export const requestPayCode = createServerFn({ method: "POST" })
@@ -50,7 +52,7 @@ export const requestPayCode = createServerFn({ method: "POST" })
   .inputValidator((data: { authorizationId: string }) => data)
   .handler(async ({ data, context }) => {
     const { issueOneTimeCode } = await import("@/lib/growlink-pay.server");
-    return issueOneTimeCode(context as any, data.authorizationId);
+    return issueOneTimeCode(context, data.authorizationId);
   });
 
 export const approvePayAuthorization = createServerFn({ method: "POST" })
@@ -58,7 +60,7 @@ export const approvePayAuthorization = createServerFn({ method: "POST" })
   .inputValidator((data: { authorizationId: string; pin: string; code: string }) => data)
   .handler(async ({ data, context }) => {
     const { approveAuthorization } = await import("@/lib/growlink-pay.server");
-    return approveAuthorization(context as any, data);
+    return approveAuthorization(context, data);
   });
 
 export const cancelPayAuthorization = createServerFn({ method: "POST" })
@@ -66,22 +68,24 @@ export const cancelPayAuthorization = createServerFn({ method: "POST" })
   .inputValidator((data: { authorizationId: string; reason: string }) => data)
   .handler(async ({ data, context }) => {
     const { cancelAuthorization } = await import("@/lib/growlink-pay.server");
-    return cancelAuthorization(context as any, data.authorizationId, data.reason);
+    return cancelAuthorization(context, data.authorizationId, data.reason);
   });
 
 export const loadPayAllocation = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: {
-    studentId: string;
-    bursaryId: string | null;
-    category: PayCategory;
-    periodMonth: string;
-    amount: number;
-    notes: string | null;
-  }) => data)
+  .inputValidator(
+    (data: {
+      studentId: string;
+      bursaryId: string | null;
+      category: PayCategory;
+      periodMonth: string;
+      amount: number;
+      notes: string | null;
+    }) => data,
+  )
   .handler(async ({ data, context }) => {
     const { loadAllocation } = await import("@/lib/growlink-pay.server");
-    return loadAllocation(context as any, data);
+    return loadAllocation(context, data);
   });
 
 export const markPayEscrowMet = createServerFn({ method: "POST" })
@@ -89,7 +93,7 @@ export const markPayEscrowMet = createServerFn({ method: "POST" })
   .inputValidator((data: { authorizationId: string }) => data)
   .handler(async ({ data, context }) => {
     const { markEscrowMet } = await import("@/lib/growlink-pay.server");
-    return markEscrowMet(context as any, data.authorizationId);
+    return markEscrowMet(context, data.authorizationId);
   });
 
 export const releasePayPayment = createServerFn({ method: "POST" })
@@ -97,7 +101,7 @@ export const releasePayPayment = createServerFn({ method: "POST" })
   .inputValidator((data: { authorizationId: string; reference: string }) => data)
   .handler(async ({ data, context }) => {
     const { releasePayment } = await import("@/lib/growlink-pay.server");
-    return releasePayment(context as any, data.authorizationId, data.reference);
+    return releasePayment(context, data.authorizationId, data.reference);
   });
 
 export const rejectPayPayment = createServerFn({ method: "POST" })
@@ -105,5 +109,5 @@ export const rejectPayPayment = createServerFn({ method: "POST" })
   .inputValidator((data: { authorizationId: string; reason: string }) => data)
   .handler(async ({ data, context }) => {
     const { rejectPayment } = await import("@/lib/growlink-pay.server");
-    return rejectPayment(context as any, data.authorizationId, data.reason);
+    return rejectPayment(context, data.authorizationId, data.reason);
   });

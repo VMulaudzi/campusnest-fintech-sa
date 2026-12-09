@@ -1,356 +1,171 @@
-# Grow-Link Provider Connections
+# Provider Connections
 
-Grow-Link uses AWS for infrastructure and storage, Clerk for identity, RDS
-PostgreSQL for data, and owned server adapters for external providers. This
-repository does not use Supabase as a runtime provider or database.
+Supabase is the system of record for application data and identity. The app
+uses Supabase PostgreSQL, Auth, Row Level Security (RLS), database functions
+and triggers, and private Storage buckets. Do not configure a separate RDS
+database, Drizzle runtime, Clerk, Cognito, or S3 for these responsibilities.
 
-Never commit secret values. Put production secrets in AWS Secrets Manager or
-the deployment platform's encrypted environment. Use `.env.example` only for
-variable names and safe placeholders.
+Supabase does not host this React/TanStack application or replace external
+services such as payments, SMS, maps, or the AI model provider. Keep those
+integrations in the app's server-only adapters.
 
-> **Hosting update (2026-12-04):** the app is moving to Next.js on AWS Amplify
-> Hosting in an EU region (proposed `eu-west-1`), because Amplify Hosting is not
-> available in `af-south-1`. Database and storage go in the same EU region.
-> **No real personal data may move to AWS until the POPIA cross-border review is
-> complete.** The ECS Fargate plan below is the fallback if Amplify proves
-> unsuitable. Details: `REVERSE_ENGINEERING_INVENTORY.md`.
+## 1. Supabase project
 
-## Connection order
+Create separate development, test, and production projects. Select a region
+approved for the data handled by that environment; complete the POPIA and
+cross-border review before placing real personal data in a new region.
 
-1. AWS account and region
-2. RDS PostgreSQL and Drizzle
-3. Clerk
-4. S3, SES and Bedrock
-5. Twilio
-6. Paddle
-7. Google Maps
-8. Adzuna
-9. Webhooks and cron schedulers
+Configure these application variables in local `.env` files and the hosting
+provider's encrypted environment settings:
 
-Health endpoint: `GET /api/health`
+| Variable | Use | Exposure |
+| --- | --- | --- |
+| `SUPABASE_PROJECT_ID` | Project reference for tooling | Non-secret |
+| `SUPABASE_URL` | Server-side Supabase API URL | Non-secret |
+| `SUPABASE_PUBLISHABLE_KEY` | Server-side public/anon client key | Non-secret |
+| `SUPABASE_SERVICE_ROLE_KEY` | Trusted server-only admin operations; bypasses RLS | Secret |
+| `VITE_SUPABASE_URL` | Browser Supabase API URL | Non-secret |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Browser client key; RLS still applies | Non-secret |
 
-## 1. AWS foundations
+`SUPABASE_ANON_KEY` and `VITE_SUPABASE_ANON_KEY` are accepted by some legacy
+paths while configuration is being standardized. Prefer the publishable-key
+names above. Never use a secret/service-role key in a `VITE_*` variable or
+browser bundle.
 
-Create an AWS account and select one primary region.
+User requests must use their authenticated Supabase session and rely on RLS.
+Use the service-role client only inside trusted server handlers for operations
+that require it. Keep authorization, ownership, institution, residence,
+department, and building checks in database policies/functions or trusted
+server code; a hidden UI control is not authorization.
 
-| Variable | Purpose |
-| --- | --- |
-| `AWS_REGION` | AWS service region |
-| `AWS_S3_BUCKET` | Private application file bucket |
-| `AWS_SES_FROM_EMAIL` | Verified SES sender |
-| `AWS_SES_CONFIGURATION_SET` | Optional SES event configuration |
-| `AWS_BEDROCK_MODEL_ID` | Bedrock model identifier |
-| `AWS_CLOUDWATCH_LOG_GROUP` | Application log group |
+## 2. Database schema and migrations
 
-Recommended deployment:
+All application schema changes belong in `supabase/migrations/`. This folder
+contains the original Supabase history and the restored migrations previously
+held under `drizzle/migrations/`; the latter directory is retained only as an
+archive and must not be applied independently. Keep RLS policies, grants,
+constraints, indexes, functions, triggers, and required extensions in versioned
+SQL migrations.
 
-- ECS Fargate behind an Application Load Balancer
-- RDS PostgreSQL in private subnets
-- Private S3 buckets and scoped IAM policies
-- SES for transactional email
-- Bedrock for AI
-- CloudWatch for structured logs and alarms
-- AWS Secrets Manager for runtime credentials
-
-The application node-server build must have its health check wired to
-`/api/health`. AWS credentials must not be exposed through `VITE_*` variables.
-
-## 2. RDS PostgreSQL / Drizzle
-
-Set:
+The application does not need `DATABASE_URL`. Use the Supabase CLI for direct
+database administration, local development, and migrations:
 
 ```text
-DATABASE_URL=
+supabase login
+supabase start
+supabase status
+supabase db reset
+supabase link --project-ref <project-ref>
+supabase migration list --linked
+supabase db push --dry-run
 ```
 
-Create the target database through RDS or a disposable PostgreSQL instance.
-Reconstruct the owned Drizzle schema and migrations from verified domain
-requirements and a schema-only export of the historical data source.
+Only run `supabase db push` after reviewing the dry run and confirming that the
+remote migration history and schema match the repository. Back up production
+first. If migrations have previously been applied outside this repository,
+reconcile the remote migration history with `supabase migration repair` or a
+reviewed baseline before pushing; do not blindly replay schema changes against
+a live project.
 
-Required migration work:
-
-- Tables, views, indexes, constraints and enums
-- Privileged database functions and triggers
-- Authorization transactions and server-side role checks
-- Financial ledgers and escrow invariants
-- Emergency alert, accreditation, privacy and payout gates
-- Row-count, financial and storage reconciliation
-
-No Supabase URL or service-role key is required.
-
-## 3. Clerk
-
-Set:
-
-| Variable | Purpose |
-| --- | --- |
-| `CLERK_PUBLISHABLE_KEY` | Browser authentication |
-| `CLERK_SECRET_KEY` | Server token verification |
-| `CLERK_WEBHOOK_SECRET` | User lifecycle webhook verification |
-
-Configure:
-
-- Password sign-in and password reset/change
-- Email verification
-- Google and Apple sign-in if approved
-- MFA
-- Invitations and account linking
-- Existing application role assignments
-- Stable internal-user identity mapping
-
-Authorization must not rely on Clerk metadata alone. Every mutation must
-verify the caller in a trusted server operation and then enforce role,
-ownership, institution, residence, department and building scope.
-
-## 4. Amazon S3
-
-Set:
+After applying migrations to a local or dedicated test project, regenerate the
+client types when schema types change:
 
 ```text
-AWS_REGION=
-AWS_S3_BUCKET=
+supabase gen types typescript --local --schema public > src/integrations/supabase/types.ts
 ```
 
-Use private buckets or scoped prefixes for:
+Run unit tests with `bun run test:unit`. Run `bun run test:rls` only against a
+dedicated disposable Supabase test project with `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` configured. These
+tests create and remove test data; never point them at production.
 
-- maintenance photos
-- accreditation documents
-- accommodation photos
-- lease documents
-- verification photos
-- Thrive evidence
-- application documents
-- payment request documents
-- student identity documents
-- job documents
-- private finance invoices
+## 3. Supabase Auth
 
-Rules:
+Supabase Auth is the only application identity provider. Configure:
 
-- Generate signed upload and download URLs only in server code.
-- Encrypt server-side.
-- Validate MIME type and size.
-- Preserve GPS and stamped-photo evidence metadata.
-- Never expose AWS credentials to browser bundles.
-- Scope finance invoice access by building finance rights.
+- Site URL and every local, preview, and production redirect URL.
+- Email/password sign-in, email verification, password reset, and session
+  lifetime.
+- Approved OAuth providers and MFA only when their credentials and redirect
+  URLs are configured.
+- Custom SMTP for production verification and recovery emails, with SPF, DKIM,
+  DMARC, bounce handling, and rate limits configured at the mail provider.
+- Supabase Auth's server-side rate limits. CAPTCHA is still a release gate:
+  the application does not yet obtain or send CAPTCHA tokens for signup,
+  password sign-in, magic links, or password resets. Choose a provider, wire
+  tokens through those flows, then configure the matching site key and secret
+  in the Supabase Auth dashboard before enabling required CAPTCHA there.
 
-## 5. Amazon SES
+The project Auth settings and server environment must use the same Supabase
+project. Keep role and tenant authorization in RLS and database functions;
+client metadata alone is not trusted.
 
-Set:
+## 4. Supabase Storage
 
-```text
-AWS_REGION=
-AWS_SES_FROM_EMAIL=
-AWS_SES_CONFIGURATION_SET=
-APPLICATION_FROM_EMAIL=
-REPORT_FROM_EMAIL=
-MAINTENANCE_FROM_EMAIL=
-BILLING_FROM_EMAIL=
-PARTNER_ENQUIRY_TO=
-BULK_RUN_SUMMARY_EMAIL=
-```
+Use Supabase Storage for application uploads and signed downloads. The app
+already uses it for maintenance and residence photos, accreditation and
+verification documents, application and lease documents, finance invoices,
+and other private files.
 
-Before sending:
+Define buckets and `storage.objects` policies in SQL migrations. Keep identity,
+finance, application, verification, lease, and evidence buckets private;
+public access is limited to content explicitly intended for public display.
+Scope private paths and policies by the owning student, residence, institution,
+building, or job. Issue short-lived signed URLs only after authorization.
 
-- Verify the sender domain or identities.
-- Configure SPF, DKIM and DMARC.
-- Configure bounce and complaint handling.
-- Configure delivery and reputation alarms.
-- Preserve notification preferences and application branding.
+Do not add S3 buckets or credentials for files handled by Supabase Storage.
 
-Email webhooks must validate provider signatures and be replay-safe.
+## 5. Supabase database capabilities
 
-## 6. Amazon Bedrock
+- **RLS, SQL functions, and triggers:** use PostgreSQL policies and routines
+  for row-level access and invariants that must hold for every caller.
+- **Scheduled SQL:** use Supabase's supported `pg_cron` extension for
+  database-only scheduled work. Existing application jobs and provider
+  callbacks still require the app host and `CRON_SECRET`.
+- **Edge Functions:** use for new small Deno-compatible endpoints when they
+  benefit from running beside Supabase. The existing app server contains
+  Node-specific integrations and is not automatically replaced by Edge
+  Functions.
+- **Realtime:** enable only for features that need live subscriptions; normal
+  reads and writes continue through the Supabase client and RLS.
 
-Set:
+## 6. External providers Supabase does not replace
 
-```text
-AWS_REGION=
-AWS_BEDROCK_MODEL_ID=
-```
+Keep credentials server-side and configure only providers required by active
+features:
 
-Bedrock workloads include:
+| Provider | Purpose | Environment variables |
+| --- | --- | --- |
+| AWS SES or the configured mail adapter | Application notifications; may also provide custom SMTP for Supabase Auth | `AWS_REGION`, `AWS_SES_FROM_EMAIL`, sender addresses, or existing mail-provider credentials |
+| AWS Bedrock / existing Lovable streaming gateway | AI and streaming workloads not provided by Supabase | `AWS_REGION`, `AWS_BEDROCK_MODEL_ID`, `LOVABLE_API_KEY` where still used |
+| Twilio | SMS and WhatsApp | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, sender IDs, webhook tokens |
+| Paddle | Payments and signed webhooks | `PADDLE_*`, `PAYMENTS_*` |
+| Bank ownership verification (AVS/KYC) | Independent verification evidence required before landlord payout | Provider integration and credentials; not configured |
+| Google Maps | Browser maps and server geocoding | Restricted browser key and server `GOOGLE_MAPS_API_KEY` |
+| Adzuna | Opportunity sourcing | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
 
-- opportunity scraping and extraction
-- CV and application assistance
-- chatbot and coach behavior
-- maintenance and residence insights
-- structured report analysis
-- live voice integration, if retained
+Supabase does not replace these third-party APIs. Validate webhook signatures,
+make retries bounded and observable, and keep payment writes idempotent.
 
-Before cutover:
+## 7. Hosting and health
 
-- Enable and test the selected model.
-- Validate structured JSON outputs.
-- Set quotas and cost alerts.
-- Add timeouts and bounded retries.
-- Preserve privacy boundaries.
-- Do not return success-shaped responses on provider failure.
+The application still needs a compatible Node/React host; Supabase is its
+backend, not its frontend host. Set application secrets in that host's
+encrypted environment settings, never in `amplify.yml` or source control.
 
-Do not add an OpenAI dependency.
+`GET /api/health` reports whether Supabase database/Auth configuration is
+present without returning URLs or keys. It does not expose database credentials
+or prove that every external provider is reachable.
 
-## 7. Twilio
+## 8. Provider completion gate
 
-Set:
+A connection is complete only when:
 
-| Variable | Purpose |
-| --- | --- |
-| `TWILIO_ACCOUNT_SID` | Twilio account |
-| `TWILIO_AUTH_TOKEN` | Twilio API secret |
-| `TWILIO_SMS_FROM` | SMS sender |
-| `TWILIO_WHATSAPP_FROM` | WhatsApp sender |
-| `TWILIO_INBOUND_TOKEN` | Inbound webhook token |
-| `TWILIO_STATUS_TOKEN` | Status webhook token |
-
-Webhook endpoints:
-
-```text
-/api/public/webhooks/whatsapp-inbound?token=<TWILIO_INBOUND_TOKEN>
-/api/public/webhooks/message-status?token=<TWILIO_STATUS_TOKEN>
-```
-
-Inbound messages must be persisted in the residence inbox before returning
-concierge replies. A staff `HUMAN` handoff must keep the conversation available
-to staff.
-
-## 8. Paddle
-
-Set sandbox and live credentials separately:
-
-```text
-PADDLE_SANDBOX_API_KEY=
-PADDLE_LIVE_API_KEY=
-PAYMENTS_SANDBOX_WEBHOOK_SECRET=
-PAYMENTS_LIVE_WEBHOOK_SECRET=
-VITE_PAYMENTS_CLIENT_TOKEN=
-```
-
-Configure:
-
-```text
-/api/public/payments/webhook
-```
-
-Requirements:
-
-- Verify signatures and timestamps.
-- Isolate sandbox and live environments.
-- Preserve transaction idempotency.
-- Reconcile rent, credits, placement charges and self-assessment purchases.
-- Keep landlord payout and funded-payment release gates server/database enforced.
-- Never dual-write payment ledgers without a reconciliation protocol.
-
-## 9. Adzuna
-
-Set:
-
-```text
-ADZUNA_APP_ID=
-ADZUNA_APP_KEY=
-```
-
-Implement:
-
-- South African region configuration
-- Quotas and pagination
-- Stable deduplication
-- Source attribution
-- Listing freshness and expiry
-- Listing-owned Apply links
-- No generic Apply links
-- Bedrock enrichment only after extraction
-
-The server adapter is `src/server/job-sources/adzuna.server.ts`.
-
-## 10. Google Maps
-
-Set:
-
-```text
-GOOGLE_MAPS_API_KEY=
-VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY=
-VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID=
-```
-
-Enable only required APIs and restrict keys:
-
-- Maps JavaScript API
-- Geocoding API
-- Browser referrer restrictions
-- Server IP/application restrictions
-
-Geocoding must not overwrite an existing on-site accreditation GPS pin.
-
-## 11. Cron and application endpoints
-
-Set:
-
-```text
-APP_BASE_URL=
-APP_URL=
-PUBLIC_SITE_URL=
-CRON_SECRET=
-PARTNER_ENQUIRY_TO=
-BULK_RUN_SUMMARY_EMAIL=
-```
-
-Configure the scheduler only over HTTPS. Each cron endpoint must require
-`CRON_SECRET` and reject missing or incorrect `x-cron-secret` values.
-
-Expected jobs:
-
-- allocations expire
-- maintenance alerts
-- maintenance digests
-- maintenance reminders
-- payment schedule release
-- opportunity scraping
-- Thrive alert escalation
-
-## 12. Removed providers
-
-Supabase is not part of the target architecture. It must not be added back as:
-
-- authentication
-- a PostgreSQL hosting provider
-- a data API
-- storage
-- edge functions
-- RLS or privileged database functions
-- MCP or OAuth infrastructure
-
-Lovable gateway integrations are transitional legacy dependencies and must be
-removed after AWS, Clerk and direct provider replacements are complete.
-
-## 13. Provider completion gate
-
-A provider is not complete until:
-
-- its credentials are stored outside source control
-- browser code contains no secret
-- missing configuration fails explicitly
-- network calls have timeout and retry boundaries
-- webhooks verify signatures
-- webhook replay is safe
-- provider failures are observable
-- the data-plane authorization remains enforced
-- a focused positive and negative test passes
-
-## 14. Amazon Cognito (available auth provider)
-
-Cognito is an alternative to Clerk, selected with `AUTH_PROVIDER=cognito`.
-Set `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` and `AWS_REGION` (the EU region
-that holds the user pool). The pool and client IDs are public identifiers; there
-is no Cognito secret in the server verifier. Server code calls
-`authenticateRequest` / `requirePrincipal` (`src/server/auth/authenticate.server.ts`)
-and does not care which provider is active.
-
-Status: token verification is implemented and unit tested with synthetic keys.
-No user pool exists yet, and sign-in screens, password reset, MFA, invitations
-and user import are not built. Cognito groups are exposed as `roles`, but every
-mutation must still check role, ownership and building scope in trusted server
-code. If `AUTH_PROVIDER` names a provider that is not fully configured, requests
-fail instead of falling back to the other one.
-
-RDS connections use TLS by default for non-local hosts; use `DATABASE_SSL=verify`
-with `DATABASE_SSL_CA` (the RDS CA bundle) to also verify the certificate.
+- credentials are stored outside source control and production values are
+  scoped to the production project;
+- no server secret enters browser code;
+- RLS and database invariants are preserved by local migrations and verified
+  against a dedicated test project;
+- provider failures are surfaced and logged, with bounded timeouts/retries;
+- webhook signatures and replay protections are tested; and
+- an authorized positive case and an unauthorized negative case pass.

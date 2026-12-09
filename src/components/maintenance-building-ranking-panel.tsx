@@ -8,7 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Download, Loader2, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { downloadCSV } from "@/lib/table-export";
 
@@ -76,7 +82,8 @@ export function BuildingRankingPanel({
   const campuses = useQuery({
     queryKey: ["maintenance-ranking-campuses"],
     queryFn: async () =>
-      (await supabase.from("campuses").select("id, name, universities(name)").order("name")).data ?? [],
+      (await supabase.from("campuses").select("id, name, universities(name)").order("name")).data ??
+      [],
   });
 
   const toggle = (list: string[], set: (v: string[]) => void, value: string) =>
@@ -116,7 +123,9 @@ export function BuildingRankingPanel({
     bits.push(`${from} → ${to}`);
     if (categories.length) bits.push(`Items: ${categories.map((c) => catLabel(c)).join(", ")}`);
     if (priorities.length)
-      bits.push(`Urgency: ${priorities.map((p) => PRIORITIES.find((x) => x.value === p)?.label ?? p).join(", ")}`);
+      bits.push(
+        `Urgency: ${priorities.map((p) => PRIORITIES.find((x) => x.value === p)?.label ?? p).join(", ")}`,
+      );
     return bits.join(" · ");
   }, [campusId, campuses.data, from, to, categories, priorities]);
 
@@ -149,9 +158,13 @@ export function BuildingRankingPanel({
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <Label htmlFor="br-campus" className="mb-1 block text-xs text-muted-foreground">Campus</Label>
+            <Label htmlFor="br-campus" className="mb-1 block text-xs text-muted-foreground">
+              Campus
+            </Label>
             <Select value={campusId} onValueChange={setCampusId}>
-              <SelectTrigger id="br-campus"><SelectValue placeholder="All campuses" /></SelectTrigger>
+              <SelectTrigger id="br-campus">
+                <SelectValue placeholder="All campuses" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All campuses</SelectItem>
                 {(campuses.data ?? []).map((c) => (
@@ -164,12 +177,28 @@ export function BuildingRankingPanel({
             </Select>
           </div>
           <div>
-            <Label htmlFor="br-from" className="mb-1 block text-xs text-muted-foreground">Reported from</Label>
-            <Input id="br-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+            <Label htmlFor="br-from" className="mb-1 block text-xs text-muted-foreground">
+              Reported from
+            </Label>
+            <Input
+              id="br-from"
+              type="date"
+              value={from}
+              max={to}
+              onChange={(e) => setFrom(e.target.value)}
+            />
           </div>
           <div>
-            <Label htmlFor="br-to" className="mb-1 block text-xs text-muted-foreground">Reported to</Label>
-            <Input id="br-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+            <Label htmlFor="br-to" className="mb-1 block text-xs text-muted-foreground">
+              Reported to
+            </Label>
+            <Input
+              id="br-to"
+              type="date"
+              value={to}
+              min={from}
+              onChange={(e) => setTo(e.target.value)}
+            />
           </div>
         </div>
 
@@ -240,16 +269,36 @@ export function BuildingRankingPanel({
             <caption className="sr-only">Buildings ranked by maintenance issues</caption>
             <thead>
               <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                <th scope="col" className="py-2 pr-3">#</th>
-                <th scope="col" className="py-2 pr-3">Building</th>
-                <th scope="col" className="py-2 pr-3">Total issues</th>
-                <th scope="col" className="py-2 pr-3">Open</th>
-                <th scope="col" className="py-2 pr-3">Closed</th>
-                <th scope="col" className="py-2 pr-3">Urgent</th>
-                <th scope="col" className="py-2 pr-3">Avg days to close</th>
-                <th scope="col" className="py-2 pr-3">Top issue</th>
-                <th scope="col" className="py-2 pr-3">Spend</th>
-                <th scope="col" className="py-2">Demand</th>
+                <th scope="col" className="py-2 pr-3">
+                  #
+                </th>
+                <th scope="col" className="py-2 pr-3">
+                  Building
+                </th>
+                <th scope="col" className="py-2 pr-3">
+                  Total issues
+                </th>
+                <th scope="col" className="py-2 pr-3">
+                  Open
+                </th>
+                <th scope="col" className="py-2 pr-3">
+                  Closed
+                </th>
+                <th scope="col" className="py-2 pr-3">
+                  Urgent
+                </th>
+                <th scope="col" className="py-2 pr-3">
+                  Avg days to close
+                </th>
+                <th scope="col" className="py-2 pr-3">
+                  Top issue
+                </th>
+                <th scope="col" className="py-2 pr-3">
+                  Spend
+                </th>
+                <th scope="col" className="py-2">
+                  Demand
+                </th>
               </tr>
             </thead>
             <tbody>

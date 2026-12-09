@@ -10,15 +10,18 @@
  * kept and the student is suspended instead, so money that moved stays traceable.
  */
 import { assertPayUploadAccess } from "@/lib/pay-bulk-upload.server";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
-const num = (v: any) => Number(v ?? 0) || 0;
+const num = (v: unknown) => Number(v ?? 0) || 0;
 
 export type LoadOptions = {
   universities: { id: string; name: string }[];
@@ -56,6 +59,15 @@ export type FundedProfileRow = {
   canRemove: boolean;
 };
 
+type StudentBankRow = {
+  student_id: string;
+  bank_name: string | null;
+  account_holder: string | null;
+  account_number_last4: string | null;
+  status: string;
+  created_at: string;
+};
+
 export async function loadStudentLoadOptions(ctx: Ctx): Promise<LoadOptions> {
   await assertPayUploadAccess(ctx);
   const db = await admin();
@@ -64,8 +76,8 @@ export async function loadStudentLoadOptions(ctx: Ctx): Promise<LoadOptions> {
     db.from("funders").select("id, name").order("name"),
   ]);
   return {
-    universities: (u.data ?? []).map((r: any) => ({ id: r.id, name: r.name })),
-    funders: (f.data ?? []).map((r: any) => ({ id: r.id, name: r.name })),
+    universities: (u.data ?? []).map((r) => ({ id: r.id, name: r.name })),
+    funders: (f.data ?? []).map((r) => ({ id: r.id, name: r.name })),
   };
 }
 
@@ -90,26 +102,28 @@ export async function loadFundedProfiles(
   const { data, error } = await q;
   if (error) throw new Error(error.message);
 
-  const profiles = (data ?? []) as any[];
+  const profiles = data ?? [];
   const ids = profiles.map((p) => p.id);
   const studentIds = [...new Set(profiles.map((p) => p.student_id).filter(Boolean))] as string[];
-  const banks = new Map<string, any>();
+  const banks = new Map<string, StudentBankRow>();
   if (studentIds.length) {
     const { data: bankRows } = await db
       .from("pay_student_bank_accounts")
       .select("student_id, bank_name, account_holder, account_number_last4, status, created_at")
       .in("student_id", studentIds)
       .order("created_at", { ascending: false });
-    for (const b of (bankRows ?? []) as any[]) if (!banks.has(b.student_id)) banks.set(b.student_id, b);
+    for (const b of bankRows ?? []) if (!banks.has(b.student_id)) banks.set(b.student_id, b);
   }
   const byProfile = new Map<string, FundedProfileRow["categories"]>();
 
   if (ids.length) {
     const { data: allocs } = await db
       .from("pay_funding_allocations")
-      .select("profile_id, approved_amount, paid_amount, committed_amount, pay_funding_categories(name)")
+      .select(
+        "profile_id, approved_amount, paid_amount, committed_amount, pay_funding_categories(name)",
+      )
       .in("profile_id", ids);
-    for (const a of (allocs ?? []) as any[]) {
+    for (const a of allocs ?? []) {
       const list = byProfile.get(a.profile_id) ?? [];
       list.push({
         name: a.pay_funding_categories?.name ?? "Funding",
@@ -188,12 +202,20 @@ export async function suspendFundedStudent(
   return { ok: true };
 }
 
-export async function reinstateFundedStudent(ctx: Ctx, input: { profileId: string }): Promise<{ ok: true }> {
+export async function reinstateFundedStudent(
+  ctx: Ctx,
+  input: { profileId: string },
+): Promise<{ ok: true }> {
   await assertPayUploadAccess(ctx);
   const db = await admin();
   const { error } = await db
     .from("pay_student_funding_profiles")
-    .update({ funding_status: "active", suspension_reason: null, suspended_at: null, suspended_by: null })
+    .update({
+      funding_status: "active",
+      suspension_reason: null,
+      suspended_at: null,
+      suspended_by: null,
+    })
     .eq("id", input.profileId);
   if (error) throw new Error(error.message);
   return { ok: true };
@@ -218,13 +240,13 @@ export async function removeFundedStudent(
     .eq("profile_id", input.profileId);
   if (readErr) throw new Error(readErr.message);
 
-  const touched = (allocs ?? []).some((a: any) => num(a.paid_amount) > 0 || num(a.committed_amount) > 0);
+  const touched = (allocs ?? []).some((a) => num(a.paid_amount) > 0 || num(a.committed_amount) > 0);
   if (touched)
     throw new Error(
       "This student already has money paid or committed, so the record cannot be removed. Suspend the funding instead.",
     );
 
-  const ids = (allocs ?? []).map((a: any) => a.id);
+  const ids = (allocs ?? []).map((a) => a.id);
   if (ids.length) {
     await db.from("pay_student_ledger_entries").delete().in("allocation_id", ids);
     const { error } = await db.from("pay_funding_allocations").delete().in("id", ids);
@@ -241,7 +263,6 @@ export async function removeFundedStudent(
   return { ok: true, removedAllocations: ids.length };
 }
 
-
 /**
  * Link uploaded students to their portal sign-ins.
  *
@@ -251,7 +272,11 @@ export async function removeFundedStudent(
  */
 export async function linkFundedStudentsToPortal(
   ctx: Ctx,
-  filters: { universityId?: string | null; funderId?: string | null; academicYear?: number | null } = {},
+  filters: {
+    universityId?: string | null;
+    funderId?: string | null;
+    academicYear?: number | null;
+  } = {},
 ): Promise<{ linked: number; alreadyLinked: number; noAccount: number; noEmail: number }> {
   await assertPayUploadAccess(ctx);
   const db = await admin();
@@ -272,13 +297,19 @@ export async function linkFundedStudentsToPortal(
   let alreadyLinked = 0;
   let noEmail = 0;
 
-  for (const row of (data ?? []) as any[]) {
+  for (const row of data ?? []) {
     const student = row.students;
     if (!student?.id || seen.has(student.id)) continue;
     seen.add(student.id);
-    if (student.user_id) { alreadyLinked++; continue; }
+    if (student.user_id) {
+      alreadyLinked++;
+      continue;
+    }
     const email = (student.email ?? "").trim().toLowerCase();
-    if (!email) { noEmail++; continue; }
+    if (!email) {
+      noEmail++;
+      continue;
+    }
     pending.push({ id: student.id, email });
   }
 
@@ -290,7 +321,7 @@ export async function linkFundedStudentsToPortal(
     .in("email", [...new Set(pending.map((p) => p.email))]);
 
   const accountByEmail = new Map<string, string>();
-  for (const a of (accounts ?? []) as any[]) {
+  for (const a of accounts ?? []) {
     const email = (a.email ?? "").trim().toLowerCase();
     if (email && !accountByEmail.has(email)) accountByEmail.set(email, a.id);
   }
@@ -299,8 +330,14 @@ export async function linkFundedStudentsToPortal(
   let noAccount = 0;
   for (const p of pending) {
     const userId = accountByEmail.get(p.email);
-    if (!userId) { noAccount++; continue; }
-    const { error: updateError } = await db.from("students").update({ user_id: userId }).eq("id", p.id);
+    if (!userId) {
+      noAccount++;
+      continue;
+    }
+    const { error: updateError } = await db
+      .from("students")
+      .update({ user_id: userId })
+      .eq("id", p.id);
     if (!updateError) linked++;
   }
 

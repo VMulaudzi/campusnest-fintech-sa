@@ -40,9 +40,14 @@ export function RequireAudit({
           </div>
           <h2 className="mt-4 font-serif text-xl font-semibold">Audit access restricted</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            {AUDIT_POLICY[surface].label} is limited to authorised roles. This attempt has been logged.
+            {AUDIT_POLICY[surface].label} is limited to authorised roles. This attempt has been
+            logged.
             {roles.length > 0 && (
-              <> Your current role{roles.length > 1 ? "s" : ""}: {roles.map((r) => ROLE_LABELS[r]).join(", ")}.</>
+              <>
+                {" "}
+                Your current role{roles.length > 1 ? "s" : ""}:{" "}
+                {roles.map((r) => ROLE_LABELS[r]).join(", ")}.
+              </>
             )}
           </p>
           <div className="mt-6 flex justify-center">
@@ -66,7 +71,9 @@ export function MaskedAuditNotice({ className }: { className?: string }) {
     >
       <EyeOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <p>
-        <Badge variant="outline" className="mr-1.5">Restricted view</Badge>
+        <Badge variant="outline" className="mr-1.5">
+          Restricted view
+        </Badge>
         Names, email addresses, record ids and free-text notes are masked for your role. Ask a super
         admin for the unmasked audit trail.
       </p>

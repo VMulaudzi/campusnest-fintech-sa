@@ -30,7 +30,10 @@ export const NO_CLOSING_DATE_LABEL = "No confirmed closing date";
 
 export type ClosingState = "none" | "open" | "today" | "closed";
 
-export function closingState(closesAt: string | null | undefined, now: Date = new Date()): ClosingState {
+export function closingState(
+  closesAt: string | null | undefined,
+  now: Date = new Date(),
+): ClosingState {
   if (!closesAt) return "none";
   const day = String(closesAt).slice(0, 10);
   const today = todaySA(now);

@@ -42,9 +42,13 @@ export function PayJourneySteps() {
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base">Walk a month end to end</CardTitle>
-          <Badge variant="outline">Bank transfers simulated until a banking partner is connected</Badge>
+          <Badge variant="outline">
+            Bank transfers simulated until a banking partner is connected
+          </Badge>
         </div>
-        <CardDescription>Follow these five steps in order — each one opens the page you need.</CardDescription>
+        <CardDescription>
+          Follow these five steps in order — each one opens the page you need.
+        </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {STEPS.map((s, i) => (

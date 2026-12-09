@@ -10,8 +10,30 @@
 export type LinkCandidate = { url: string; text: string };
 
 const STOP = new Set([
-  "the", "and", "for", "of", "in", "to", "a", "an", "at", "on", "with", "south", "africa", "african", "sa",
-  "programme", "program", "programmes", "programs", "opportunity", "opportunities", "apply", "now", "online",
+  "the",
+  "and",
+  "for",
+  "of",
+  "in",
+  "to",
+  "a",
+  "an",
+  "at",
+  "on",
+  "with",
+  "south",
+  "africa",
+  "african",
+  "sa",
+  "programme",
+  "program",
+  "programmes",
+  "programs",
+  "opportunity",
+  "opportunities",
+  "apply",
+  "now",
+  "online",
 ]);
 
 /** Meaningful lower-case words of a title, slug or link text (years dropped). */
@@ -21,12 +43,19 @@ export function titleTokens(s: string): string[] {
     .replace(/&amp;/g, "&")
     .replace(/[^a-z0-9]+/g, " ")
     .split(" ")
-    .map((w) => w.replace(/(ships|ship|ies|s)$/, (m) => (m === "ies" ? "y" : m.startsWith("ship") ? "ship" : "")))
+    .map((w) =>
+      w.replace(/(ships|ship|ies|s)$/, (m) =>
+        m === "ies" ? "y" : m.startsWith("ship") ? "ship" : "",
+      ),
+    )
     .filter((w) => w.length > 1 && !STOP.has(w) && !/^\d+$/.test(w));
 }
 
 /** True when a link points at one listing rather than a home, search or category page. */
-export function isSpecificListingUrl(url: string | null | undefined, sourceUrl?: string | null): boolean {
+export function isSpecificListingUrl(
+  url: string | null | undefined,
+  sourceUrl?: string | null,
+): boolean {
   if (!url) return false;
   let u: URL;
   try {
@@ -37,11 +66,20 @@ export function isSpecificListingUrl(url: string | null | undefined, sourceUrl?:
   if (!/^https?:$/.test(u.protocol)) return false;
   const path = u.pathname.replace(/\/+$/, "");
   if (!path) return false;
-  if (u.searchParams.has("s") || /\/(search|tag|category|page)(\/|$)/i.test(path) || /\/kw-/i.test(path)) return false;
+  if (
+    u.searchParams.has("s") ||
+    /\/(search|tag|category|page)(\/|$)/i.test(path) ||
+    /\/kw-/i.test(path)
+  )
+    return false;
   if (sourceUrl) {
     try {
       const s = new URL(sourceUrl);
-      if (s.host.replace(/^www\./, "") === u.host.replace(/^www\./, "") && s.pathname.replace(/\/+$/, "") === path) return false;
+      if (
+        s.host.replace(/^www\./, "") === u.host.replace(/^www\./, "") &&
+        s.pathname.replace(/\/+$/, "") === path
+      )
+        return false;
     } catch {
       /* ignore bad source url */
     }
@@ -55,7 +93,11 @@ export function isSpecificListingUrl(url: string | null | undefined, sourceUrl?:
  * name is about that title (so "Graduate Engineer" never lands on "Junior
  * Design Engineer Graduate").
  */
-export function linkMatchScore(title: string, provider: string | null | undefined, c: LinkCandidate): number {
+export function linkMatchScore(
+  title: string,
+  provider: string | null | undefined,
+  c: LinkCandidate,
+): number {
   const want = [...new Set(titleTokens(title))];
   if (!want.length) return 0;
   let path = "";
@@ -99,7 +141,8 @@ export function pickListingLink(
     const score = linkMatchScore(title, provider, c);
     const len = c.url.length;
     if (score < LINK_MATCH_THRESHOLD) continue;
-    if (!best || score > best.score || (score === best.score && len < best.len)) best = { url: c.url, score, len };
+    if (!best || score > best.score || (score === best.score && len < best.len))
+      best = { url: c.url, score, len };
   }
   return best?.url ?? null;
 }
@@ -128,7 +171,11 @@ export function extractLinks(html: string, baseUrl: string): LinkCandidate[] {
     // Tracking-only query strings (e.g. ?jobindex=3) do not change the page.
     abs.searchParams.delete("jobindex");
     const url = abs.toString();
-    const text = m[2]!.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+    const text = m[2]!
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 160);
     const prev = out.get(url);
     if (!prev || text.length > prev.text.length) out.set(url, { url, text });
   }

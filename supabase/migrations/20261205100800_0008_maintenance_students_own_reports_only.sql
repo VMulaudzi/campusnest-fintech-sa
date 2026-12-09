@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "student reps view residence maintenance" ON public.maintenance_requests;
+DROP POLICY IF EXISTS "students view maintenance for their allocated room" ON public.maintenance_requests;

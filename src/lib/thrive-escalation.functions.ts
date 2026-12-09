@@ -5,7 +5,7 @@ import { requireSessionAuth } from "@/lib/session-auth-middleware";
 export const runThriveEscalationNow = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .handler(async ({ context }) => {
-    const { supabase } = context as { supabase: any };
+    const { supabase } = context;
     const { data: allowed, error: roleError } = await supabase.rpc("can_manage_support");
     if (roleError) throw new Error(roleError.message);
     if (!allowed) throw new Error("Forbidden");

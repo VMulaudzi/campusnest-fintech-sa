@@ -75,6 +75,14 @@ function FindPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <div className="gl-public-photo-band mb-8">
+        <img
+          src="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?q=85&w=1600&auto=format&fit=crop"
+          alt="Student residence exterior"
+          className="h-full w-full object-cover"
+        />
+        <span>Find a place that feels like yours</span>
+      </div>
       <p className="text-xs font-semibold uppercase tracking-wider text-success-ink">Grow-Link Student Living</p>
       <h1 className="mt-2 font-serif text-3xl font-semibold text-primary sm:text-4xl">Find accommodation</h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">
@@ -133,7 +141,16 @@ function FindPage() {
           <h2 className="font-serif text-xl font-semibold text-primary">{listings.length} option{listings.length === 1 ? "" : "s"}</h2>
           {listings.map((l, i) => (
             <Card key={`${l.name}-${i}`} className="border-border/70">
-              <CardContent className="p-5">
+              <CardContent className="grid gap-5 p-5 sm:grid-cols-[180px_1fr]">
+                <img
+                  src={l.source === "managed"
+                    ? "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=900&auto=format&fit=crop"
+                    : "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?q=80&w=900&auto=format&fit=crop"}
+                  alt={`${l.name} accommodation`}
+                  loading="lazy"
+                  className="aspect-[4/3] h-full min-h-36 w-full object-cover sm:aspect-auto"
+                />
+                <div>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
@@ -167,6 +184,7 @@ function FindPage() {
                 {l.source === "managed" && (
                   <Button asChild size="sm" className="mt-4"><Link to="/portal/housing/apply" search={{ accommodation: undefined }}>Apply for this residence</Link></Button>
                 )}
+                </div>
               </CardContent>
             </Card>
           ))}

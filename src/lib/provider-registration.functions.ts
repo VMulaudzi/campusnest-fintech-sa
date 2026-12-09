@@ -18,27 +18,50 @@ export type ProviderRegistrationInput = {
 };
 
 /** Validate a service-provider registration submitted from /providers/register. */
-export function validateProviderRegistration(input: ProviderRegistrationInput): ProviderRegistrationInput {
+export function validateProviderRegistration(
+  input: ProviderRegistrationInput,
+): ProviderRegistrationInput {
   const name = String(input?.name ?? "").trim();
   if (name.length < 2 || name.length > 160) throw new Error("Enter your company name.");
   const trade = String(input?.trade ?? "").trim();
-  if (trade.length < 2 || trade.length > 120) throw new Error("Tell us what work you do (your trade).");
-  const contactPerson = String(input?.contactPerson ?? "").trim().slice(0, 120);
+  if (trade.length < 2 || trade.length > 120)
+    throw new Error("Tell us what work you do (your trade).");
+  const contactPerson = String(input?.contactPerson ?? "")
+    .trim()
+    .slice(0, 120);
   const email = String(input?.email ?? "").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200)
     throw new Error("Enter a valid email address.");
   const phone = String(input?.phone ?? "").trim();
   if (phone.replace(/\D/g, "").length < 9) throw new Error("Enter a contact number.");
-  const serviceAreas = String(input?.serviceAreas ?? "").trim().slice(0, 300);
-  const about = String(input?.about ?? "").trim().slice(0, 2000);
-  const hourlyRate = String(input?.hourlyRate ?? "").trim().slice(0, 20);
-  const website = String(input?.website ?? "").trim().slice(0, 200);
+  const serviceAreas = String(input?.serviceAreas ?? "")
+    .trim()
+    .slice(0, 300);
+  const about = String(input?.about ?? "")
+    .trim()
+    .slice(0, 2000);
+  const hourlyRate = String(input?.hourlyRate ?? "")
+    .trim()
+    .slice(0, 20);
+  const website = String(input?.website ?? "")
+    .trim()
+    .slice(0, 200);
   const startedAt = Number(input?.startedAt ?? 0);
   const password = String(input?.password ?? "");
   if (password.length < 8 || password.length > 72)
     throw new Error("Choose a password of at least 8 characters.");
   return {
-    name, trade, contactPerson, email, phone, serviceAreas, about, hourlyRate, password, website, startedAt,
+    name,
+    trade,
+    contactPerson,
+    email,
+    phone,
+    serviceAreas,
+    about,
+    hourlyRate,
+    password,
+    website,
+    startedAt,
   };
 }
 
@@ -74,7 +97,9 @@ export const registerServiceProvider = createServerFn({ method: "POST" })
     if (authError || !created?.user) {
       const msg = String(authError?.message ?? "");
       if (/already|registered|exists/i.test(msg))
-        throw new Error("An account with this email already exists. Sign in and finish your listing there.");
+        throw new Error(
+          "An account with this email already exists. Sign in and finish your listing there.",
+        );
       throw new Error(msg || "We could not create your account. Please try again.");
     }
 

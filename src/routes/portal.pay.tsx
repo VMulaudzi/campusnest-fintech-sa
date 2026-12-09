@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,9 +13,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck, Wallet, Lock, Receipt, KeyRound, QrCode } from "lucide-react";
 import { PayScheduleSummary } from "@/components/pay-schedule-summary";
@@ -24,17 +36,23 @@ import { TransportAllowanceCard } from "@/components/transport-allowance-card";
 import { PayQrDialog } from "@/components/pay-qr-dialog";
 import { PayNotificationSettingsCard } from "@/components/pay-notification-settings-card";
 
-
 import {
-  approvePayAuthorization, cancelPayAuthorization, createPayAuthorization,
-  getMyWallet, requestPayCode,
+  approvePayAuthorization,
+  cancelPayAuthorization,
+  createPayAuthorization,
+  getMyWallet,
+  requestPayCode,
 } from "@/lib/growlink-pay.functions";
 
 export const Route = createFileRoute("/portal/pay")({
   head: () => ({
     meta: [
       { title: "Grow-Link Pay — my payment wallet" },
-      { name: "description", content: "Review your bursary accommodation balance and authorize rent payments to your registered accommodation provider." },
+      {
+        name: "description",
+        content:
+          "Review your bursary accommodation balance and authorize rent payments to your registered accommodation provider.",
+      },
       { property: "og:title", content: "Grow-Link Pay — my payment wallet" },
       { property: "og:description", content: "Student-controlled bursary payment authorization." },
       { property: "og:type", content: "website" },
@@ -45,9 +63,12 @@ export const Route = createFileRoute("/portal/pay")({
   component: PayPage,
 });
 
-const zar = (n: number) => `R ${Number(n ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const monthISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-const fmt = (ts: string | null) => (ts ? new Date(ts).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" }) : "—");
+const zar = (n: number) =>
+  `R ${Number(n ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const monthISO = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+const fmt = (ts: string | null) =>
+  ts ? new Date(ts).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 const STATUS_LABEL: Record<string, string> = {
   awaiting_student: "Awaiting your approval",
@@ -67,6 +88,15 @@ const CATEGORIES = [
   { value: "data", label: "Internet / data" },
 ] as const;
 
+type PayCategory = (typeof CATEGORIES)[number]["value"];
+type PayAuthorizationRow = Tables<"pay_authorizations"> & {
+  accommodations: Pick<Tables<"accommodations">, "name"> | null;
+};
+const isPayCategory = (value: string): value is PayCategory =>
+  CATEGORIES.some((category) => category.value === value);
+const mutationErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
 function PayPage() {
   const qc = useQueryClient();
   const walletFn = useServerFn(getMyWallet);
@@ -75,7 +105,10 @@ function PayPage() {
   const approveFn = useServerFn(approvePayAuthorization);
   const cancelFn = useServerFn(cancelPayAuthorization);
 
-  const wallet = useQuery({ queryKey: ["glpay-wallet"], queryFn: () => walletFn({ data: undefined as never }) });
+  const wallet = useQuery({
+    queryKey: ["glpay-wallet"],
+    queryFn: () => walletFn({ data: undefined as never }),
+  });
 
   const payments = useQuery({
     queryKey: ["glpay-authorizations", wallet.data?.walletId],
@@ -94,23 +127,36 @@ function PayPage() {
   const residences = useQuery({
     queryKey: ["glpay-residences"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("accommodations").select("id, name").order("name");
+      const { data, error } = await supabase
+        .from("accommodations")
+        .select("id, name")
+        .order("name");
       if (error) throw error;
       return data ?? [];
     },
   });
 
   const [requestOpen, setRequestOpen] = useState(false);
-  const [form, setForm] = useState({
-    accommodationId: "", amount: "", category: "accommodation",
-    escrowCondition: "", notes: "",
+  const [form, setForm] = useState<{
+    accommodationId: string;
+    amount: string;
+    category: PayCategory;
+    escrowCondition: string;
+    notes: string;
+  }>({
+    accommodationId: "",
+    amount: "",
+    category: "accommodation",
+    escrowCondition: "",
+    notes: "",
   });
-  const [approving, setApproving] = useState<any | null>(null);
+  const [approving, setApproving] = useState<PayAuthorizationRow | null>(null);
   const [approvePin, setApprovePin] = useState("");
   const [code, setCode] = useState("");
   const [issuedCode, setIssuedCode] = useState<string | null>(null);
-  const [qrRow, setQrRow] = useState<{ id: string; reference: string; amount: number } | null>(null);
-
+  const [qrRow, setQrRow] = useState<{ id: string; reference: string; amount: number } | null>(
+    null,
+  );
 
   const balance = useMemo(
     () => wallet.data?.balances?.[form.category] ?? 0,
@@ -119,65 +165,97 @@ function PayPage() {
   const accommodationBalance = wallet.data?.balances?.accommodation ?? 0;
 
   const submitRequest = useMutation({
-    mutationFn: () => createFn({
-      data: {
-        accommodationId: form.accommodationId || null,
-        invoiceId: null,
-        amount: Number(form.amount),
-        category: form.category as any,
-        periodMonth: monthISO(),
-        escrowCondition: form.escrowCondition.trim() || null,
-        notes: form.notes.trim() || null,
-      },
-    }),
+    mutationFn: () =>
+      createFn({
+        data: {
+          accommodationId: form.accommodationId || null,
+          invoiceId: null,
+          amount: Number(form.amount),
+          category: form.category,
+          periodMonth: monthISO(),
+          escrowCondition: form.escrowCondition.trim() || null,
+          notes: form.notes.trim() || null,
+        },
+      }),
     onSuccess: (res) => {
-      toast.success(`Payment request ${res.reference} created. Approve it to send the instruction.`);
+      toast.success(
+        `Payment request ${res.reference} created. Approve it to send the instruction.`,
+      );
       setRequestOpen(false);
-      setForm({ accommodationId: "", amount: "", category: "accommodation", escrowCondition: "", notes: "" });
+      setForm({
+        accommodationId: "",
+        amount: "",
+        category: "accommodation",
+        escrowCondition: "",
+        notes: "",
+      });
       qc.invalidateQueries({ queryKey: ["glpay-authorizations"] });
     },
-    onError: (e: any) => toast.error(e?.message ?? "The payment request could not be created."),
+    onError: (e: unknown) =>
+      toast.error(mutationErrorMessage(e, "The payment request could not be created.")),
   });
 
-  const openApprove = async (row: any) => {
-    setApproving(row); setApprovePin(""); setCode(""); setIssuedCode(null);
+  const openApprove = async (row: PayAuthorizationRow) => {
+    setApproving(row);
+    setApprovePin("");
+    setCode("");
+    setIssuedCode(null);
     try {
       const res = await codeFn({ data: { authorizationId: row.id } });
       setIssuedCode(res.code);
-    } catch (e: any) {
-      toast.error(e?.message ?? "A one-time code could not be issued.");
+    } catch (e: unknown) {
+      toast.error(mutationErrorMessage(e, "A one-time code could not be issued."));
     }
   };
 
   const confirmApprove = useMutation({
-    mutationFn: () => approveFn({ data: { authorizationId: approving.id, pin: approvePin, code } }),
+    mutationFn: () => {
+      if (!approving) throw new Error("Select a payment to approve.");
+      return approveFn({ data: { authorizationId: approving.id, pin: approvePin, code } });
+    },
     onSuccess: (res) => {
-      toast.success(res.status === "held_in_escrow"
-        ? "Approved. Funds are reserved until the condition is confirmed."
-        : "Approved. The payment instruction is with your university.");
+      toast.success(
+        res.status === "held_in_escrow"
+          ? "Approved. Funds are reserved until the condition is confirmed."
+          : "Approved. The payment instruction is with your university.",
+      );
       setApproving(null);
       qc.invalidateQueries({ queryKey: ["glpay-authorizations"] });
       wallet.refetch();
     },
-    onError: (e: any) => toast.error(e?.message ?? "The payment could not be approved."),
+    onError: (e: unknown) =>
+      toast.error(mutationErrorMessage(e, "The payment could not be approved.")),
   });
 
   const cancelRow = useMutation({
-    mutationFn: (id: string) => cancelFn({ data: { authorizationId: id, reason: "Cancelled by student" } }),
-    onSuccess: () => { toast.success("Payment request cancelled."); qc.invalidateQueries({ queryKey: ["glpay-authorizations"] }); wallet.refetch(); },
-    onError: (e: any) => toast.error(e?.message ?? "It could not be cancelled."),
+    mutationFn: (id: string) =>
+      cancelFn({ data: { authorizationId: id, reason: "Cancelled by student" } }),
+    onSuccess: () => {
+      toast.success("Payment request cancelled.");
+      qc.invalidateQueries({ queryKey: ["glpay-authorizations"] });
+      wallet.refetch();
+    },
+    onError: (e: unknown) => toast.error(mutationErrorMessage(e, "It could not be cancelled.")),
   });
 
   if (wallet.isLoading) {
-    return <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 w-full" />)}</div>;
+    return (
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-24 w-full" />
+        ))}
+      </div>
+    );
   }
 
   if (wallet.isError) {
     return (
       <Card>
-        <CardHeader><CardTitle>Grow-Link Pay</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle>Grow-Link Pay</CardTitle>
+        </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          {(wallet.error as any)?.message ?? "Your wallet could not be opened."}
+          {mutationErrorMessage(wallet.error, "Your wallet could not be opened.")}
         </CardContent>
       </Card>
     );
@@ -194,21 +272,45 @@ function PayPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Accommodation balance</CardTitle></CardHeader>
-          <CardContent><p className="text-2xl font-semibold">{zar(accommodationBalance)}</p></CardContent>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Accommodation balance
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold">{zar(accommodationBalance)}</p>
+          </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Authorized this month</CardTitle></CardHeader>
-          <CardContent><p className="text-2xl font-semibold">{zar(w.authorizedThisMonth)}</p></CardContent>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Authorized this month
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold">{zar(w.authorizedThisMonth)}</p>
+          </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Monthly limit</CardTitle></CardHeader>
-          <CardContent><p className="text-2xl font-semibold">{zar(w.monthlyLimit)}</p></CardContent>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Monthly limit
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold">{zar(w.monthlyLimit)}</p>
+          </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Wallet security</CardTitle></CardHeader>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Wallet security
+            </CardTitle>
+          </CardHeader>
           <CardContent className="flex items-center gap-2">
-            <Badge variant={w.hasPin ? "secondary" : "destructive"}>{w.hasPin ? "PIN set" : "No PIN"}</Badge>
+            <Badge variant={w.hasPin ? "secondary" : "destructive"}>
+              {w.hasPin ? "PIN set" : "No PIN"}
+            </Badge>
             <span className="text-xs text-muted-foreground">
               <KeyRound className="mr-1 inline h-3.5 w-3.5" />
               Your PIN and monthly limit are managed by the bursary finance office.
@@ -223,20 +325,29 @@ function PayPage() {
 
       <StudentPaymentStatement />
 
+      <PayNotificationSettingsCard
+        audience="student"
+        description="Choose whether each payment release event reaches you by email, SMS or an in-portal notice, and set your own wording."
+      />
 
-      <PayNotificationSettingsCard audience="student" description="Choose whether each payment release event reaches you by email, SMS or an in-portal notice, and set your own wording." />
-
-      <PayQrDialog authorization={qrRow} onOpenChange={(o) => { if (!o) setQrRow(null); }} />
+      <PayQrDialog
+        authorization={qrRow}
+        onOpenChange={(o) => {
+          if (!o) setQrRow(null);
+        }}
+      />
 
       <Card>
-
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>My payments</CardTitle>
-            <CardDescription>Every authorization, release and receipt in one place.</CardDescription>
+            <CardDescription>
+              Every authorization, release and receipt in one place.
+            </CardDescription>
           </div>
           <Button onClick={() => setRequestOpen(true)} disabled={w.status !== "active"}>
-            <Wallet className="mr-2 h-4 w-4" />Authorize a payment
+            <Wallet className="mr-2 h-4 w-4" />
+            Authorize a payment
           </Button>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -244,16 +355,25 @@ function PayPage() {
             <Skeleton className="h-20 w-full" />
           ) : (payments.data ?? []).length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              No payments yet. Once your university loads your accommodation balance you can authorize your first payment.
+              No payments yet. Once your university loads your accommodation balance you can
+              authorize your first payment.
             </p>
           ) : (
-            (payments.data ?? []).map((row: any) => (
+            (payments.data ?? []).map((row) => (
               <div key={row.id} className="rounded-lg border border-border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{zar(Number(row.amount))}</span>
-                      <Badge variant={row.status === "released" ? "secondary" : row.status === "awaiting_student" ? "outline" : "default"}>
+                      <Badge
+                        variant={
+                          row.status === "released"
+                            ? "secondary"
+                            : row.status === "awaiting_student"
+                              ? "outline"
+                              : "default"
+                        }
+                      >
                         {STATUS_LABEL[row.status] ?? row.status}
                       </Badge>
                       <span className="text-xs text-muted-foreground">{row.reference}</span>
@@ -268,34 +388,56 @@ function PayPage() {
                     </p>
                     {row.escrow_condition && (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        <Lock className="mr-1 inline h-3 w-3" />Escrow: {row.escrow_condition}
+                        <Lock className="mr-1 inline h-3 w-3" />
+                        Escrow: {row.escrow_condition}
                         {row.escrow_met_at ? " (confirmed)" : ""}
                       </p>
                     )}
-                    {row.rejected_reason && <p className="mt-1 text-xs text-destructive">{row.rejected_reason}</p>}
+                    {row.rejected_reason && (
+                      <p className="mt-1 text-xs text-destructive">{row.rejected_reason}</p>
+                    )}
                   </div>
                   <div className="flex gap-2">
                     {row.status === "awaiting_student" && (
                       <>
                         <Button size="sm" onClick={() => openApprove(row)}>
-                          <ShieldCheck className="mr-1 h-3.5 w-3.5" />Approve
+                          <ShieldCheck className="mr-1 h-3.5 w-3.5" />
+                          Approve
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => cancelRow.mutate(row.id)}>Cancel</Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => cancelRow.mutate(row.id)}
+                        >
+                          Cancel
+                        </Button>
                       </>
                     )}
                     {["authorized", "held_in_escrow"].includes(row.status) && (
-                      <Button size="sm" variant="outline"
-                        onClick={() => setQrRow({ id: row.id, reference: row.reference, amount: Number(row.amount) })}>
-                        <QrCode className="mr-1 h-3.5 w-3.5" />Show QR
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setQrRow({
+                            id: row.id,
+                            reference: row.reference,
+                            amount: Number(row.amount),
+                          })
+                        }
+                      >
+                        <QrCode className="mr-1 h-3.5 w-3.5" />
+                        Show QR
                       </Button>
                     )}
                     {row.merchant_confirmed_at && (
                       <Badge variant="secondary">Merchant confirmed</Badge>
                     )}
                     {row.status === "released" && (
-                      <Badge variant="secondary"><Receipt className="mr-1 h-3 w-3" />Receipt {row.release_reference ?? row.reference}</Badge>
+                      <Badge variant="secondary">
+                        <Receipt className="mr-1 h-3 w-3" />
+                        Receipt {row.release_reference ?? row.reference}
+                      </Badge>
                     )}
-
                   </div>
                 </div>
               </div>
@@ -310,51 +452,93 @@ function PayPage() {
           <DialogHeader>
             <DialogTitle>Authorize a payment</DialogTitle>
             <DialogDescription>
-              Choose your registered accommodation provider and the amount from your balance. Nothing moves until you approve it with your PIN.
+              Choose your registered accommodation provider and the amount from your balance.
+              Nothing moves until you approve it with your PIN.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label>Allowance</Label>
-              <Select value={form.category} onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Select
+                value={form.category}
+                onValueChange={(v) => {
+                  if (isPayCategory(v)) setForm((f) => ({ ...f, category: v }));
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                  {CATEGORIES.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">Available: {zar(balance)}</p>
             </div>
             <div className="space-y-1.5">
               <Label>Accommodation provider</Label>
-              <Select value={form.accommodationId} onValueChange={(v) => setForm((f) => ({ ...f, accommodationId: v }))}>
-                <SelectTrigger><SelectValue placeholder="Select your residence" /></SelectTrigger>
+              <Select
+                value={form.accommodationId}
+                onValueChange={(v) => setForm((f) => ({ ...f, accommodationId: v }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select your residence" />
+                </SelectTrigger>
                 <SelectContent>
-                  {(residences.data ?? []).map((r: any) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                  {(residences.data ?? []).map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pay-amount">Amount (ZAR)</Label>
-              <Input id="pay-amount" inputMode="decimal" value={form.amount}
-                onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} placeholder="4500" />
+              <Input
+                id="pay-amount"
+                inputMode="decimal"
+                value={form.amount}
+                onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+                placeholder="4500"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pay-escrow">Hold until (optional)</Label>
-              <Input id="pay-escrow" value={form.escrowCondition}
+              <Input
+                id="pay-escrow"
+                value={form.escrowCondition}
                 onChange={(e) => setForm((f) => ({ ...f, escrowCondition: e.target.value }))}
-                placeholder="e.g. Proof of occupancy confirmed" />
-              <p className="text-xs text-muted-foreground">If set, funds are reserved and only released once your university confirms this.</p>
+                placeholder="e.g. Proof of occupancy confirmed"
+              />
+              <p className="text-xs text-muted-foreground">
+                If set, funds are reserved and only released once your university confirms this.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pay-notes">Note to finance (optional)</Label>
-              <Textarea id="pay-notes" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+              <Textarea
+                id="pay-notes"
+                value={form.notes}
+                onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRequestOpen(false)}>Cancel</Button>
-            <Button onClick={() => submitRequest.mutate()}
-              disabled={submitRequest.isPending || !form.accommodationId || !(Number(form.amount) > 0)}>
-              {submitRequest.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create request
+            <Button variant="outline" onClick={() => setRequestOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => submitRequest.mutate()}
+              disabled={
+                submitRequest.isPending || !form.accommodationId || !(Number(form.amount) > 0)
+              }
+            >
+              {submitRequest.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create
+              request
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -366,30 +550,50 @@ function PayPage() {
           <DialogHeader>
             <DialogTitle>Approve {approving ? zar(Number(approving.amount)) : ""}</DialogTitle>
             <DialogDescription>
-              Enter your payment PIN and the one-time code to release this instruction to your university.
+              Enter your payment PIN and the one-time code to release this instruction to your
+              university.
             </DialogDescription>
           </DialogHeader>
           {issuedCode && (
             <div className="rounded-md border border-border bg-muted p-3 text-sm">
-              Your one-time code is <span className="font-mono font-semibold tracking-widest">{issuedCode}</span>. It expires in 10 minutes.
+              Your one-time code is{" "}
+              <span className="font-mono font-semibold tracking-widest">{issuedCode}</span>. It
+              expires in 10 minutes.
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="approve-pin">Payment PIN</Label>
-              <Input id="approve-pin" type="password" inputMode="numeric" maxLength={6}
-                value={approvePin} onChange={(e) => setApprovePin(e.target.value.replace(/\D/g, ""))} />
+              <Input
+                id="approve-pin"
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={approvePin}
+                onChange={(e) => setApprovePin(e.target.value.replace(/\D/g, ""))}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="approve-code">One-time code</Label>
-              <Input id="approve-code" inputMode="numeric" maxLength={6}
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+              <Input
+                id="approve-code"
+                inputMode="numeric"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setApproving(null)}>Cancel</Button>
-            <Button onClick={() => confirmApprove.mutate()} disabled={confirmApprove.isPending || approvePin.length < 4 || code.length !== 6}>
-              {confirmApprove.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Approve payment
+            <Button variant="outline" onClick={() => setApproving(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => confirmApprove.mutate()}
+              disabled={confirmApprove.isPending || approvePin.length < 4 || code.length !== 6}
+            >
+              {confirmApprove.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Approve
+              payment
             </Button>
           </DialogFooter>
         </DialogContent>

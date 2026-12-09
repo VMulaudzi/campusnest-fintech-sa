@@ -8,8 +8,11 @@
  */
 import { assertAnyRole } from "@/lib/authz";
 import type { AppRole } from "@/lib/rbac";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 /** Roles allowed to read the reconciliation report. */
 export const RECON_ROLES: AppRole[] = ["finance_officer", "manager", "campus_admin"];
@@ -95,21 +98,25 @@ export async function loadEscrowReconciliation(
     "escrow reconciliation",
   );
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const db = supabaseAdmin as any;
+  const db = supabaseAdmin;
 
   const from = input.from || null;
   const to = input.to || null;
 
   let dq = db
     .from("disbursements")
-    .select("id, bursary_id, student_id, category, amount, status, scheduled_for, paid_at, reference")
+    .select(
+      "id, bursary_id, student_id, category, amount, status, scheduled_for, paid_at, reference",
+    )
     .eq("status", "paid");
   if (from) dq = dq.gte("scheduled_for", from);
   if (to) dq = dq.lte("scheduled_for", to);
 
   let lq = db
     .from("ledger_transactions")
-    .select("id, txn_date, amount, direction, source, description, funder_id, student_id, accommodation_id, disbursement_id, reference");
+    .select(
+      "id, txn_date, amount, direction, source, description, funder_id, student_id, accommodation_id, disbursement_id, reference",
+    );
   if (from) lq = lq.gte("txn_date", from);
   if (to) lq = lq.lte("txn_date", to);
 
@@ -126,12 +133,12 @@ export async function loadEscrowReconciliation(
     if (r.error) throw new Error(r.error.message);
   }
 
-  const bursaryById = new Map<string, any>((bursaries.data ?? []).map((b: any) => [b.id, b]));
-  const studentById = new Map<string, any>((students.data ?? []).map((s: any) => [s.id, s]));
-  const funderName = new Map<string, string>((funders.data ?? []).map((f: any) => [f.id, f.name]));
-  const accName = new Map<string, string>((accs.data ?? []).map((a: any) => [a.id, a.name]));
+  const bursaryById = new Map((bursaries.data ?? []).map((b) => [b.id, b]));
+  const studentById = new Map((students.data ?? []).map((s) => [s.id, s]));
+  const funderName = new Map((funders.data ?? []).map((f) => [f.id, f.name]));
+  const accName = new Map((accs.data ?? []).map((a) => [a.id, a.name]));
 
-  const escrowRows: any[] = escrow.data ?? [];
+  const escrowRows = escrow.data ?? [];
   /** Most specific covering escrow account: residence → funder → platform-wide. */
   const cover = (accommodationId: string | null, funderId: string | null) =>
     (accommodationId && escrowRows.find((e) => e.accommodation_id === accommodationId)) ||
@@ -140,11 +147,11 @@ export async function loadEscrowReconciliation(
     null;
 
   // Escrow movements: outflow ledger entries tied to a disbursement.
-  const movements: any[] = (ledger.data ?? []).filter(
-    (t: any) => t.source === "disbursement" || t.disbursement_id,
+  const movements = (ledger.data ?? []).filter(
+    (t) => t.source === "disbursement" || t.disbursement_id,
   );
-  const movementByDisb = new Map<string, any[]>();
-  const orphans: any[] = [];
+  const movementByDisb = new Map<string, (typeof movements)[number][]>();
+  const orphans: (typeof movements)[number][] = [];
   for (const m of movements) {
     if (m.disbursement_id) {
       const list = movementByDisb.get(m.disbursement_id) ?? [];
@@ -179,12 +186,14 @@ export async function loadEscrowReconciliation(
       id: d.id,
       kind: "disbursement",
       studentId,
-      studentName: student ? `${student.first_name ?? ""} ${student.last_name ?? ""}`.trim() || "Unknown student" : "Unknown student",
+      studentName: student
+        ? `${student.first_name ?? ""} ${student.last_name ?? ""}`.trim() || "Unknown student"
+        : "Unknown student",
       studentNumber: student?.student_number ?? null,
       funderId,
       funderName: (funderId && funderName.get(funderId)) || "Unassigned funder",
       accommodationId,
-      accommodationName: accommodationId ? accName.get(accommodationId) ?? null : null,
+      accommodationName: accommodationId ? (accName.get(accommodationId) ?? null) : null,
       escrowAccountId: acc?.id ?? null,
       escrowAccountName: acc?.name ?? null,
       escrowStatus: acc?.status ?? null,
@@ -207,12 +216,14 @@ export async function loadEscrowReconciliation(
       id: m.id,
       kind: "movement",
       studentId: m.student_id ?? null,
-      studentName: student ? `${student.first_name ?? ""} ${student.last_name ?? ""}`.trim() || "Unallocated" : "Unallocated",
+      studentName: student
+        ? `${student.first_name ?? ""} ${student.last_name ?? ""}`.trim() || "Unallocated"
+        : "Unallocated",
       studentNumber: student?.student_number ?? null,
       funderId: m.funder_id ?? null,
       funderName: (m.funder_id && funderName.get(m.funder_id)) || "Unassigned funder",
       accommodationId: m.accommodation_id ?? null,
-      accommodationName: m.accommodation_id ? accName.get(m.accommodation_id) ?? null : null,
+      accommodationName: m.accommodation_id ? (accName.get(m.accommodation_id) ?? null) : null,
       escrowAccountId: acc?.id ?? null,
       escrowAccountName: acc?.name ?? null,
       escrowStatus: acc?.status ?? null,
@@ -227,7 +238,9 @@ export async function loadEscrowReconciliation(
     });
   }
 
-  const group = (keyOf: (l: ReconLine) => { key: string; label: string; sublabel: string | null }) => {
+  const group = (
+    keyOf: (l: ReconLine) => { key: string; label: string; sublabel: string | null },
+  ) => {
     const map = new Map<string, ReconGroup>();
     for (const l of lines) {
       const k = keyOf(l);
@@ -254,7 +267,9 @@ export async function loadEscrowReconciliation(
   const byInstitution = group((l) => ({
     key: l.escrowAccountId ?? l.funderId ?? l.accommodationId ?? "unassigned",
     label: l.escrowAccountName ?? l.funderName,
-    sublabel: l.accommodationName ?? (l.escrowStatus ? `Escrow ${l.escrowStatus.replace("_", " ")}` : "No escrow account"),
+    sublabel:
+      l.accommodationName ??
+      (l.escrowStatus ? `Escrow ${l.escrowStatus.replace("_", " ")}` : "No escrow account"),
   }));
 
   const byStudent = group((l) => ({
@@ -275,7 +290,9 @@ export async function loadEscrowReconciliation(
       variance: money(escrowTotal - disbursed),
       lines: lines.length,
       issues: issues.length,
-      unmatched: lines.filter((l) => l.issue === "no_escrow_movement" || l.issue === "orphan_movement").length,
+      unmatched: lines.filter(
+        (l) => l.issue === "no_escrow_movement" || l.issue === "orphan_movement",
+      ).length,
     },
     lines: lines.sort((a, b) => Math.abs(b.variance) - Math.abs(a.variance)),
     byInstitution,

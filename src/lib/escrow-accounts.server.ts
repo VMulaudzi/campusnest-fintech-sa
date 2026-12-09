@@ -7,8 +7,13 @@
  */
 import { assertAnyRole } from "@/lib/authz";
 import type { AppRole } from "@/lib/rbac";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Database, Json } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 /** Roles allowed to set up escrow accounts and assign agents. */
 export const ESCROW_OPERATOR_ROLES: AppRole[] = ["finance_officer", "manager", "campus_admin"];
@@ -64,11 +69,16 @@ export type EscrowEvent = {
   accountId: string;
   action: string;
   actorName: string | null;
-  detail: Record<string, string | number | boolean | null>;
+  detail: Json;
   createdAt: string;
 };
 
-export type EscrowAgentOption = { userId: string; name: string; email: string | null; roles: string[] };
+export type EscrowAgentOption = {
+  userId: string;
+  name: string;
+  email: string | null;
+  roles: string[];
+};
 
 export type EscrowOverview = {
   accounts: EscrowAccount[];
@@ -80,10 +90,9 @@ export type EscrowOverview = {
   canApprove: boolean;
 };
 
-
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
 async function assertOperator(ctx: Ctx) {
@@ -115,8 +124,16 @@ async function isApprover(ctx: Ctx) {
   }
 }
 
-async function log(db: any, accountId: string, actorId: string, action: string, detail: Record<string, unknown> = {}) {
-  await db.from("pay_escrow_account_events").insert({ account_id: accountId, actor_id: actorId, action, detail });
+async function log(
+  db: SupabaseClient<Database>,
+  accountId: string,
+  actorId: string,
+  action: string,
+  detail: Json = {},
+) {
+  await db
+    .from("pay_escrow_account_events")
+    .insert({ account_id: accountId, actor_id: actorId, action, detail });
 }
 
 /**
@@ -124,7 +141,7 @@ async function log(db: any, accountId: string, actorId: string, action: string, 
  * email, SMS) using the shared Grow-Link Pay notification settings/templates.
  */
 async function notifyEscrow(
-  db: any,
+  db: SupabaseClient<Database>,
   event: "pay_escrow_submitted" | "pay_escrow_decision",
   input: {
     userIds: string[];
@@ -143,7 +160,7 @@ async function notifyEscrow(
     .from("profiles")
     .select("id, full_name, email, phone")
     .in("id", ids);
-  const byId = new Map<string, any>((profiles ?? []).map((p: any) => [p.id, p]));
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
 
   let sent = 0;
   for (const uid of ids) {
@@ -176,12 +193,12 @@ async function notifyEscrow(
   return sent;
 }
 
-async function people(db: any, ids: (string | null)[]) {
-  const unique = Array.from(new Set(ids.filter(Boolean))) as string[];
+async function people(db: SupabaseClient<Database>, ids: (string | null)[]) {
+  const unique = Array.from(new Set(ids.filter((id): id is string => id !== null)));
   if (!unique.length) return new Map<string, { name: string | null; email: string | null }>();
   const { data } = await db.from("profiles").select("id, full_name, email").in("id", unique);
-  return new Map<string, { name: string | null; email: string | null }>(
-    (data ?? []).map((r: any) => [r.id, { name: r.full_name ?? null, email: r.email ?? null }]),
+  return new Map(
+    (data ?? []).map((r) => [r.id, { name: r.full_name ?? null, email: r.email ?? null }]),
   );
 }
 
@@ -195,17 +212,23 @@ export async function loadEscrowOverview(ctx: Ctx): Promise<EscrowOverview> {
       .select("*, funders(name), accommodations(name), universities(name)")
       .order("created_at", { ascending: false })
       .limit(300),
-    db.from("pay_escrow_account_events").select("*").order("created_at", { ascending: false }).limit(300),
-    db.from("user_roles").select("user_id, role").in("role", ["finance_officer", "manager", "campus_admin", "super_admin"]),
+    db
+      .from("pay_escrow_account_events")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(300),
+    db
+      .from("user_roles")
+      .select("user_id, role")
+      .in("role", ["finance_officer", "manager", "campus_admin", "super_admin"]),
     db.from("funders").select("id, name").order("name").limit(300),
     db.from("accommodations").select("id, name").order("name").limit(500),
     db.from("universities").select("id, name").order("name").limit(500),
   ]);
 
-
-  const accountRows = (accountsRes.data ?? []) as any[];
-  const eventRows = (eventsRes.data ?? []) as any[];
-  const roleRows = (agentRolesRes.data ?? []) as any[];
+  const accountRows = accountsRes.data ?? [];
+  const eventRows = eventsRes.data ?? [];
+  const roleRows = agentRolesRes.data ?? [];
 
   const directory = await people(db, [
     ...accountRows.flatMap((r) => [r.agent_user_id, r.approved_by]),
@@ -230,9 +253,9 @@ export async function loadEscrowOverview(ctx: Ctx): Promise<EscrowOverview> {
   return {
     canApprove: await isApprover(ctx),
     agents,
-    funders: (fundersRes.data ?? []).map((f: any) => ({ id: f.id, name: f.name })),
-    universities: (unisRes.data ?? []).map((u: any) => ({ id: u.id, name: u.name })),
-    accommodations: (accosRes.data ?? []).map((a: any) => ({ id: a.id, name: a.name })),
+    funders: (fundersRes.data ?? []).map((f) => ({ id: f.id, name: f.name })),
+    universities: (unisRes.data ?? []).map((u) => ({ id: u.id, name: u.name })),
+    accommodations: (accosRes.data ?? []).map((a) => ({ id: a.id, name: a.name })),
     accounts: accountRows.map((r) => ({
       id: r.id,
       name: r.name,
@@ -254,12 +277,12 @@ export async function loadEscrowOverview(ctx: Ctx): Promise<EscrowOverview> {
       openingBalance: Number(r.opening_balance ?? 0),
       status: r.status as EscrowStatus,
       agentUserId: r.agent_user_id,
-      agentName: r.agent_user_id ? directory.get(r.agent_user_id)?.name ?? null : null,
-      agentEmail: r.agent_user_id ? directory.get(r.agent_user_id)?.email ?? null : null,
+      agentName: r.agent_user_id ? (directory.get(r.agent_user_id)?.name ?? null) : null,
+      agentEmail: r.agent_user_id ? (directory.get(r.agent_user_id)?.email ?? null) : null,
       agentAssignedAt: r.agent_assigned_at,
       submittedAt: r.submitted_at,
       approvedAt: r.approved_at,
-      approvedByName: r.approved_by ? directory.get(r.approved_by)?.name ?? null : null,
+      approvedByName: r.approved_by ? (directory.get(r.approved_by)?.name ?? null) : null,
       decisionNotes: r.decision_notes,
       createdAt: r.created_at,
     })),
@@ -267,8 +290,8 @@ export async function loadEscrowOverview(ctx: Ctx): Promise<EscrowOverview> {
       id: r.id,
       accountId: r.account_id,
       action: r.action,
-      actorName: r.actor_id ? directory.get(r.actor_id)?.name ?? null : null,
-      detail: (r.detail ?? {}) as Record<string, string | number | boolean | null>,
+      actorName: r.actor_id ? (directory.get(r.actor_id)?.name ?? null) : null,
+      detail: r.detail ?? {},
       createdAt: r.created_at,
     })),
   };
@@ -296,11 +319,13 @@ export async function saveEscrowAccount(ctx: Ctx, input: EscrowAccountInput) {
   const name = input.name.trim();
   if (name.length < 3) throw new Error("Give the escrow account a name of at least 3 characters.");
   const last4 = (input.accountNumberLast4 ?? "").trim();
-  if (last4 && !/^\d{4}$/.test(last4)) throw new Error("Enter only the last 4 digits of the account number.");
+  if (last4 && !/^\d{4}$/.test(last4))
+    throw new Error("Enter only the last 4 digits of the account number.");
   const category = (input.category ?? "general") as EscrowCategory;
   if (!ESCROW_CATEGORIES.includes(category)) throw new Error("Choose a valid funding category.");
   const academicYear = (input.academicYear ?? "").trim();
-  if (academicYear && !/^\d{4}$/.test(academicYear)) throw new Error("Enter the academic year as four digits, for example 2026.");
+  if (academicYear && !/^\d{4}$/.test(academicYear))
+    throw new Error("Enter the academic year as four digits, for example 2026.");
 
   const db = await admin();
 
@@ -312,17 +337,18 @@ export async function saveEscrowAccount(ctx: Ctx, input: EscrowAccountInput) {
       .eq("category", category)
       .neq("status", "closed");
     const clash = (sameScope ?? []).find(
-      (r: any) =>
+      (r) =>
         r.id !== input.id &&
         (r.funder_id ?? null) === (input.funderId || null) &&
         (r.university_id ?? null) === (input.universityId || null) &&
         (r.academic_year ?? null) === (academicYear || null),
     );
     if (clash) {
-      throw new Error(`"${clash.name}" already covers this funder, institution and category for that year.`);
+      throw new Error(
+        `"${clash.name}" already covers this funder, institution and category for that year.`,
+      );
     }
   }
-
 
   const payload = {
     name,
@@ -340,12 +366,17 @@ export async function saveEscrowAccount(ctx: Ctx, input: EscrowAccountInput) {
     opening_balance: Number.isFinite(input.openingBalance) ? input.openingBalance : 0,
   };
 
-
   if (input.id) {
-    const current = await db.from("pay_escrow_accounts").select("status").eq("id", input.id).maybeSingle();
+    const current = await db
+      .from("pay_escrow_accounts")
+      .select("status")
+      .eq("id", input.id)
+      .maybeSingle();
     if (!current.data) throw new Error("That escrow account could not be found.");
     if (current.data.status === "approved") {
-      throw new Error("Approved accounts are locked. Suspend the account before editing its banking details.");
+      throw new Error(
+        "Approved accounts are locked. Suspend the account before editing its banking details.",
+      );
     }
     const { error } = await db.from("pay_escrow_accounts").update(payload).eq("id", input.id);
     if (error) throw new Error(error.message);
@@ -363,7 +394,10 @@ export async function saveEscrowAccount(ctx: Ctx, input: EscrowAccountInput) {
   return { id: data.id as string };
 }
 
-export async function assignEscrowAgent(ctx: Ctx, input: { accountId: string; agentUserId: string | null }) {
+export async function assignEscrowAgent(
+  ctx: Ctx,
+  input: { accountId: string; agentUserId: string | null },
+) {
   await assertOperator(ctx);
   const db = await admin();
   const now = new Date().toISOString();
@@ -378,12 +412,22 @@ export async function assignEscrowAgent(ctx: Ctx, input: { accountId: string; ag
     .eq("id", input.accountId);
   if (error) throw new Error(error.message);
 
-  await log(db, input.accountId, ctx.userId, input.agentUserId ? "agent_assigned" : "agent_cleared", {
-    agent_user_id: input.agentUserId,
-  });
+  await log(
+    db,
+    input.accountId,
+    ctx.userId,
+    input.agentUserId ? "agent_assigned" : "agent_cleared",
+    {
+      agent_user_id: input.agentUserId,
+    },
+  );
 
   if (input.agentUserId) {
-    const { data: account } = await db.from("pay_escrow_accounts").select("name").eq("id", input.accountId).maybeSingle();
+    const { data: account } = await db
+      .from("pay_escrow_accounts")
+      .select("name")
+      .eq("id", input.accountId)
+      .maybeSingle();
     await db.from("notifications").insert({
       user_id: input.agentUserId,
       title: "You are the escrow agent for an account",
@@ -400,11 +444,18 @@ export async function submitEscrowAccount(ctx: Ctx, accountId: string) {
   await assertOperator(ctx);
   const db = await admin();
 
-  const { data: account } = await db.from("pay_escrow_accounts").select("*").eq("id", accountId).maybeSingle();
+  const { data: account } = await db
+    .from("pay_escrow_accounts")
+    .select("*")
+    .eq("id", accountId)
+    .maybeSingle();
   if (!account) throw new Error("That escrow account could not be found.");
-  if (!account.agent_user_id) throw new Error("Assign a responsible agent before submitting for approval.");
+  if (!account.agent_user_id)
+    throw new Error("Assign a responsible agent before submitting for approval.");
   if (!account.bank_name || !account.account_holder || !account.account_number_last4) {
-    throw new Error("Capture the bank, account holder and last 4 digits before submitting for approval.");
+    throw new Error(
+      "Capture the bank, account holder and last 4 digits before submitting for approval.",
+    );
   }
   if (!["draft", "rejected"].includes(account.status)) {
     throw new Error("Only draft or rejected accounts can be submitted for approval.");
@@ -412,14 +463,22 @@ export async function submitEscrowAccount(ctx: Ctx, accountId: string) {
 
   const { error } = await db
     .from("pay_escrow_accounts")
-    .update({ status: "pending_approval", submitted_at: new Date().toISOString(), submitted_by: ctx.userId, decision_notes: null })
+    .update({
+      status: "pending_approval",
+      submitted_at: new Date().toISOString(),
+      submitted_by: ctx.userId,
+      decision_notes: null,
+    })
     .eq("id", accountId);
   if (error) throw new Error(error.message);
   await log(db, accountId, ctx.userId, "submitted", {});
 
-  const approvers = await db.from("user_roles").select("user_id").in("role", ["finance_officer", "super_admin"]);
+  const approvers = await db
+    .from("user_roles")
+    .select("user_id")
+    .in("role", ["finance_officer", "super_admin"]);
   await notifyEscrow(db, "pay_escrow_submitted", {
-    userIds: (approvers.data ?? []).map((r: any) => r.user_id),
+    userIds: (approvers.data ?? []).map((r) => r.user_id),
     accountName: account.name,
     status: "Awaiting escrow-agent approval",
     portalTitle: "Escrow account awaiting approval",
@@ -440,9 +499,14 @@ export async function decideEscrowAccount(
   }
 
   const db = await admin();
-  const { data: account } = await db.from("pay_escrow_accounts").select("*").eq("id", input.accountId).maybeSingle();
+  const { data: account } = await db
+    .from("pay_escrow_accounts")
+    .select("*")
+    .eq("id", input.accountId)
+    .maybeSingle();
   if (!account) throw new Error("That escrow account could not be found.");
-  if (account.status !== "pending_approval") throw new Error("Only accounts awaiting approval can be decided.");
+  if (account.status !== "pending_approval")
+    throw new Error("Only accounts awaiting approval can be decided.");
 
   const { error } = await db
     .from("pay_escrow_accounts")
@@ -454,16 +518,25 @@ export async function decideEscrowAccount(
     })
     .eq("id", input.accountId);
   if (error) throw new Error(error.message);
-  await log(db, input.accountId, ctx.userId, input.decision === "approved" ? "approved" : "rejected", { notes });
+  await log(
+    db,
+    input.accountId,
+    ctx.userId,
+    input.decision === "approved" ? "approved" : "rejected",
+    { notes },
+  );
 
-  const recipients = Array.from(new Set([account.agent_user_id, account.created_by, account.submitted_by].filter(Boolean)));
+  const recipients = Array.from(
+    new Set([account.agent_user_id, account.created_by, account.submitted_by].filter(Boolean)),
+  );
   await notifyEscrow(db, "pay_escrow_decision", {
     userIds: recipients as string[],
     accountName: account.name,
     status: input.decision === "approved" ? "Approved" : "Rejected",
     decision: input.decision === "approved" ? "approved" : "rejected",
     notes,
-    portalTitle: input.decision === "approved" ? "Escrow account approved" : "Escrow account rejected",
+    portalTitle:
+      input.decision === "approved" ? "Escrow account approved" : "Escrow account rejected",
     portalBody:
       input.decision === "approved"
         ? `"${account.name}" is approved and may now receive escrow funds.`
@@ -472,23 +545,37 @@ export async function decideEscrowAccount(
   return { ok: true as const };
 }
 
-export async function setEscrowSuspension(ctx: Ctx, input: { accountId: string; suspend: boolean; reason: string }) {
+export async function setEscrowSuspension(
+  ctx: Ctx,
+  input: { accountId: string; suspend: boolean; reason: string },
+) {
   await assertApprover(ctx);
   const db = await admin();
-  const { data: account } = await db.from("pay_escrow_accounts").select("status, name").eq("id", input.accountId).maybeSingle();
+  const { data: account } = await db
+    .from("pay_escrow_accounts")
+    .select("status, name")
+    .eq("id", input.accountId)
+    .maybeSingle();
   if (!account) throw new Error("That escrow account could not be found.");
 
-  if (input.suspend && account.status !== "approved") throw new Error("Only approved accounts can be suspended.");
-  if (!input.suspend && account.status !== "suspended") throw new Error("Only suspended accounts can be reinstated.");
+  if (input.suspend && account.status !== "approved")
+    throw new Error("Only approved accounts can be suspended.");
+  if (!input.suspend && account.status !== "suspended")
+    throw new Error("Only suspended accounts can be reinstated.");
   if (input.suspend && input.reason.trim().length < 10) {
     throw new Error("Give a written reason of at least 10 characters when suspending.");
   }
 
   const { error } = await db
     .from("pay_escrow_accounts")
-    .update({ status: input.suspend ? "suspended" : "approved", decision_notes: input.reason.trim() || null })
+    .update({
+      status: input.suspend ? "suspended" : "approved",
+      decision_notes: input.reason.trim() || null,
+    })
     .eq("id", input.accountId);
   if (error) throw new Error(error.message);
-  await log(db, input.accountId, ctx.userId, input.suspend ? "suspended" : "reinstated", { reason: input.reason.trim() });
+  await log(db, input.accountId, ctx.userId, input.suspend ? "suspended" : "reinstated", {
+    reason: input.reason.trim(),
+  });
   return { ok: true as const };
 }

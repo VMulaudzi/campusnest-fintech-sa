@@ -11,10 +11,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { getFundingCatalogue, saveFundingCategory, type FundingCategory } from "@/lib/pay-catalogue.functions";
+import {
+  getFundingCatalogue,
+  saveFundingCategory,
+  type FundingCategory,
+} from "@/lib/pay-catalogue.functions";
 
 export const Route = createFileRoute("/admin/pay-categories")({
   head: () => ({
@@ -40,7 +57,13 @@ const BENEFICIARIES = [
 ];
 
 const FREQUENCIES = ["once_off", "monthly", "termly", "annual"];
-const DESTINATIONS = ["student_wallet", "student_bank", "provider_bank", "institution_bank", "merchant"];
+const DESTINATIONS = [
+  "student_wallet",
+  "student_bank",
+  "provider_bank",
+  "institution_bank",
+  "merchant",
+];
 
 const blank = {
   id: null as string | null,
@@ -64,14 +87,18 @@ const blank = {
 };
 
 const pretty = (v: string) => v.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-const money = (n: number) => `R${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n: number) =>
+  `R${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function Page() {
   const qc = useQueryClient();
   const load = useServerFn(getFundingCatalogue);
   const save = useServerFn(saveFundingCategory);
 
-  const q = useQuery({ queryKey: ["pay-categories"], queryFn: () => load({ data: undefined as never }) });
+  const q = useQuery({
+    queryKey: ["pay-categories"],
+    queryFn: () => load({ data: undefined as never }),
+  });
   const [form, setForm] = useState(blank);
 
   const mSave = useMutation({
@@ -92,7 +119,10 @@ function Page() {
           merchantRestricted: form.merchantRestricted,
           startDate: form.startDate || null,
           endDate: form.endDate || null,
-          documentsRequired: form.documents.split(",").map((d) => d.trim()).filter(Boolean),
+          documentsRequired: form.documents
+            .split(",")
+            .map((d) => d.trim())
+            .filter(Boolean),
           transfersAllowed: form.transfersAllowed,
           sortOrder: Number(form.sortOrder) || 100,
           isActive: form.isActive,
@@ -187,12 +217,19 @@ function Page() {
               </div>
               <div className="grid gap-2">
                 <Label>Applies to</Label>
-                <Select value={form.funderId} onValueChange={(v) => setForm((f) => ({ ...f, funderId: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={form.funderId}
+                  onValueChange={(v) => setForm((f) => ({ ...f, funderId: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Every funder</SelectItem>
                     {(data?.funders ?? []).map((f) => (
-                      <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                      <SelectItem key={f.id} value={f.id}>
+                        {f.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -236,20 +273,38 @@ function Page() {
 
               <div className="grid gap-2">
                 <Label>How often it is paid</Label>
-                <Select value={form.paymentFrequency} onValueChange={(v) => setForm((f) => ({ ...f, paymentFrequency: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={form.paymentFrequency}
+                  onValueChange={(v) => setForm((f) => ({ ...f, paymentFrequency: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {FREQUENCIES.map((v) => <SelectItem key={v} value={v}>{pretty(v)}</SelectItem>)}
+                    {FREQUENCIES.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {pretty(v)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="grid gap-2">
                 <Label>Where it is paid</Label>
-                <Select value={form.paymentDestination} onValueChange={(v) => setForm((f) => ({ ...f, paymentDestination: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={form.paymentDestination}
+                  onValueChange={(v) => setForm((f) => ({ ...f, paymentDestination: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {DESTINATIONS.map((v) => <SelectItem key={v} value={v}>{pretty(v)}</SelectItem>)}
+                    {DESTINATIONS.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {pretty(v)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -257,11 +312,21 @@ function Page() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-2">
                   <Label htmlFor="cat-start">Available from</Label>
-                  <Input id="cat-start" type="date" value={form.startDate} onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))} />
+                  <Input
+                    id="cat-start"
+                    type="date"
+                    value={form.startDate}
+                    onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="cat-end">Available until</Label>
-                  <Input id="cat-end" type="date" value={form.endDate} onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))} />
+                  <Input
+                    id="cat-end"
+                    type="date"
+                    value={form.endDate}
+                    onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
+                  />
                 </div>
               </div>
 
@@ -277,34 +342,54 @@ function Page() {
 
               <div className="space-y-2 text-sm">
                 <label className="flex items-center gap-2">
-                  <Checkbox checked={form.requiresApproval} onCheckedChange={(v) => setForm((f) => ({ ...f, requiresApproval: !!v }))} />
+                  <Checkbox
+                    checked={form.requiresApproval}
+                    onCheckedChange={(v) => setForm((f) => ({ ...f, requiresApproval: !!v }))}
+                  />
                   Needs approval before payment
                 </label>
                 <label className="flex items-center gap-2">
-                  <Checkbox checked={form.cashWithdrawalAllowed} onCheckedChange={(v) => setForm((f) => ({ ...f, cashWithdrawalAllowed: !!v }))} />
+                  <Checkbox
+                    checked={form.cashWithdrawalAllowed}
+                    onCheckedChange={(v) => setForm((f) => ({ ...f, cashWithdrawalAllowed: !!v }))}
+                  />
                   Cash withdrawal allowed
                 </label>
                 <label className="flex items-center gap-2">
-                  <Checkbox checked={form.merchantRestricted} onCheckedChange={(v) => setForm((f) => ({ ...f, merchantRestricted: !!v }))} />
+                  <Checkbox
+                    checked={form.merchantRestricted}
+                    onCheckedChange={(v) => setForm((f) => ({ ...f, merchantRestricted: !!v }))}
+                  />
                   Only at approved merchants
                 </label>
                 <label className="flex items-center gap-2">
-                  <Checkbox checked={form.transfersAllowed} onCheckedChange={(v) => setForm((f) => ({ ...f, transfersAllowed: !!v }))} />
+                  <Checkbox
+                    checked={form.transfersAllowed}
+                    onCheckedChange={(v) => setForm((f) => ({ ...f, transfersAllowed: !!v }))}
+                  />
                   May be moved to another category
                 </label>
                 <label className="flex items-center gap-2">
-                  <Checkbox checked={form.isActive} onCheckedChange={(v) => setForm((f) => ({ ...f, isActive: !!v }))} />
+                  <Checkbox
+                    checked={form.isActive}
+                    onCheckedChange={(v) => setForm((f) => ({ ...f, isActive: !!v }))}
+                  />
                   Active
                 </label>
               </div>
 
               <div className="flex gap-2">
-                <Button onClick={() => mSave.mutate()} disabled={mSave.isPending || !data?.canManage}>
+                <Button
+                  onClick={() => mSave.mutate()}
+                  disabled={mSave.isPending || !data?.canManage}
+                >
                   {mSave.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {form.id ? "Save changes" : "Add category"}
                 </Button>
                 {form.id && (
-                  <Button variant="outline" onClick={() => setForm(blank)}>Cancel</Button>
+                  <Button variant="outline" onClick={() => setForm(blank)}>
+                    Cancel
+                  </Button>
                 )}
               </div>
             </CardContent>
@@ -348,7 +433,9 @@ function Page() {
                         {c.transfersAllowed && <Badge variant="secondary">Transferable</Badge>}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button size="sm" variant="ghost" onClick={() => edit(c)}>Edit</Button>
+                        <Button size="sm" variant="ghost" onClick={() => edit(c)}>
+                          Edit
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}

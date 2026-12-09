@@ -37,14 +37,11 @@ export const THRIVE_EVENTS: ThriveEventDef[] = [
   {
     value: "thrive_alert_opened",
     label: "New risk alert opened",
-    description:
-      "A progression assessment opened a Green, Amber or Red alert for a student.",
+    description: "A progression assessment opened a Green, Amber or Red alert for a student.",
     defaults: {
       subject: "Thrive {{band}} alert — {{student_name}}",
-      body:
-        "Hello {{recipient_name}},\n\nA {{band}} risk alert was opened for {{student_name}} ({{qualification}}).\nPass probability: {{pass_probability}}\nRequired follow-ups: {{required_followups}}\nRespond by: {{respond_by}}\n\nPlaybook: {{playbook}}\n\n— Grow-Link Thrive",
-      sms:
-        "Grow-Link Thrive: {{band}} alert for {{student_name}}. Respond by {{respond_by}} with {{required_followups}} documented follow-up(s).",
+      body: "Hello {{recipient_name}},\n\nA {{band}} risk alert was opened for {{student_name}} ({{qualification}}).\nPass probability: {{pass_probability}}\nRequired follow-ups: {{required_followups}}\nRespond by: {{respond_by}}\n\nPlaybook: {{playbook}}\n\n— Grow-Link Thrive",
+      sms: "Grow-Link Thrive: {{band}} alert for {{student_name}}. Respond by {{respond_by}} with {{required_followups}} documented follow-up(s).",
     },
   },
   {
@@ -54,10 +51,8 @@ export const THRIVE_EVENTS: ThriveEventDef[] = [
       "The response deadline is approaching and the required follow-ups are not yet documented.",
     defaults: {
       subject: "Follow-ups due — {{student_name}} ({{band}})",
-      body:
-        "Hello {{recipient_name}},\n\nThe {{band}} alert for {{student_name}} is due on {{respond_by}} ({{days_remaining}} day(s) left).\nDocumented follow-ups: {{followups_logged}} of {{required_followups}}.\n\nPlease log the outstanding follow-ups before the deadline.\n\n— Grow-Link Thrive",
-      sms:
-        "Grow-Link Thrive: {{student_name}} ({{band}}) due {{respond_by}}. {{followups_logged}}/{{required_followups}} follow-ups logged.",
+      body: "Hello {{recipient_name}},\n\nThe {{band}} alert for {{student_name}} is due on {{respond_by}} ({{days_remaining}} day(s) left).\nDocumented follow-ups: {{followups_logged}} of {{required_followups}}.\n\nPlease log the outstanding follow-ups before the deadline.\n\n— Grow-Link Thrive",
+      sms: "Grow-Link Thrive: {{student_name}} ({{band}}) due {{respond_by}}. {{followups_logged}}/{{required_followups}} follow-ups logged.",
     },
   },
   {
@@ -67,10 +62,8 @@ export const THRIVE_EVENTS: ThriveEventDef[] = [
       "The response deadline passed without the required follow-ups; the alert escalates to the support manager and escalation contacts.",
     defaults: {
       subject: "ESCALATED — {{student_name}} {{band}} alert overdue",
-      body:
-        "Hello {{recipient_name}},\n\nThe {{band}} alert for {{student_name}} was due on {{respond_by}} and is now {{days_overdue}} day(s) overdue.\nDocumented follow-ups: {{followups_logged}} of {{required_followups}}.\nAdvisor: {{advisor}}\n\nThis alert has been escalated for immediate attention.\n\n— Grow-Link Thrive",
-      sms:
-        "Grow-Link Thrive ESCALATION: {{student_name}} ({{band}}) overdue by {{days_overdue}} day(s). {{followups_logged}}/{{required_followups}} follow-ups.",
+      body: "Hello {{recipient_name}},\n\nThe {{band}} alert for {{student_name}} was due on {{respond_by}} and is now {{days_overdue}} day(s) overdue.\nDocumented follow-ups: {{followups_logged}} of {{required_followups}}.\nAdvisor: {{advisor}}\n\nThis alert has been escalated for immediate attention.\n\n— Grow-Link Thrive",
+      sms: "Grow-Link Thrive ESCALATION: {{student_name}} ({{band}}) overdue by {{days_overdue}} day(s). {{followups_logged}}/{{required_followups}} follow-ups.",
     },
   },
   {
@@ -79,12 +72,14 @@ export const THRIVE_EVENTS: ThriveEventDef[] = [
     description: "An advisor documented the required follow-ups and closed the alert.",
     defaults: {
       subject: "Alert closed — {{student_name}} ({{band}})",
-      body:
-        "Hello {{recipient_name}},\n\nThe {{band}} alert for {{student_name}} was closed with {{followups_logged}} documented follow-up(s).\nClosure note: {{closure_note}}\n\n— Grow-Link Thrive",
+      body: "Hello {{recipient_name}},\n\nThe {{band}} alert for {{student_name}} was closed with {{followups_logged}} documented follow-up(s).\nClosure note: {{closure_note}}\n\n— Grow-Link Thrive",
       sms: "Grow-Link Thrive: {{student_name}} ({{band}}) alert closed.",
     },
   },
 ];
+
+const isThriveEventType = (value: string): value is ThriveEventType =>
+  THRIVE_EVENTS.some((event) => event.value === value);
 
 export const THRIVE_TEMPLATE_PLACEHOLDERS = [
   "recipient_name",
@@ -142,7 +137,8 @@ export function useThriveNotificationPrefs(userId: string | null | undefined) {
     enabled: !!userId,
     queryKey: ["thrive-notification-prefs", userId],
     queryFn: async (): Promise<Record<string, ThriveNotificationPref>> => {
-      const { data, error } = await (supabase as any)
+      if (!userId) throw new Error("Not signed in");
+      const { data, error } = await supabase
         .from("thrive_notification_prefs")
         .select(
           "event_type, email, sms, in_portal, email_subject_template, email_body_template, sms_body_template",
@@ -151,7 +147,11 @@ export function useThriveNotificationPrefs(userId: string | null | undefined) {
       if (error) throw error;
       const out: Record<string, ThriveNotificationPref> = {};
       for (const e of THRIVE_EVENTS) out[e.value] = defaultThrivePref(e.value);
-      for (const row of (data ?? []) as ThriveNotificationPref[]) out[row.event_type] = row;
+      for (const row of data ?? []) {
+        if (isThriveEventType(row.event_type)) {
+          out[row.event_type] = { ...row, event_type: row.event_type };
+        }
+      }
       return out;
     },
   });
@@ -161,7 +161,7 @@ export function useThriveEscalationSettings() {
   return useQuery({
     queryKey: ["thrive-escalation-settings"],
     queryFn: async (): Promise<ThriveEscalationSettings> => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("thrive_escalation_settings")
         .select(
           "enabled, reminder_lead_days, escalate_after_days, notify_student, escalation_emails, escalation_phones",
@@ -169,7 +169,10 @@ export function useThriveEscalationSettings() {
         .eq("id", "global")
         .maybeSingle();
       if (error) throw error;
-      return { ...DEFAULT_ESCALATION_SETTINGS, ...((data ?? {}) as Partial<ThriveEscalationSettings>) };
+      return {
+        ...DEFAULT_ESCALATION_SETTINGS,
+        ...((data ?? {}) as Partial<ThriveEscalationSettings>),
+      };
     },
   });
 }

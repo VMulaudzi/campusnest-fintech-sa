@@ -53,17 +53,18 @@ function Contact() {
 
   return (
     <SiteLayout>
-      <section className="bg-hero text-primary-foreground">
-        <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6">
-          <p className="text-xs uppercase tracking-wider text-primary-foreground/70">Contact</p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold sm:text-5xl">Request a Grow-Link demo.</h1>
-          <p className="mt-4 max-w-2xl text-primary-foreground/80">
-            Institutions and funders can see how Grow-Link connects student living, funding,
-            approvals and reporting in one guided session.
-          </p>
-        </div>
-      </section>
-      <section className="mx-auto grid max-w-5xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[1.4fr_1fr]">
+      <div className="gl-editorial">
+        <section className="gl-editorial-hero gl-editorial-hero-live">
+          <div className="gl-editorial-hero-grid">
+            <div className="gl-editorial-hero-copy">
+              <p className="gl-editorial-kicker">[ CONTACT / DEMO ]</p>
+              <h1>Start a<br /><span>connected conversation.</span></h1>
+              <p className="gl-editorial-lede">Institutions and funders can see how Living, Pay, Nexus and Thrive work with their own students and programmes.</p>
+            </div>
+            <div className="gl-editorial-hero-index"><span>CONNECT</span><span>EXPLORE</span><span>PLAN</span><span>DEPLOY</span></div>
+          </div>
+        </section>
+        <section className="gl-editorial-section mx-auto grid max-w-[1400px] gap-10 md:grid-cols-[1.4fr_1fr]">
         <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-soft">
           <div className="grid gap-4 sm:grid-cols-2">
             <div><Label htmlFor="name">Name</Label><Input id="name" name="name" required aria-required="true" autoComplete="name" /></div>
@@ -91,7 +92,8 @@ function Contact() {
           <div><p className="font-semibold text-foreground">Head office</p><p>Johannesburg, South Africa</p></div>
           <div><p className="font-semibold text-foreground">Support hours</p><p>Mon–Fri · 08:00–17:00 SAST</p></div>
         </div>
-      </section>
+        </section>
+      </div>
     </SiteLayout>
   );
 }

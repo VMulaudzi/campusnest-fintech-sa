@@ -24,7 +24,7 @@ export default defineTool({
 
     const { data, error } = await builder;
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
-    const text = (value: unknown) => typeof value === "string" ? value : null;
+    const text = (value: unknown) => (typeof value === "string" ? value : null);
     const rows = (data ?? []).map((row) => {
       const r = row as Record<string, unknown>;
       return {

@@ -14,13 +14,24 @@ const PERMISSION_HINTS = [
 ];
 
 /** Postgrest-ish error shape without importing the type. */
-type MaybePgError = { message?: unknown; code?: unknown; details?: unknown; hint?: unknown; status?: unknown };
+type MaybePgError = {
+  message?: unknown;
+  code?: unknown;
+  details?: unknown;
+  hint?: unknown;
+  status?: unknown;
+};
 
 export function describeCoachError(error: unknown) {
   const e = (error ?? {}) as MaybePgError;
   const message =
-    error instanceof Error ? error.message : typeof e.message === "string" ? e.message : String(error ?? "Unknown error");
-  const code = typeof e.code === "string" ? e.code : typeof e.status === "number" ? String(e.status) : null;
+    error instanceof Error
+      ? error.message
+      : typeof e.message === "string"
+        ? e.message
+        : String(error ?? "Unknown error");
+  const code =
+    typeof e.code === "string" ? e.code : typeof e.status === "number" ? String(e.status) : null;
   const haystack = `${message} ${code ?? ""}`.toLowerCase();
   const isPermissionError =
     PERMISSION_HINTS.some((h) => haystack.includes(h)) ||

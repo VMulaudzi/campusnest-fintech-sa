@@ -1,11 +1,8 @@
 import type { AppRole } from "@/lib/rbac";
+import type { Database } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type RpcClient = {
-  rpc: (
-    fn: "has_role",
-    args: { _user_id: string; _role: AppRole },
-  ) => Promise<{ data: unknown; error: unknown }>;
-};
+type RpcClient = Pick<SupabaseClient<Database>, "rpc">;
 
 /**
  * Server-side authorisation guard for server functions.
@@ -37,7 +34,6 @@ export async function assertAnyRole(
   }
   throw new Error(message);
 }
-
 
 /** Roles allowed to operate Nexus / opportunity sourcing tooling. */
 export const NEXUS_ADMIN_ROLES: AppRole[] = ["finance_officer", "manager", "campus_admin"];

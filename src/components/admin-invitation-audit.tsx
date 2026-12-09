@@ -6,9 +6,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ROLE_LABELS, type AppRole } from "@/lib/rbac";
 import { History, Download, Search } from "lucide-react";
 import { saveBlob } from "@/lib/download";
@@ -42,7 +53,9 @@ function toCsv(rows: AuditRow[]) {
       (r.roles ?? []).join(" | "),
       r.actor_email ?? "system",
       r.summary,
-    ].map((v) => esc(String(v ?? ""))).join(","),
+    ]
+      .map((v) => esc(String(v ?? "")))
+      .join(","),
   );
   return [head.map(esc).join(","), ...lines].join("\n");
 }
@@ -102,7 +115,9 @@ export function AdminInvitationAuditCard() {
             />
           </div>
           <Select value={action} onValueChange={setAction}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All events</SelectItem>
               <SelectItem value="sent">Sent</SelectItem>
@@ -120,7 +135,9 @@ export function AdminInvitationAuditCard() {
           {auditQ.isLoading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Loading audit trail…</p>
           ) : rows.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No invitation activity recorded yet.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No invitation activity recorded yet.
+            </p>
           ) : (
             <Table>
               <TableHeader>

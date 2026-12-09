@@ -21,7 +21,8 @@ export const Route = createFileRoute("/portal/housing/rent")({
   component: RentPage,
 });
 
-const money = (n: number) => `R${Number(n ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2 })}`;
+const money = (n: number) =>
+  `R${Number(n ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2 })}`;
 
 type Invoice = {
   id: string;
@@ -56,7 +57,12 @@ function RentPage() {
       ]);
       return {
         invoices: (invoices.data ?? []) as Invoice[],
-        payments: (payments.data ?? []) as Array<{ id: string; amount: number; status: string; created_at: string }>,
+        payments: (payments.data ?? []) as Array<{
+          id: string;
+          amount: number;
+          status: string;
+          created_at: string;
+        }>,
       };
     },
   });
@@ -70,7 +76,10 @@ function RentPage() {
   }
 
   const invoices = q.data?.invoices ?? [];
-  const outstanding = invoices.reduce((sum, i) => sum + Math.max(0, Number(i.amount) - Number(i.amount_paid)), 0);
+  const outstanding = invoices.reduce(
+    (sum, i) => sum + Math.max(0, Number(i.amount) - Number(i.amount_paid)),
+    0,
+  );
 
   const handlePay = async (invoiceId: string) => {
     try {
@@ -84,7 +93,9 @@ function RentPage() {
     <div className="space-y-6">
       <BackButton />
       <div>
-        <h1 className="font-serif text-xl font-semibold tracking-tight sm:text-2xl md:text-3xl">Pay my rent</h1>
+        <h1 className="font-serif text-xl font-semibold tracking-tight sm:text-2xl md:text-3xl">
+          Pay my rent
+        </h1>
         <p className="text-sm text-muted-foreground">
           Every rent invoice for your placement, and what is still owed.
         </p>
@@ -112,25 +123,40 @@ function RentPage() {
               {invoices.map((inv) => {
                 const balance = Math.max(0, Number(inv.amount) - Number(inv.amount_paid));
                 return (
-                  <li key={inv.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <li
+                    key={inv.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
                     <div>
                       <div className="font-medium">
-                        {new Date(inv.period_month).toLocaleDateString("en-ZA", { month: "long", year: "numeric" })}
+                        {new Date(inv.period_month).toLocaleDateString("en-ZA", {
+                          month: "long",
+                          year: "numeric",
+                        })}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {inv.reference ?? ""}
-                        {inv.due_date ? ` · due ${new Date(inv.due_date).toLocaleDateString("en-ZA")}` : ""}
+                        {inv.due_date
+                          ? ` · due ${new Date(inv.due_date).toLocaleDateString("en-ZA")}`
+                          : ""}
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
                         <div className="font-medium">{money(inv.amount)}</div>
-                        <Badge variant={balance > 0 ? "secondary" : "outline"} className="capitalize">
+                        <Badge
+                          variant={balance > 0 ? "secondary" : "outline"}
+                          className="capitalize"
+                        >
                           {balance > 0 ? `${money(balance)} due` : "Paid"}
                         </Badge>
                       </div>
                       {balance > 0 ? (
-                        <Button size="sm" onClick={() => void handlePay(inv.id)} disabled={loadingInvoiceId === inv.id}>
+                        <Button
+                          size="sm"
+                          onClick={() => void handlePay(inv.id)}
+                          disabled={loadingInvoiceId === inv.id}
+                        >
                           {loadingInvoiceId === inv.id ? (
                             <Loader2 className="mr-1 h-4 w-4 animate-spin" />
                           ) : (
@@ -139,7 +165,10 @@ function RentPage() {
                           Pay now
                         </Button>
                       ) : (
-                        <CheckCircle2 className="h-5 w-5 text-muted-foreground" aria-label="Settled" />
+                        <CheckCircle2
+                          className="h-5 w-5 text-muted-foreground"
+                          aria-label="Settled"
+                        />
                       )}
                     </div>
                   </li>
@@ -166,10 +195,14 @@ function RentPage() {
             <ul className="divide-y text-sm">
               {q.data.payments.map((p) => (
                 <li key={p.id} className="flex items-center justify-between py-2">
-                  <span className="text-muted-foreground">{new Date(p.created_at).toLocaleString("en-ZA")}</span>
+                  <span className="text-muted-foreground">
+                    {new Date(p.created_at).toLocaleString("en-ZA")}
+                  </span>
                   <span className="flex items-center gap-2">
                     <span className="font-medium">{money(p.amount)}</span>
-                    <Badge variant="outline" className="capitalize">{p.status}</Badge>
+                    <Badge variant="outline" className="capitalize">
+                      {p.status}
+                    </Badge>
                   </span>
                 </li>
               ))}

@@ -7,7 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { Eye, FileText, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
 import { useDocumentPreview } from "@/components/document-preview-dialog";
@@ -41,7 +47,7 @@ export const formatBytes = (n: number | null | undefined) => {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const safeName = (name: string) => name.replace(/[^\w.\-]+/g, "_").slice(-80);
+const safeName = (name: string) => name.replace(/[^\w.-]+/g, "_").slice(-80);
 
 /**
  * Uploads staged evidence files for a saved follow-up and records them in
@@ -61,7 +67,7 @@ export async function uploadFollowupEvidence(
       .from(THRIVE_EVIDENCE_BUCKET)
       .upload(path, item.file, { contentType: item.file.type || "application/octet-stream" });
     if (upErr) throw new Error(`Could not upload ${item.file.name}: ${upErr.message}`);
-    const { error } = await (supabase as any).from("thrive_followup_attachments").insert({
+    const { error } = await supabase.from("thrive_followup_attachments").insert({
       followup_id: followupId,
       storage_path: path,
       file_name: item.file.name,
@@ -122,31 +128,43 @@ export function EvidenceStagingField({
         <StampedCameraButton multiple context="Thrive evidence" onCapture={(f) => add(f)} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Meeting notes, attendance sheets, referral outcomes and similar records. Up to 15 MB each; files are stored
-        privately and only visible to Thrive support staff.
+        Meeting notes, attendance sheets, referral outcomes and similar records. Up to 15 MB each;
+        files are stored privately and only visible to Thrive support staff.
       </p>
       {files.length > 0 ? (
         <ul className="space-y-2">
           {files.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
+            <li
+              key={f.id}
+              className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm"
+            >
               <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">{f.file.name}</span>
               <span className="text-xs text-muted-foreground">{formatBytes(f.file.size)}</span>
               <Select
                 value={f.docType}
-                onValueChange={(v) => onChange(files.map((x) => (x.id === f.id ? { ...x, docType: v } : x)))}
+                onValueChange={(v) =>
+                  onChange(files.map((x) => (x.id === f.id ? { ...x, docType: v } : x)))
+                }
               >
-                <SelectTrigger className="h-8 w-[180px]" aria-label={`Evidence type for ${f.file.name}`}>
+                <SelectTrigger
+                  className="h-8 w-[180px]"
+                  aria-label={`Evidence type for ${f.file.name}`}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {EVIDENCE_DOC_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Button
-                type="button" variant="ghost" size="icon"
+                type="button"
+                variant="ghost"
+                size="icon"
                 aria-label={`Remove ${f.file.name}`}
                 onClick={() => onChange(files.filter((x) => x.id !== f.id))}
               >
@@ -176,13 +194,15 @@ export function useFollowupAttachments(followupIds: string[]) {
     enabled: followupIds.length > 0,
     queryKey: ["thrive-followup-attachments", followupIds.slice().sort().join(",")],
     queryFn: async (): Promise<AttachmentRow[]> => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("thrive_followup_attachments")
-        .select("id, followup_id, storage_path, file_name, doc_type, mime_type, size_bytes, created_at")
+        .select(
+          "id, followup_id, storage_path, file_name, doc_type, mime_type, size_bytes, created_at",
+        )
         .in("followup_id", followupIds)
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as AttachmentRow[];
+      return data ?? [];
     },
   });
 }
@@ -231,7 +251,7 @@ export function FollowupAttachments({
 
   const remove = useMutation({
     mutationFn: async (row: AttachmentRow) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("thrive_followup_attachments")
         .delete()
         .eq("id", row.id);
@@ -250,15 +270,22 @@ export function FollowupAttachments({
       {attachments.length > 0 ? (
         <ul className="space-y-1.5">
           {attachments.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2 text-sm">
+            <li
+              key={a.id}
+              className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2 text-sm"
+            >
               <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">{a.file_name}</span>
-              <Badge variant="outline" className="text-[11px]">{evidenceTypeLabel(a.doc_type)}</Badge>
+              <Badge variant="outline" className="text-[11px]">
+                {evidenceTypeLabel(a.doc_type)}
+              </Badge>
               {a.size_bytes ? (
                 <span className="text-xs text-muted-foreground">{formatBytes(a.size_bytes)}</span>
               ) : null}
               <Button
-                type="button" variant="ghost" size="icon"
+                type="button"
+                variant="ghost"
+                size="icon"
                 aria-label={`Preview ${a.file_name}`}
                 onClick={() =>
                   preview({
@@ -273,7 +300,9 @@ export function FollowupAttachments({
               </Button>
               {canManage ? (
                 <Button
-                  type="button" variant="ghost" size="icon"
+                  type="button"
+                  variant="ghost"
+                  size="icon"
                   aria-label={`Remove ${a.file_name}`}
                   disabled={remove.isPending}
                   onClick={() => remove.mutate(a)}
@@ -296,7 +325,9 @@ export function FollowupAttachments({
             </SelectTrigger>
             <SelectContent>
               {EVIDENCE_DOC_TYPES.map((t) => (
-                <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                <SelectItem key={t.value} value={t.value}>
+                  {t.label}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -313,14 +344,25 @@ export function FollowupAttachments({
             }}
           />
           <Button
-            type="button" variant="outline" size="sm"
+            type="button"
+            variant="outline"
+            size="sm"
             disabled={add.isPending}
             onClick={() => inputRef.current?.click()}
           >
-            {add.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}
+            {add.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Upload className="h-4 w-4 mr-2" />
+            )}
             Add document
           </Button>
-          <StampedCameraButton multiple disabled={add.isPending} context="Thrive evidence" onCapture={(f) => add.mutate(f)} />
+          <StampedCameraButton
+            multiple
+            disabled={add.isPending}
+            context="Thrive evidence"
+            onCapture={(f) => add.mutate(f)}
+          />
         </div>
       ) : null}
       {previewDialog}

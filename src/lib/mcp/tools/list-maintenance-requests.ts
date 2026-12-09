@@ -12,7 +12,12 @@ export default defineTool({
       .enum(["open", "acknowledged", "in_progress", "completed", "closed", "cancelled"])
       .nullable()
       .describe("Optional status filter."),
-    category: z.string().trim().min(1).nullable().describe("Optional trade/category filter, e.g. electrical."),
+    category: z
+      .string()
+      .trim()
+      .min(1)
+      .nullable()
+      .describe("Optional trade/category filter, e.g. electrical."),
     limit: z.number().int().min(1).max(100).nullable().describe("Max rows to return (default 25)."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },

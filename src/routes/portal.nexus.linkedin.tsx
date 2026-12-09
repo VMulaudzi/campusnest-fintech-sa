@@ -17,7 +17,11 @@ export const Route = createFileRoute("/portal/nexus/linkedin")({
   head: () => ({
     meta: [
       { title: "LinkedIn profile builder — Grow-Link Nexus" },
-      { name: "description", content: "Create a strong LinkedIn profile step by step, with a headline, About section and skills written from your own details." },
+      {
+        name: "description",
+        content:
+          "Create a strong LinkedIn profile step by step, with a headline, About section and skills written from your own details.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -25,15 +29,42 @@ export const Route = createFileRoute("/portal/nexus/linkedin")({
 });
 
 const SETUP_STEPS: Array<{ title: string; body: string }> = [
-  { title: "Create your free account", body: "Go to linkedin.com/signup and sign up with a personal email you will keep after graduating — not your student email." },
-  { title: "Add a professional photo", body: "Head-and-shoulders, plain background, good light, smiling. A phone photo against a wall is fine." },
-  { title: "Add a background banner", body: "Use a simple image related to your field — a classroom, workshop, campus or city skyline." },
-  { title: "Paste your headline and About", body: "Use the drafts below. Edit anything in [square brackets] with your real details." },
-  { title: "Add experience and education", body: "Include part-time work, tutoring, teaching practice, practicals, trade workshops, volunteering and residence leadership." },
-  { title: "Add skills and certificates", body: "Add your top skills, then ask classmates, lecturers or supervisors to endorse them." },
-  { title: "Set your custom URL", body: "On your profile, click “Edit public profile & URL” and use the suggested handle below." },
-  { title: "Turn on “Open to work”", body: "Choose recruiters only if you are still employed, and list the job titles suggested below." },
-  { title: "Connect and post", body: "Connect with 50+ people you know, follow employers in your field, and share one post about a project or milestone." },
+  {
+    title: "Create your free account",
+    body: "Go to linkedin.com/signup and sign up with a personal email you will keep after graduating — not your student email.",
+  },
+  {
+    title: "Add a professional photo",
+    body: "Head-and-shoulders, plain background, good light, smiling. A phone photo against a wall is fine.",
+  },
+  {
+    title: "Add a background banner",
+    body: "Use a simple image related to your field — a classroom, workshop, campus or city skyline.",
+  },
+  {
+    title: "Paste your headline and About",
+    body: "Use the drafts below. Edit anything in [square brackets] with your real details.",
+  },
+  {
+    title: "Add experience and education",
+    body: "Include part-time work, tutoring, teaching practice, practicals, trade workshops, volunteering and residence leadership.",
+  },
+  {
+    title: "Add skills and certificates",
+    body: "Add your top skills, then ask classmates, lecturers or supervisors to endorse them.",
+  },
+  {
+    title: "Set your custom URL",
+    body: "On your profile, click “Edit public profile & URL” and use the suggested handle below.",
+  },
+  {
+    title: "Turn on “Open to work”",
+    body: "Choose recruiters only if you are still employed, and list the job titles suggested below.",
+  },
+  {
+    title: "Connect and post",
+    body: "Connect with 50+ people you know, follow employers in your field, and share one post about a project or milestone.",
+  },
 ];
 
 function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
@@ -60,7 +91,15 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
   );
 }
 
-function Section({ title, copyText, children }: { title: string; copyText: string; children: React.ReactNode }) {
+function Section({
+  title,
+  copyText,
+  children,
+}: {
+  title: string;
+  copyText: string;
+  children: React.ReactNode;
+}) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-2">
@@ -87,7 +126,11 @@ function Page() {
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return null;
-      const { data } = await supabase.from("student_profiles").select("*").eq("user_id", u.user.id).maybeSingle();
+      const { data } = await supabase
+        .from("student_profiles")
+        .select("*")
+        .eq("user_id", u.user.id)
+        .maybeSingle();
       return data;
     },
   });
@@ -97,7 +140,8 @@ function Page() {
   }, [profile?.linkedin_url]);
 
   const run = useMutation({
-    mutationFn: async () => await generate({ data: { targetRole, experience, achievements, tone } }),
+    mutationFn: async () =>
+      await generate({ data: { targetRole, experience, achievements, tone } }),
     onSuccess: (r) => {
       setResult(r);
       toast.success("Your LinkedIn drafts are ready");
@@ -108,8 +152,13 @@ function Page() {
   const saveUrl = useMutation({
     mutationFn: async () => {
       const url = linkedinUrl.trim();
-      if (url && !/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%]+\/?$/i.test(url)) {
-        throw new Error("That doesn't look like a LinkedIn profile link (linkedin.com/in/your-name).");
+      if (
+        url &&
+        !/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%]+\/?$/i.test(url)
+      ) {
+        throw new Error(
+          "That doesn't look like a LinkedIn profile link (linkedin.com/in/your-name).",
+        );
       }
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Not signed in");
@@ -138,14 +187,20 @@ function Page() {
           <Linkedin className="h-6 w-6 shrink-0 text-violet" /> LinkedIn profile builder
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Employers check LinkedIn before they call. We’ll help you set it up and write each section from your own details — for any field, from teaching and social work to law, nursing and the trades.
+          Employers check LinkedIn before they call. We’ll help you set it up and write each section
+          from your own details — for any field, from teaching and social work to law, nursing and
+          the trades.
         </p>
       </div>
 
       {!profile?.qualification && (
         <Card className="border-primary/40 bg-primary/5">
           <CardContent className="p-4 text-sm">
-            Tip: fill in your <Link to="/portal/nexus/profile" className="font-medium underline">student profile</Link> first — your qualification, skills and interests make the drafts much better.
+            Tip: fill in your{" "}
+            <Link to="/portal/nexus/profile" className="font-medium underline">
+              student profile
+            </Link>{" "}
+            first — your qualification, skills and interests make the drafts much better.
           </CardContent>
         </Card>
       )}
@@ -153,7 +208,9 @@ function Page() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Step 1 — Set up your account</CardTitle>
-          <CardDescription>Nine quick steps. Most students finish in under 30 minutes.</CardDescription>
+          <CardDescription>
+            Nine quick steps. Most students finish in under 30 minutes.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <ol className="grid gap-3 sm:grid-cols-2">
@@ -181,13 +238,18 @@ function Page() {
         <CardHeader>
           <CardTitle className="text-base">Step 2 — Tell us a bit more</CardTitle>
           <CardDescription>
-            We only use what you write here and in your profile. Nothing is made up — gaps are marked in [square brackets] for you to fill in.
+            We only use what you write here and in your profile. Nothing is made up — gaps are
+            marked in [square brackets] for you to fill in.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
           <div>
             <Label className="text-xs">Job or path you’re aiming for</Label>
-            <Input value={targetRole} onChange={(e) => setTargetRole(e.target.value)} placeholder="Foundation Phase teacher, social worker, candidate attorney, electrician apprentice…" />
+            <Input
+              value={targetRole}
+              onChange={(e) => setTargetRole(e.target.value)}
+              placeholder="Foundation Phase teacher, social worker, candidate attorney, electrician apprentice…"
+            />
           </div>
           <div>
             <Label className="text-xs">Experience (any kind counts)</Label>
@@ -210,17 +272,32 @@ function Page() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">Tone</span>
             <div role="group" aria-label="Tone" className="inline-flex rounded-lg border p-1">
-              <Button size="sm" variant={tone === "professional" ? "default" : "ghost"} aria-pressed={tone === "professional"} onClick={() => setTone("professional")}>
+              <Button
+                size="sm"
+                variant={tone === "professional" ? "default" : "ghost"}
+                aria-pressed={tone === "professional"}
+                onClick={() => setTone("professional")}
+              >
                 Professional
               </Button>
-              <Button size="sm" variant={tone === "friendly" ? "default" : "ghost"} aria-pressed={tone === "friendly"} onClick={() => setTone("friendly")}>
+              <Button
+                size="sm"
+                variant={tone === "friendly" ? "default" : "ghost"}
+                aria-pressed={tone === "friendly"}
+                onClick={() => setTone("friendly")}
+              >
                 Friendly
               </Button>
             </div>
           </div>
           <div>
             <Button onClick={() => run.mutate()} disabled={run.isPending}>
-              <Sparkles className="mr-1 h-4 w-4" /> {run.isPending ? "Writing your profile…" : result ? "Write it again" : "Write my LinkedIn profile"}
+              <Sparkles className="mr-1 h-4 w-4" />{" "}
+              {run.isPending
+                ? "Writing your profile…"
+                : result
+                  ? "Write it again"
+                  : "Write my LinkedIn profile"}
             </Button>
           </div>
         </CardContent>
@@ -228,11 +305,15 @@ function Page() {
 
       {result && (
         <div className="space-y-4">
-          <h2 className="font-serif text-lg font-semibold">Step 3 — Copy each section into LinkedIn</h2>
+          <h2 className="font-serif text-lg font-semibold">
+            Step 3 — Copy each section into LinkedIn
+          </h2>
 
           <Section title="Headline" copyText={result.headline}>
             <p className="font-medium">{result.headline}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{result.headline.length}/220 characters</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {result.headline.length}/220 characters
+            </p>
           </Section>
 
           <Section title="About" copyText={result.about}>
@@ -247,7 +328,9 @@ function Page() {
                     <p className="font-medium">{e.title}</p>
                     <p className="text-xs text-muted-foreground">{e.organisation}</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-5">
-                      {e.bullets.map((b, j) => <li key={j}>{b}</li>)}
+                      {e.bullets.map((b, j) => (
+                        <li key={j}>{b}</li>
+                      ))}
                     </ul>
                   </div>
                 ))}
@@ -257,28 +340,57 @@ function Page() {
 
           <Section
             title="Education"
-            copyText={[result.education.school, result.education.qualification, result.education.details].filter(Boolean).join("\n")}
+            copyText={[
+              result.education.school,
+              result.education.qualification,
+              result.education.details,
+            ]
+              .filter(Boolean)
+              .join("\n")}
           >
             <p className="font-medium">{result.education.qualification}</p>
             <p className="text-xs text-muted-foreground">{result.education.school}</p>
-            {result.education.details && <p className="mt-1 whitespace-pre-wrap">{result.education.details}</p>}
+            {result.education.details && (
+              <p className="mt-1 whitespace-pre-wrap">{result.education.details}</p>
+            )}
           </Section>
 
           <Section title="Skills" copyText={result.skills.join(", ")}>
             <div className="flex flex-wrap gap-2">
-              {result.skills.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}
+              {result.skills.map((s) => (
+                <Badge key={s} variant="secondary">
+                  {s}
+                </Badge>
+              ))}
             </div>
           </Section>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Section title="Certificates worth adding" copyText={result.certifications.join("\n")}>
-              <ul className="list-disc space-y-0.5 pl-5">{result.certifications.map((c) => <li key={c}>{c}</li>)}</ul>
+              <ul className="list-disc space-y-0.5 pl-5">
+                {result.certifications.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
             </Section>
-            <Section title="Pin to your Featured section" copyText={result.featuredIdeas.join("\n")}>
-              <ul className="list-disc space-y-0.5 pl-5">{result.featuredIdeas.map((c) => <li key={c}>{c}</li>)}</ul>
+            <Section
+              title="Pin to your Featured section"
+              copyText={result.featuredIdeas.join("\n")}
+            >
+              <ul className="list-disc space-y-0.5 pl-5">
+                {result.featuredIdeas.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
             </Section>
             <Section title="“Open to work” job titles" copyText={result.openToWork.join(", ")}>
-              <div className="flex flex-wrap gap-2">{result.openToWork.map((c) => <Badge key={c} variant="outline">{c}</Badge>)}</div>
+              <div className="flex flex-wrap gap-2">
+                {result.openToWork.map((c) => (
+                  <Badge key={c} variant="outline">
+                    {c}
+                  </Badge>
+                ))}
+              </div>
             </Section>
             <Section title="Custom profile link" copyText={result.customUrl}>
               <p className="font-mono text-xs break-all">{result.customUrl}</p>
@@ -286,15 +398,23 @@ function Page() {
           </div>
 
           <Section title="Grow your network" copyText={result.networking.join("\n")}>
-            <ul className="list-disc space-y-0.5 pl-5">{result.networking.map((c) => <li key={c}>{c}</li>)}</ul>
+            <ul className="list-disc space-y-0.5 pl-5">
+              {result.networking.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
           </Section>
         </div>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><User className="h-4 w-4" /> Step 4 — Link it to Nexus</CardTitle>
-          <CardDescription>Once your profile is live, paste its link here so employers in Nexus can find it.</CardDescription>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <User className="h-4 w-4" /> Step 4 — Link it to Nexus
+          </CardTitle>
+          <CardDescription>
+            Once your profile is live, paste its link here so employers in Nexus can find it.
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 sm:flex-row">
           <Input

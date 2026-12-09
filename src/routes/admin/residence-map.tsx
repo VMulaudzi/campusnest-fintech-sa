@@ -10,7 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Download, Loader2, MapPin, RefreshCw } from "lucide-react";
 import { downloadCSV } from "@/lib/table-export";
 import { ResidenceGoogleMap } from "@/components/residence-google-map";
@@ -33,7 +39,8 @@ export const Route = createFileRoute("/admin/residence-map")({
       { property: "og:title", content: "Residence map — Grow-Link" },
       {
         property: "og:description",
-        content: "Live map of residences with occupancy, maintenance, internet quality and payment releases.",
+        content:
+          "Live map of residences with occupancy, maintenance, internet quality and payment releases.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -46,7 +53,10 @@ export const Route = createFileRoute("/admin/residence-map")({
   ),
 });
 
-const RATING: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+const RATING: Record<
+  string,
+  { label: string; variant: "default" | "secondary" | "destructive" | "outline" }
+> = {
   good: { label: "Fast", variant: "default" },
   fair: { label: "Average", variant: "secondary" },
   poor: { label: "Poor", variant: "destructive" },
@@ -54,10 +64,14 @@ const RATING: Record<string, { label: string; variant: "default" | "secondary" |
 };
 
 const money = (v: number) =>
-  new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 0 }).format(v);
+  new Intl.NumberFormat("en-ZA", {
+    style: "currency",
+    currency: "ZAR",
+    maximumFractionDigits: 0,
+  }).format(v);
 
 function ResidenceRow({ r }: { r: ResidencePin }) {
-  const badge = RATING[r.internet.rating] ?? RATING['unknown']!;
+  const badge = RATING[r.internet.rating] ?? RATING["unknown"]!;
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -87,17 +101,23 @@ function ResidenceRow({ r }: { r: ResidencePin }) {
           <p className="text-lg font-semibold">{r.maintenance.open} open</p>
           <p className="text-xs text-muted-foreground">
             {r.maintenance.urgent} urgent
-            {r.maintenance.oldestOpenDays == null ? "" : ` · oldest ${r.maintenance.oldestOpenDays}d`}
+            {r.maintenance.oldestOpenDays == null
+              ? ""
+              : ` · oldest ${r.maintenance.oldestOpenDays}d`}
           </p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Internet</p>
           <p className="text-lg font-semibold">
-            {r.internet.medianDownload == null ? "—" : `${r.internet.medianDownload.toFixed(1)} Mbps`}
+            {r.internet.medianDownload == null
+              ? "—"
+              : `${r.internet.medianDownload.toFixed(1)} Mbps`}
           </p>
           <p className="text-xs text-muted-foreground">
-            {r.internet.medianUpload == null ? "no upload data" : `${r.internet.medianUpload.toFixed(1)} up`} ·{" "}
-            {r.internet.tests} test{r.internet.tests === 1 ? "" : "s"}
+            {r.internet.medianUpload == null
+              ? "no upload data"
+              : `${r.internet.medianUpload.toFixed(1)} up`}{" "}
+            · {r.internet.tests} test{r.internet.tests === 1 ? "" : "s"}
           </p>
           {r.internet.networks.length > 0 && (
             <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
@@ -105,7 +125,8 @@ function ResidenceRow({ r }: { r: ResidencePin }) {
                 <li key={`${net.ssid}-${net.accessPoint}`}>
                   WiFi {net.ssid} · point {net.accessPoint} ·{" "}
                   {net.avgDownload == null ? "—" : `${net.avgDownload.toFixed(1)} down`}
-                  {net.avgUpload == null ? "" : ` / ${net.avgUpload.toFixed(1)} up`} Mbps ({net.tests})
+                  {net.avgUpload == null ? "" : ` / ${net.avgUpload.toFixed(1)} up`} Mbps (
+                  {net.tests})
                 </li>
               ))}
             </ul>
@@ -153,7 +174,11 @@ function ResidenceMapPage() {
       );
       if (results.some((r) => !r.ok)) {
         toast.message("Some addresses could not be found", {
-          description: results.filter((r) => !r.ok).slice(0, 5).map((r) => `${r.name}: ${r.message}`).join(" · "),
+          description: results
+            .filter((r) => !r.ok)
+            .slice(0, 5)
+            .map((r) => `${r.name}: ${r.message}`)
+            .join(" · "),
         });
       }
       await query.refetch();
@@ -224,11 +249,19 @@ function ResidenceMapPage() {
             />
           </div>
           <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}>
-            {query.isFetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+            {query.isFetching ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="mr-2 h-4 w-4" />
+            )}
             Refresh
           </Button>
           <Button variant="outline" onClick={placeOnMap} disabled={placing}>
-            {placing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MapPin className="mr-2 h-4 w-4" />}
+            {placing ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <MapPin className="mr-2 h-4 w-4" />
+            )}
             Place missing addresses
           </Button>
           <Button variant="outline" onClick={exportCsv} disabled={residences.length === 0}>
@@ -240,15 +273,33 @@ function ResidenceMapPage() {
       {totals && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
-            { label: "Residences", value: `${totals.residences}`, note: `${totals.mapped} on the map` },
+            {
+              label: "Residences",
+              value: `${totals.residences}`,
+              note: `${totals.mapped} on the map`,
+            },
             {
               label: "Beds filled",
               value: `${totals.occupied}/${totals.beds}`,
-              note: totals.beds ? `${Math.round((totals.occupied / totals.beds) * 100)}% full` : "No beds captured",
+              note: totals.beds
+                ? `${Math.round((totals.occupied / totals.beds) * 100)}% full`
+                : "No beds captured",
             },
-            { label: "Open complaints", value: `${totals.openMaintenance}`, note: "Across all residences" },
-            { label: "Poor internet", value: `${totals.poorInternet}`, note: "Residences below 10 Mbps" },
-            { label: "Student releases", value: money(totals.releaseAmount), note: `Last ${days} days` },
+            {
+              label: "Open complaints",
+              value: `${totals.openMaintenance}`,
+              note: "Across all residences",
+            },
+            {
+              label: "Poor internet",
+              value: `${totals.poorInternet}`,
+              note: "Residences below 10 Mbps",
+            },
+            {
+              label: "Student releases",
+              value: money(totals.releaseAmount),
+              note: `Last ${days} days`,
+            },
           ].map((c) => (
             <Card key={c.label}>
               <CardContent className="pt-6">
@@ -265,15 +316,16 @@ function ResidenceMapPage() {
         <CardHeader>
           <CardTitle>Map</CardTitle>
           <CardDescription>
-            Green pins have fast internet, amber average and red poor. Click a pin for the full summary.
+            Green pins have fast internet, amber average and red poor. Click a pin for the full
+            summary.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <ResidenceGoogleMap residences={residences} />
           {query.data && totals && totals.mapped === 0 && (
             <p className="mt-3 text-sm text-muted-foreground">
-              No residence has map coordinates yet. Use “Place missing addresses” to look them up from the
-              captured street addresses.
+              No residence has map coordinates yet. Use “Place missing addresses” to look them up
+              from the captured street addresses.
             </p>
           )}
         </CardContent>

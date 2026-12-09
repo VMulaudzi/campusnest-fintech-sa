@@ -76,20 +76,16 @@ async function main() {
   }
 
   // ---------- drive the real browser ----------
-  const run = spawnSync(
-    "python3",
-    [join(import.meta.dir, "auth-role-redirect.py")],
-    {
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        APP_URL,
-        TEST_STUDENT_EMAIL: studentEmail,
-        TEST_STAFF_EMAIL: staffEmail,
-        TEST_PASSWORD: password,
-      },
+  const run = spawnSync("python3", [join(import.meta.dir, "auth-role-redirect.py")], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      APP_URL,
+      TEST_STUDENT_EMAIL: studentEmail,
+      TEST_STAFF_EMAIL: staffEmail,
+      TEST_PASSWORD: password,
     },
-  );
+  });
   return run.status ?? 1;
 }
 

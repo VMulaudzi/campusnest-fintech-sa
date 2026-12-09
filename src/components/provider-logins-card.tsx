@@ -44,7 +44,8 @@ export function ProviderLoginsCard() {
     setSelected((prev) => (prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]));
 
   const run = useMutation({
-    mutationFn: async () => await createProviderLogins({ data: { password, providerIds: selected } }),
+    mutationFn: async () =>
+      await createProviderLogins({ data: { password, providerIds: selected } }),
     onSuccess: (res) => {
       setResults(res.results);
       const ok = res.results.filter((r) => r.status !== "skipped").length;
@@ -62,10 +63,10 @@ export function ProviderLoginsCard() {
           <KeyRound className="h-4 w-4 text-primary" /> Set up provider sign-ins
         </CardTitle>
         <CardDescription>
-          Tick the contractors you want to set up, then run it. Only the ones you tick are affected —
-          everyone else keeps their current password and settings. Contractors with no email saved are
-          skipped; add their email first. Ask them to change the password after their first sign-in. Very
-          common passwords are refused, so keep at least one symbol or number twist.
+          Tick the contractors you want to set up, then run it. Only the ones you tick are affected
+          — everyone else keeps their current password and settings. Contractors with no email saved
+          are skipped; add their email first. Ask them to change the password after their first
+          sign-in. Very common passwords are refused, so keep at least one symbol or number twist.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -95,15 +96,16 @@ export function ProviderLoginsCard() {
                     disabled={!p.email}
                     onCheckedChange={() => toggle(p.id)}
                   />
-                  <Label htmlFor={`prov-${p.id}`} className="min-w-0 flex-1 cursor-pointer font-normal">
+                  <Label
+                    htmlFor={`prov-${p.id}`}
+                    className="min-w-0 flex-1 cursor-pointer font-normal"
+                  >
                     <span className="font-medium">{p.name}</span>
                     <span className="block text-xs text-muted-foreground">
                       {p.email ?? "No email saved — add one first"}
                     </span>
                   </Label>
-                  {p.account_user_id ? (
-                    <Badge variant="outline">Has a sign-in</Badge>
-                  ) : null}
+                  {p.account_user_id ? <Badge variant="outline">Has a sign-in</Badge> : null}
                 </li>
               ))}
             </ul>
@@ -122,11 +124,16 @@ export function ProviderLoginsCard() {
         {results.length > 0 ? (
           <ul className="divide-y divide-border rounded-md border border-border">
             {results.map((r) => (
-              <li key={r.providerId} className="flex flex-wrap items-center justify-between gap-3 p-3">
+              <li
+                key={r.providerId}
+                className="flex flex-wrap items-center justify-between gap-3 p-3"
+              >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{r.name}</span>
-                    <Badge variant={r.status === "skipped" ? "outline" : "default"}>{r.status}</Badge>
+                    <Badge variant={r.status === "skipped" ? "outline" : "default"}>
+                      {r.status}
+                    </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {[r.email, r.message].filter(Boolean).join(" · ")}

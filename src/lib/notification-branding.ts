@@ -87,7 +87,7 @@ export function renderTemplate(tpl: string, branding: NotificationBranding, vars
     completion_url: completionUrl,
     completion_block: completionBlock,
   };
-  return tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (map[k] ?? ""));
+  return tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => map[k] ?? "");
 }
 
 export const TEMPLATE_TOKENS = [
@@ -107,4 +107,3 @@ export const TEMPLATE_TOKENS = [
   "completion_url",
   "completion_block",
 ];
-

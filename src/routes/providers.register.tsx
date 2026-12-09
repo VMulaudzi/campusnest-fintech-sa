@@ -23,7 +23,8 @@ export const Route = createFileRoute("/providers/register")({
       { property: "og:title", content: "Register as a service provider — Grow-Link" },
       {
         property: "og:description",
-        content: "Join the Grow-Link contractor directory and get maintenance work from student residences.",
+        content:
+          "Join the Grow-Link contractor directory and get maintenance work from student residences.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -66,15 +67,27 @@ function Page() {
   });
 
   return (
-    <main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-12">
+    <main id="main-content" className="mx-auto w-full max-w-5xl px-4 py-12">
+      <div className="gl-provider-register-grid">
+        <aside className="gl-provider-register-photo">
+          <img
+            src="https://images.unsplash.com/photo-1621905252507-b35492cc74b4?q=85&w=1200&auto=format&fit=crop"
+            alt="Professional tradesperson working on a building"
+          />
+          <div>
+            <p>[ SERVICE PROVIDER NETWORK ]</p>
+            <h1>Get trusted work.<br />Build your business.</h1>
+          </div>
+        </aside>
+        <div>
       <div className="mb-6 flex items-center gap-3">
         <Wrench className="h-6 w-6 text-primary" />
         <h1 className="font-serif text-3xl font-semibold">Register as a service provider</h1>
       </div>
       <p className="mb-8 text-muted-foreground">
-        Tell us about your business and choose a password. You get your own Grow-Link login where you
-        upload your documents for verification. Once approved, landlords can find you in the directory
-        and add you as a preferred provider.
+        Tell us about your business and choose a password. You get your own Grow-Link login where
+        you upload your documents for verification. Once approved, landlords can find you in the
+        directory and add you as a preferred provider.
       </p>
 
       {done ? (
@@ -84,9 +97,9 @@ function Page() {
               <CircleCheck className="h-5 w-5 text-primary" /> Registration received
             </CardTitle>
             <CardDescription>
-              {reference ? `Your reference is ${reference}. ` : ""}Your account is ready — sign in with your
-              email and password to upload your documents. We review new providers within two working days
-              and email you once your listing is live.
+              {reference ? `Your reference is ${reference}. ` : ""}Your account is ready — sign in
+              with your email and password to upload your documents. We review new providers within
+              two working days and email you once your listing is live.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
@@ -118,7 +131,12 @@ function Page() {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="trade">Trade *</Label>
-                <Input id="trade" name="trade" required placeholder="Plumbing, Electrical, Cleaning…" />
+                <Input
+                  id="trade"
+                  name="trade"
+                  required
+                  placeholder="Plumbing, Electrical, Cleaning…"
+                />
               </div>
               <div className="grid gap-2 sm:grid-cols-2 sm:gap-4">
                 <div className="grid gap-2">
@@ -151,13 +169,17 @@ function Page() {
                   autoComplete="new-password"
                 />
                 <p className="text-xs text-muted-foreground">
-                  At least 8 characters. You'll use your email and this password to sign in and upload
-                  your documents.
+                  At least 8 characters. You'll use your email and this password to sign in and
+                  upload your documents.
                 </p>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="serviceAreas">Areas you cover</Label>
-                <Input id="serviceAreas" name="serviceAreas" placeholder="Polokwane, Mankweng, Seshego" />
+                <Input
+                  id="serviceAreas"
+                  name="serviceAreas"
+                  placeholder="Polokwane, Mankweng, Seshego"
+                />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="about">About your business</Label>
@@ -175,6 +197,8 @@ function Page() {
           </CardContent>
         </Card>
       )}
+        </div>
+      </div>
     </main>
   );
 }

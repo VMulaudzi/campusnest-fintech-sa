@@ -7,7 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadCSV } from "@/lib/table-export";
 
@@ -24,7 +31,8 @@ type SlaRow = {
   medianToReadMins: number | null;
 };
 
-const mins = (from: string, to: string) => (new Date(to).getTime() - new Date(from).getTime()) / 60_000;
+const mins = (from: string, to: string) =>
+  (new Date(to).getTime() - new Date(from).getTime()) / 60_000;
 
 function median(values: number[]): number | null {
   if (!values.length) return null;
@@ -33,7 +41,8 @@ function median(values: number[]): number | null {
   return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
-const avg = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
+const avg = (values: number[]) =>
+  values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 
 const fmtDuration = (m: number | null) => {
   if (m == null) return "—";
@@ -49,7 +58,9 @@ const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : "�
 export function NotificationSlaCard() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [groupBy, setGroupBy] = useState<"provider" | "category" | "template" | "channel">("provider");
+  const [groupBy, setGroupBy] = useState<"provider" | "category" | "template" | "channel">(
+    "provider",
+  );
 
   const q = useQuery({
     queryKey: ["notification-sla", from, to],
@@ -66,7 +77,11 @@ export function NotificationSlaCard() {
       if (error) throw error;
 
       const requestIds = Array.from(
-        new Set((logs ?? []).map((l) => String(l.context ?? "").split(":")[1]).filter(Boolean) as string[]),
+        new Set(
+          (logs ?? [])
+            .map((l) => String(l.context ?? "").split(":")[1])
+            .filter(Boolean) as string[],
+        ),
       );
       if (requestIds.length === 0) return { logs: logs ?? [], requests: [] as MaintRow[] };
 
@@ -89,7 +104,18 @@ export function NotificationSlaCard() {
   const rows = useMemo<SlaRow[]>(() => {
     const logs = q.data?.logs ?? [];
     const byId = new Map((q.data?.requests ?? []).map((r) => [r.id, r]));
-    const buckets = new Map<string, { label: string; sent: number; delivered: number; read: number; failed: number; d: number[]; r: number[] }>();
+    const buckets = new Map<
+      string,
+      {
+        label: string;
+        sent: number;
+        delivered: number;
+        read: number;
+        failed: number;
+        d: number[];
+        r: number[];
+      }
+    >();
 
     for (const l of logs) {
       const parts = String(l.context ?? "").split(":");
@@ -114,7 +140,15 @@ export function NotificationSlaCard() {
         label = `${templateKey.replaceAll("_", " ")} · ${channel === "whatsapp" ? "WhatsApp" : channel}`;
       }
 
-      const b = buckets.get(key) ?? { label, sent: 0, delivered: 0, read: 0, failed: 0, d: [], r: [] };
+      const b = buckets.get(key) ?? {
+        label,
+        sent: 0,
+        delivered: 0,
+        read: 0,
+        failed: 0,
+        d: [],
+        r: [],
+      };
       b.sent += 1;
       if (l.failed_at || l.status === "failed") b.failed += 1;
       if (l.delivered_at) {
@@ -127,7 +161,6 @@ export function NotificationSlaCard() {
       }
       buckets.set(key, b);
     }
-
 
     return Array.from(buckets.entries())
       .map(([key, b]) => ({
@@ -160,7 +193,6 @@ export function NotificationSlaCard() {
     return eligible.reduce((best, r) => (r.read / r.sent > best.read / best.sent ? r : best)).key;
   }, [rows]);
 
-
   return (
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3">
@@ -169,32 +201,75 @@ export function NotificationSlaCard() {
             <Timer className="h-4 w-4" /> Notification response SLAs
           </CardTitle>
           <CardDescription>
-            Time to delivered and time to read for maintenance notifications, grouped by service provider or category.
+            Time to delivered and time to read for maintenance notifications, grouped by service
+            provider or category.
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-end justify-end gap-2">
           <div className="space-y-1">
-            <Label htmlFor="sla-from" className="text-xs text-muted-foreground">From</Label>
-            <Input id="sla-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-9 w-[9.5rem]" />
+            <Label htmlFor="sla-from" className="text-xs text-muted-foreground">
+              From
+            </Label>
+            <Input
+              id="sla-from"
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(e) => setFrom(e.target.value)}
+              className="h-9 w-[9.5rem]"
+            />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="sla-to" className="text-xs text-muted-foreground">To</Label>
-            <Input id="sla-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-9 w-[9.5rem]" />
+            <Label htmlFor="sla-to" className="text-xs text-muted-foreground">
+              To
+            </Label>
+            <Input
+              id="sla-to"
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(e) => setTo(e.target.value)}
+              className="h-9 w-[9.5rem]"
+            />
           </div>
           <Button
             variant="outline"
             disabled={!rows.length}
             onClick={() =>
               downloadCSV<SlaRow>(`notification-sla-by-${groupBy}`, rows, [
-                { header: groupBy === "provider" ? "Provider" : groupBy === "category" ? "Category" : groupBy === "channel" ? "Channel" : "Template · channel", value: (r) => r.label },
+                {
+                  header:
+                    groupBy === "provider"
+                      ? "Provider"
+                      : groupBy === "category"
+                        ? "Category"
+                        : groupBy === "channel"
+                          ? "Channel"
+                          : "Template · channel",
+                  value: (r) => r.label,
+                },
                 { header: "Sent", value: (r) => r.sent },
                 { header: "Delivered", value: (r) => r.delivered },
                 { header: "Read", value: (r) => r.read },
                 { header: "Failed", value: (r) => r.failed },
-                { header: "Avg to delivered (min)", value: (r) => (r.avgToDeliveredMins == null ? "" : r.avgToDeliveredMins.toFixed(1)) },
-                { header: "Median to delivered (min)", value: (r) => (r.medianToDeliveredMins == null ? "" : r.medianToDeliveredMins.toFixed(1)) },
-                { header: "Avg to read (min)", value: (r) => (r.avgToReadMins == null ? "" : r.avgToReadMins.toFixed(1)) },
-                { header: "Median to read (min)", value: (r) => (r.medianToReadMins == null ? "" : r.medianToReadMins.toFixed(1)) },
+                {
+                  header: "Avg to delivered (min)",
+                  value: (r) =>
+                    r.avgToDeliveredMins == null ? "" : r.avgToDeliveredMins.toFixed(1),
+                },
+                {
+                  header: "Median to delivered (min)",
+                  value: (r) =>
+                    r.medianToDeliveredMins == null ? "" : r.medianToDeliveredMins.toFixed(1),
+                },
+                {
+                  header: "Avg to read (min)",
+                  value: (r) => (r.avgToReadMins == null ? "" : r.avgToReadMins.toFixed(1)),
+                },
+                {
+                  header: "Median to read (min)",
+                  value: (r) => (r.medianToReadMins == null ? "" : r.medianToReadMins.toFixed(1)),
+                },
               ])
             }
           >
@@ -213,25 +288,36 @@ export function NotificationSlaCard() {
             </TabsList>
           </Tabs>
           <p className="text-xs text-muted-foreground">
-            {totals.sent} sent · {pct(totals.delivered, totals.sent)} delivered · {pct(totals.read, totals.sent)} read · {pct(totals.failed, totals.sent)} failed
+            {totals.sent} sent · {pct(totals.delivered, totals.sent)} delivered ·{" "}
+            {pct(totals.read, totals.sent)} read · {pct(totals.failed, totals.sent)} failed
           </p>
         </div>
 
-
         {q.isLoading ? (
-          <div className="flex justify-center p-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
         ) : q.isError ? (
           <p className="text-sm text-destructive">{(q.error as Error).message}</p>
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No maintenance notifications in this period yet. SLAs appear once providers are notified about jobs.
+            No maintenance notifications in this period yet. SLAs appear once providers are notified
+            about jobs.
           </p>
         ) : (
           <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{groupBy === "template" ? "Template · channel" : groupBy === "channel" ? "Channel" : groupBy === "provider" ? "Provider" : "Category"}</TableHead>
+                  <TableHead>
+                    {groupBy === "template"
+                      ? "Template · channel"
+                      : groupBy === "channel"
+                        ? "Channel"
+                        : groupBy === "provider"
+                          ? "Provider"
+                          : "Category"}
+                  </TableHead>
                   <TableHead className="text-right">Sent</TableHead>
                   <TableHead className="text-right">Delivered</TableHead>
                   <TableHead className="text-right">Read</TableHead>
@@ -247,15 +333,36 @@ export function NotificationSlaCard() {
                   <TableRow key={r.key}>
                     <TableCell className="font-medium capitalize">
                       {r.label}
-                      {r.key === bestKey ? <Badge className="ml-2" variant="secondary">Best read rate</Badge> : null}
+                      {r.key === bestKey ? (
+                        <Badge className="ml-2" variant="secondary">
+                          Best read rate
+                        </Badge>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-right">{r.sent}</TableCell>
-                    <TableCell className="text-right">{r.delivered} <span className="text-xs text-muted-foreground">({pct(r.delivered, r.sent)})</span></TableCell>
-                    <TableCell className="text-right">{r.read} <span className="text-xs text-muted-foreground">({pct(r.read, r.sent)})</span></TableCell>
-                    <TableCell className={`text-right ${r.failed ? "text-destructive" : ""}`}>{r.failed} <span className="text-xs text-muted-foreground">({pct(r.failed, r.sent)})</span></TableCell>
+                    <TableCell className="text-right">
+                      {r.delivered}{" "}
+                      <span className="text-xs text-muted-foreground">
+                        ({pct(r.delivered, r.sent)})
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {r.read}{" "}
+                      <span className="text-xs text-muted-foreground">({pct(r.read, r.sent)})</span>
+                    </TableCell>
+                    <TableCell className={`text-right ${r.failed ? "text-destructive" : ""}`}>
+                      {r.failed}{" "}
+                      <span className="text-xs text-muted-foreground">
+                        ({pct(r.failed, r.sent)})
+                      </span>
+                    </TableCell>
 
-                    <TableCell className="text-right">{fmtDuration(r.avgToDeliveredMins)}</TableCell>
-                    <TableCell className="text-right">{fmtDuration(r.medianToDeliveredMins)}</TableCell>
+                    <TableCell className="text-right">
+                      {fmtDuration(r.avgToDeliveredMins)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {fmtDuration(r.medianToDeliveredMins)}
+                    </TableCell>
                     <TableCell className="text-right">{fmtDuration(r.avgToReadMins)}</TableCell>
                     <TableCell className="text-right">{fmtDuration(r.medianToReadMins)}</TableCell>
                   </TableRow>

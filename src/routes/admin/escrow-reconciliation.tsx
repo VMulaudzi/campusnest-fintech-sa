@@ -9,11 +9,28 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Scale, AlertTriangle, Building2, GraduationCap, Download, FileText } from "lucide-react";
-import { getEscrowReconciliation, type ReconIssue, type ReconLine } from "@/lib/escrow-reconciliation.functions";
+import {
+  getEscrowReconciliation,
+  type ReconIssue,
+  type ReconLine,
+} from "@/lib/escrow-reconciliation.functions";
 import { downloadCSV, downloadPDF, type ExportCol } from "@/lib/table-export";
 import { toast } from "sonner";
 
@@ -42,8 +59,14 @@ const ISSUE_LABEL: Record<ReconIssue, { label: string; tone: string }> = {
   matched: { label: "Matched", tone: "bg-primary/10 text-primary" },
   no_escrow_movement: { label: "No escrow movement", tone: "bg-destructive/10 text-destructive" },
   amount_mismatch: { label: "Amount mismatch", tone: "bg-destructive/10 text-destructive" },
-  escrow_not_approved: { label: "Escrow not approved", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  no_escrow_account: { label: "No escrow account", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+  escrow_not_approved: {
+    label: "Escrow not approved",
+    tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  },
+  no_escrow_account: {
+    label: "No escrow account",
+    tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  },
   orphan_movement: { label: "Unmatched movement", tone: "bg-destructive/10 text-destructive" },
 };
 
@@ -68,10 +91,17 @@ function EscrowReconciliationPage() {
     const term = search.trim().toLowerCase();
     return (data?.lines ?? []).filter((l) => {
       if (issueFilter === "issues" && l.issue === "matched") return false;
-      if (issueFilter !== "issues" && issueFilter !== "all" && l.issue !== issueFilter) return false;
+      if (issueFilter !== "issues" && issueFilter !== "all" && l.issue !== issueFilter)
+        return false;
       if (!term) return true;
-      return [l.studentName, l.studentNumber, l.funderName, l.accommodationName, l.escrowAccountName, l.reference]
-        .some((v) => (v ?? "").toLowerCase().includes(term));
+      return [
+        l.studentName,
+        l.studentNumber,
+        l.funderName,
+        l.accommodationName,
+        l.escrowAccountName,
+        l.reference,
+      ].some((v) => (v ?? "").toLowerCase().includes(term));
     });
   }, [data, issueFilter, search]);
 
@@ -97,7 +127,12 @@ function EscrowReconciliationPage() {
   const exportPdf = async () => {
     if (!lines.length) return toast.error("Nothing to export with the current filters.");
     try {
-      await downloadPDF("growlink-pay-escrow-reconciliation", "Escrow reconciliation report", lines, cols);
+      await downloadPDF(
+        "growlink-pay-escrow-reconciliation",
+        "Escrow reconciliation report",
+        lines,
+        cols,
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not build the PDF.");
     }
@@ -111,8 +146,16 @@ function EscrowReconciliationPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat icon={Scale} label="Disbursed to students" value={rand(data?.totals.disbursed ?? 0)} />
-        <Stat icon={Building2} label="Escrow movements" value={rand(data?.totals.escrowMovements ?? 0)} />
+        <Stat
+          icon={Scale}
+          label="Disbursed to students"
+          value={rand(data?.totals.disbursed ?? 0)}
+        />
+        <Stat
+          icon={Building2}
+          label="Escrow movements"
+          value={rand(data?.totals.escrowMovements ?? 0)}
+        />
         <Stat
           icon={AlertTriangle}
           label="Net variance"
@@ -125,16 +168,30 @@ function EscrowReconciliationPage() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Report period and filters</CardTitle>
-          <CardDescription>Leave the dates blank to reconcile everything on record.</CardDescription>
+          <CardDescription>
+            Leave the dates blank to reconcile everything on record.
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <Label htmlFor="recon-from">From</Label>
-            <Input id="recon-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+            <Input
+              id="recon-from"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="w-40"
+            />
           </div>
           <div className="space-y-1">
             <Label htmlFor="recon-to">To</Label>
-            <Input id="recon-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+            <Input
+              id="recon-to"
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="w-40"
+            />
           </div>
           <div className="space-y-1">
             <Label htmlFor="recon-search">Search</Label>
@@ -149,31 +206,49 @@ function EscrowReconciliationPage() {
           <div className="space-y-1">
             <Label>Finding</Label>
             <Select value={issueFilter} onValueChange={setIssueFilter}>
-              <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-56">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="issues">Discrepancies only</SelectItem>
                 <SelectItem value="all">All lines</SelectItem>
                 {Object.entries(ISSUE_LABEL)
                   .filter(([k]) => k !== "matched")
                   .map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                    <SelectItem key={k} value={k}>
+                      {v.label}
+                    </SelectItem>
                   ))}
               </SelectContent>
             </Select>
           </div>
           <div className="ml-auto flex gap-2">
-            <Button variant="outline" onClick={exportCsv}><Download className="mr-2 h-4 w-4" />CSV</Button>
-            <Button variant="outline" onClick={exportPdf}><FileText className="mr-2 h-4 w-4" />PDF</Button>
+            <Button variant="outline" onClick={exportCsv}>
+              <Download className="mr-2 h-4 w-4" />
+              CSV
+            </Button>
+            <Button variant="outline" onClick={exportPdf}>
+              <FileText className="mr-2 h-4 w-4" />
+              PDF
+            </Button>
           </div>
         </CardContent>
       </Card>
 
       {report.isLoading ? (
-        <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
+        <div className="space-y-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
       ) : report.isError ? (
-        <Card><CardContent className="p-6 text-sm text-destructive">
-          {report.error instanceof Error ? report.error.message : "Could not load the reconciliation report."}
-        </CardContent></Card>
+        <Card>
+          <CardContent className="p-6 text-sm text-destructive">
+            {report.error instanceof Error
+              ? report.error.message
+              : "Could not load the reconciliation report."}
+          </CardContent>
+        </Card>
       ) : (
         <Tabs defaultValue="lines">
           <TabsList className="flex h-auto flex-wrap justify-start gap-1">
@@ -199,33 +274,54 @@ function EscrowReconciliationPage() {
                   </TableHeader>
                   <TableBody>
                     {lines.length === 0 ? (
-                      <TableRow><TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
-                        Nothing to reconcile for this period — every disbursement matches an escrow movement.
-                      </TableCell></TableRow>
-                    ) : lines.map((l) => (
-                      <TableRow key={`${l.kind}-${l.id}`}>
-                        <TableCell className="whitespace-nowrap">{day(l.date)}</TableCell>
-                        <TableCell>
-                          <div className="font-medium">{l.studentName}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {l.studentNumber ? `${l.studentNumber} · ` : ""}{l.funderName}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div>{l.escrowAccountName ?? "—"}</div>
-                          <div className="text-xs text-muted-foreground">{l.accommodationName ?? l.category}</div>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">{rand(l.disbursedAmount)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{rand(l.escrowAmount)}</TableCell>
-                        <TableCell className={`text-right tabular-nums ${Math.abs(l.variance) >= 0.01 ? "text-destructive" : ""}`}>
-                          {rand(l.variance)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={ISSUE_LABEL[l.issue].tone} variant="secondary">{ISSUE_LABEL[l.issue].label}</Badge>
-                          <div className="mt-1 max-w-72 text-xs text-muted-foreground">{l.detail}</div>
+                      <TableRow>
+                        <TableCell
+                          colSpan={7}
+                          className="py-10 text-center text-sm text-muted-foreground"
+                        >
+                          Nothing to reconcile for this period — every disbursement matches an
+                          escrow movement.
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      lines.map((l) => (
+                        <TableRow key={`${l.kind}-${l.id}`}>
+                          <TableCell className="whitespace-nowrap">{day(l.date)}</TableCell>
+                          <TableCell>
+                            <div className="font-medium">{l.studentName}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {l.studentNumber ? `${l.studentNumber} · ` : ""}
+                              {l.funderName}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div>{l.escrowAccountName ?? "—"}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {l.accommodationName ?? l.category}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {rand(l.disbursedAmount)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {rand(l.escrowAmount)}
+                          </TableCell>
+                          <TableCell
+                            className={`text-right tabular-nums ${Math.abs(l.variance) >= 0.01 ? "text-destructive" : ""}`}
+                          >
+                            {rand(l.variance)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={ISSUE_LABEL[l.issue].tone} variant="secondary">
+                              {ISSUE_LABEL[l.issue].label}
+                            </Badge>
+                            <div className="mt-1 max-w-72 text-xs text-muted-foreground">
+                              {l.detail}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
                   </TableBody>
                 </Table>
               </CardContent>
@@ -264,12 +360,24 @@ function GroupTable({
   icon: typeof Building2;
   title: string;
   description: string;
-  rows: { key: string; label: string; sublabel: string | null; disbursedTotal: number; escrowTotal: number; variance: number; lines: number; issues: number }[];
+  rows: {
+    key: string;
+    label: string;
+    sublabel: string | null;
+    disbursedTotal: number;
+    escrowTotal: number;
+    variance: number;
+    lines: number;
+    issues: number;
+  }[];
 }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base"><Icon className="h-4 w-4" />{title}</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Icon className="h-4 w-4" />
+          {title}
+        </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent className="overflow-x-auto p-0">
@@ -285,19 +393,35 @@ function GroupTable({
           </TableHeader>
           <TableBody>
             {rows.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">No records for this period.</TableCell></TableRow>
-            ) : rows.map((g) => (
-              <TableRow key={g.key}>
-                <TableCell>
-                  <div className="font-medium">{g.label}</div>
-                  {g.sublabel && <div className="text-xs text-muted-foreground">{g.sublabel}</div>}
+              <TableRow>
+                <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
+                  No records for this period.
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{rand(g.disbursedTotal)}</TableCell>
-                <TableCell className="text-right tabular-nums">{rand(g.escrowTotal)}</TableCell>
-                <TableCell className={`text-right tabular-nums ${Math.abs(g.variance) >= 0.01 ? "text-destructive" : ""}`}>{rand(g.variance)}</TableCell>
-                <TableCell className="text-right tabular-nums">{g.issues} of {g.lines}</TableCell>
               </TableRow>
-            ))}
+            ) : (
+              rows.map((g) => (
+                <TableRow key={g.key}>
+                  <TableCell>
+                    <div className="font-medium">{g.label}</div>
+                    {g.sublabel && (
+                      <div className="text-xs text-muted-foreground">{g.sublabel}</div>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {rand(g.disbursedTotal)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{rand(g.escrowTotal)}</TableCell>
+                  <TableCell
+                    className={`text-right tabular-nums ${Math.abs(g.variance) >= 0.01 ? "text-destructive" : ""}`}
+                  >
+                    {rand(g.variance)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {g.issues} of {g.lines}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </CardContent>
@@ -305,11 +429,23 @@ function GroupTable({
   );
 }
 
-function Stat({ icon: Icon, label, value, tone }: { icon: typeof Scale; label: string; value: string; tone?: string }) {
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: typeof Scale;
+  label: string;
+  value: string;
+  tone?: string;
+}) {
   return (
     <Card>
       <CardContent className="flex items-center gap-3 p-4">
-        <div className="rounded-md bg-primary/10 p-2 text-primary"><Icon className="h-5 w-5" /></div>
+        <div className="rounded-md bg-primary/10 p-2 text-primary">
+          <Icon className="h-5 w-5" />
+        </div>
         <div className="min-w-0">
           <div className="text-xs text-muted-foreground">{label}</div>
           <div className={`truncate text-lg font-semibold ${tone ?? ""}`}>{value}</div>

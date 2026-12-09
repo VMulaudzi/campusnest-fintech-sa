@@ -9,7 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   decideStudentBank,
@@ -26,14 +33,19 @@ export const Route = createFileRoute("/admin/pay-payments")({
   head: () => ({
     meta: [
       { title: "Student payment release — Grow-Link Pay" },
-      { name: "description", content: "Verify student bank details, reserve funds in escrow, release payments with a second approver, and handle failures and reversals." },
+      {
+        name: "description",
+        content:
+          "Verify student bank details, reserve funds in escrow, release payments with a second approver, and handle failures and reversals.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: Page,
 });
 
-const money = (v: number) => `R ${Number(v ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (v: number) =>
+  `R ${Number(v ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function Page() {
   const qc = useQueryClient();
@@ -49,7 +61,10 @@ function Page() {
   const [reference, setReference] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<Record<string, string>>({});
 
-  const workspace = useQuery({ queryKey: ["pay-payments"], queryFn: () => load({ data: undefined as never }) });
+  const workspace = useQuery({
+    queryKey: ["pay-payments"],
+    queryFn: () => load({ data: undefined as never }),
+  });
   const refresh = () => qc.invalidateQueries({ queryKey: ["pay-payments"] });
 
   const mReserve = useActionMutation(reserve, "Funds reserved in escrow", refresh);
@@ -63,13 +78,24 @@ function Page() {
   const data = workspace.data;
   const totals = data?.totals;
 
-  const openExceptions = useMemo(() => (data?.exceptions ?? []).filter((e) => !e.resolvedAt), [data]);
+  const openExceptions = useMemo(
+    () => (data?.exceptions ?? []).filter((e) => !e.resolvedAt),
+    [data],
+  );
 
   if (workspace.isLoading) {
-    return <div className="flex justify-center p-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+    return (
+      <div className="flex justify-center p-16">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
   if (workspace.error) {
-    return <div className="p-10 text-center text-sm text-destructive">{(workspace.error as Error).message}</div>;
+    return (
+      <div className="p-10 text-center text-sm text-destructive">
+        {(workspace.error as Error).message}
+      </div>
+    );
   }
 
   return (
@@ -87,7 +113,9 @@ function Page() {
           { label: "Paid", value: totals?.paid ?? 0 },
         ].map((c) => (
           <Card key={c.label}>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{c.label}</CardTitle></CardHeader>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm text-muted-foreground">{c.label}</CardTitle>
+            </CardHeader>
             <CardContent className="text-2xl font-semibold">{c.value}</CardContent>
           </Card>
         ))}
@@ -105,7 +133,8 @@ function Page() {
             <CardContent className="p-0">
               {(data?.payouts ?? []).length === 0 ? (
                 <div className="p-10 text-center text-sm text-muted-foreground">
-                  No student payments yet. They appear once a university-approved funding batch is loaded.
+                  No student payments yet. They appear once a university-approved funding batch is
+                  loaded.
                 </div>
               ) : (
                 <Table>
@@ -125,17 +154,25 @@ function Page() {
                       <TableRow key={p.id}>
                         <TableCell>
                           <div className="font-medium">{p.studentName}</div>
-                          <div className="text-xs text-muted-foreground">{p.escrowAccountName ?? "—"}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {p.escrowAccountName ?? "—"}
+                          </div>
                         </TableCell>
                         <TableCell className="capitalize">{p.category}</TableCell>
                         <TableCell className="text-right">{money(p.grossAmount)}</TableCell>
                         <TableCell className="text-right">
                           {money(p.feeAmount)}
-                          <div className="text-xs text-muted-foreground">{p.feeRate.toFixed(2)}% · {p.feePayer}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {p.feeRate.toFixed(2)}% · {p.feePayer}
+                          </div>
                         </TableCell>
-                        <TableCell className="text-right font-medium">{money(p.netAmount)}</TableCell>
+                        <TableCell className="text-right font-medium">
+                          {money(p.netAmount)}
+                        </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="capitalize">{p.status.replace(/_/g, " ")}</Badge>
+                          <Badge variant="outline" className="capitalize">
+                            {p.status.replace(/_/g, " ")}
+                          </Badge>
                           {p.exceptionReason ? (
                             <div className="mt-1 text-xs text-destructive">{p.exceptionReason}</div>
                           ) : null}
@@ -143,7 +180,10 @@ function Page() {
                         <TableCell className="text-right">
                           <div className="flex flex-wrap items-center justify-end gap-2">
                             {p.status === "ready" && (
-                              <Button size="sm" onClick={() => mReserve.mutate({ data: { payoutId: p.id } })}>
+                              <Button
+                                size="sm"
+                                onClick={() => mReserve.mutate({ data: { payoutId: p.id } })}
+                              >
                                 <Banknote className="mr-1 h-3 w-3" /> Reserve
                               </Button>
                             )}
@@ -153,11 +193,17 @@ function Page() {
                                   className="h-8 w-36"
                                   placeholder="Bank reference"
                                   value={reference[p.id] ?? ""}
-                                  onChange={(e) => setReference((s) => ({ ...s, [p.id]: e.target.value }))}
+                                  onChange={(e) =>
+                                    setReference((s) => ({ ...s, [p.id]: e.target.value }))
+                                  }
                                 />
                                 <Button
                                   size="sm"
-                                  onClick={() => mRelease.mutate({ data: { payoutId: p.id, reference: reference[p.id] ?? "" } })}
+                                  onClick={() =>
+                                    mRelease.mutate({
+                                      data: { payoutId: p.id, reference: reference[p.id] ?? "" },
+                                    })
+                                  }
                                 >
                                   <ShieldCheck className="mr-1 h-3 w-3" /> Release
                                 </Button>
@@ -165,14 +211,23 @@ function Page() {
                             )}
                             {p.status === "processing" && (
                               <>
-                                <Button size="sm" onClick={() => mSettle.mutate({ data: { payoutId: p.id } })}>
+                                <Button
+                                  size="sm"
+                                  onClick={() => mSettle.mutate({ data: { payoutId: p.id } })}
+                                >
                                   <BadgeCheck className="mr-1 h-3 w-3" /> Settled
                                 </Button>
                                 <Button
                                   size="sm"
                                   variant="outline"
                                   onClick={() =>
-                                    mFail.mutate({ data: { payoutId: p.id, reason: reason[p.id] || "Bank returned the payment", returned: true } })
+                                    mFail.mutate({
+                                      data: {
+                                        payoutId: p.id,
+                                        reason: reason[p.id] || "Bank returned the payment",
+                                        returned: true,
+                                      },
+                                    })
                                   }
                                 >
                                   Returned
@@ -183,7 +238,14 @@ function Page() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => mReverse.mutate({ data: { payoutId: p.id, reason: reason[p.id] || "Reversal requested by the funder" } })}
+                                onClick={() =>
+                                  mReverse.mutate({
+                                    data: {
+                                      payoutId: p.id,
+                                      reason: reason[p.id] || "Reversal requested by the funder",
+                                    },
+                                  })
+                                }
                               >
                                 <Undo2 className="mr-1 h-3 w-3" /> Reverse
                               </Button>
@@ -203,7 +265,9 @@ function Page() {
           <Card>
             <CardContent className="p-0">
               {(data?.bankAccounts ?? []).length === 0 ? (
-                <div className="p-10 text-center text-sm text-muted-foreground">No student bank details captured yet.</div>
+                <div className="p-10 text-center text-sm text-muted-foreground">
+                  No student bank details captured yet.
+                </div>
               ) : (
                 <Table>
                   <TableHeader>
@@ -222,11 +286,16 @@ function Page() {
                         <TableCell>{b.bankName ?? "—"}</TableCell>
                         <TableCell>•••• {b.accountNumberLast4 ?? "----"}</TableCell>
                         <TableCell>
-                          <Badge variant={b.status === "verified" ? "default" : "outline"} className="capitalize">
+                          <Badge
+                            variant={b.status === "verified" ? "default" : "outline"}
+                            className="capitalize"
+                          >
                             {b.status.replace(/_/g, " ")}
                           </Badge>
                           {b.holdReason || b.failureReason ? (
-                            <div className="mt-1 text-xs text-muted-foreground">{b.holdReason ?? b.failureReason}</div>
+                            <div className="mt-1 text-xs text-muted-foreground">
+                              {b.holdReason ?? b.failureReason}
+                            </div>
                           ) : null}
                         </TableCell>
                         <TableCell className="text-right">
@@ -237,13 +306,26 @@ function Page() {
                               value={reason[b.id] ?? ""}
                               onChange={(e) => setReason((s) => ({ ...s, [b.id]: e.target.value }))}
                             />
-                            <Button size="sm" onClick={() => mBank.mutate({ data: { accountId: b.id, decision: "verify" } })}>
+                            <Button
+                              size="sm"
+                              onClick={() =>
+                                mBank.mutate({ data: { accountId: b.id, decision: "verify" } })
+                              }
+                            >
                               Verify
                             </Button>
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => mBank.mutate({ data: { accountId: b.id, decision: "fail", reason: reason[b.id] ?? "" } })}
+                              onClick={() =>
+                                mBank.mutate({
+                                  data: {
+                                    accountId: b.id,
+                                    decision: "fail",
+                                    reason: reason[b.id] ?? "",
+                                  },
+                                })
+                              }
                             >
                               Fail
                             </Button>
@@ -262,7 +344,9 @@ function Page() {
           <Card>
             <CardContent className="p-0">
               {openExceptions.length === 0 ? (
-                <div className="p-10 text-center text-sm text-muted-foreground">No open exceptions.</div>
+                <div className="p-10 text-center text-sm text-muted-foreground">
+                  No open exceptions.
+                </div>
               ) : (
                 <Table>
                   <TableHeader>
@@ -280,12 +364,17 @@ function Page() {
                         <TableCell className="capitalize">{e.scope}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2 font-medium capitalize">
-                            <AlertTriangle className="h-3 w-3 text-destructive" /> {e.code.replace(/_/g, " ")}
+                            <AlertTriangle className="h-3 w-3 text-destructive" />{" "}
+                            {e.code.replace(/_/g, " ")}
                           </div>
                           <div className="text-xs text-muted-foreground">{e.reason}</div>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" variant="ghost" onClick={() => mExc.mutate({ data: { exceptionId: e.id } })}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => mExc.mutate({ data: { exceptionId: e.id } })}
+                          >
                             Close
                           </Button>
                         </TableCell>
@@ -302,13 +391,18 @@ function Page() {
   );
 }
 
-function useActionMutation(fn: (v: any) => Promise<unknown>, ok: string, refresh: () => void) {
+function useActionMutation<TVariables>(
+  fn: (variables: TVariables) => Promise<unknown>,
+  ok: string,
+  refresh: () => void,
+) {
   return useMutation({
-    mutationFn: (vars: any) => fn(vars),
+    mutationFn: (variables: TVariables) => fn(variables),
     onSuccess: () => {
       toast.success(ok);
       refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "The action could not be completed."),
   });
 }

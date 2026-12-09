@@ -73,7 +73,8 @@ const reads = {
     c.from("maintenance_requests").select("id,title,status").eq("id", id),
   referrals: (c: SupabaseClient, id: string) =>
     c.from("service_providers").select("id,name,phone").eq("id", id),
-  invoices: (c: SupabaseClient, id: string) => c.from("invoices").select("id,amount,status").eq("id", id),
+  invoices: (c: SupabaseClient, id: string) =>
+    c.from("invoices").select("id,amount,status").eq("id", id),
   invoiceLines: (c: SupabaseClient, id: string) =>
     c.from("invoice_lines").select("id,description").eq("invoice_id", id),
 };
@@ -175,11 +176,15 @@ async function main() {
   cleanup.push(() => admin.from("invoice_lines").delete().eq("id", line.id));
 
   // ---------- anonymous visitors ----------
-  await expectNoRows("maintenance requests", "anonymous visitor", () => reads.maintenance(anon, req.id));
+  await expectNoRows("maintenance requests", "anonymous visitor", () =>
+    reads.maintenance(anon, req.id),
+  );
   await expectNoRows("the service provider referral directory", "anonymous visitor", () =>
     reads.referrals(anon, provider.id),
   );
-  await expectNoRows("provider payment invoices", "anonymous visitor", () => reads.invoices(anon, invoice.id));
+  await expectNoRows("provider payment invoices", "anonymous visitor", () =>
+    reads.invoices(anon, invoice.id),
+  );
   await expectNoRows("provider payment invoice lines", "anonymous visitor", () =>
     reads.invoiceLines(anon, invoice.id),
   );

@@ -20,8 +20,12 @@ export const notifyMaintenanceCompleted = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!visible) throw new Error("Maintenance request not found or not visible to you.");
-    const { sendMaintenanceCompletionNotice } = await import("@/lib/maintenance-completion-notify.server");
-    return sendMaintenanceCompletionNotice({ requestId: data.requestId, actorUserId: context.userId });
+    const { sendMaintenanceCompletionNotice } =
+      await import("@/lib/maintenance-completion-notify.server");
+    return sendMaintenanceCompletionNotice({
+      requestId: data.requestId,
+      actorUserId: context.userId,
+    });
   });
 
 /** Service-provider completion portal: authorised by the secret completion token. */
@@ -31,6 +35,7 @@ export const notifyMaintenanceCompletedByToken = createServerFn({ method: "POST"
     return d;
   })
   .handler(async ({ data }): Promise<CompletionNotifyResult> => {
-    const { sendMaintenanceCompletionNotice } = await import("@/lib/maintenance-completion-notify.server");
+    const { sendMaintenanceCompletionNotice } =
+      await import("@/lib/maintenance-completion-notify.server");
     return sendMaintenanceCompletionNotice({ token: data.token, actorUserId: null });
   });

@@ -18,7 +18,10 @@ export const Route = createFileRoute("/admin/role-matrix")({
       { title: "Staff role matrix — Grow-Link" },
       { name: "description", content: "See which staff role can view or edit each admin page." },
       { property: "og:title", content: "Staff role matrix — Grow-Link" },
-      { property: "og:description", content: "See which staff role can view or edit each admin page." },
+      {
+        property: "og:description",
+        content: "See which staff role can view or edit each admin page.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -67,9 +70,15 @@ function RoleMatrixPage() {
         <CardHeader className="gap-2">
           <CardTitle className="text-base">Pages and roles</CardTitle>
           <CardDescription className="flex flex-wrap items-center gap-3">
-            <span className="flex items-center gap-1"><Badge>Edit</Badge> can change</span>
-            <span className="flex items-center gap-1"><Badge variant="secondary">View</Badge> read only</span>
-            <span className="flex items-center gap-1"><span className="text-muted-foreground">—</span> no access</span>
+            <span className="flex items-center gap-1">
+              <Badge>Edit</Badge> can change
+            </span>
+            <span className="flex items-center gap-1">
+              <Badge variant="secondary">View</Badge> read only
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="text-muted-foreground">—</span> no access
+            </span>
           </CardDescription>
           <Input
             placeholder="Search a page, e.g. maintenance"
@@ -83,7 +92,9 @@ function RoleMatrixPage() {
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
-                <th className="sticky left-0 z-10 bg-muted p-2 text-left font-medium">Area / pages</th>
+                <th className="sticky left-0 z-10 bg-muted p-2 text-left font-medium">
+                  Area / pages
+                </th>
                 {ROLES.map((r) => (
                   <th key={r} className="p-2 text-center text-xs font-medium whitespace-nowrap">
                     {ROLE_LABELS[r]}
@@ -97,14 +108,22 @@ function RoleMatrixPage() {
                   <td className="sticky left-0 z-10 min-w-56 bg-background p-2 align-top">
                     <div className="font-medium">{pretty(m)}</div>
                     {pages.length > 0 && (
-                      <div className="text-xs text-muted-foreground">{pages.map(pretty).join(", ")}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {pages.map(pretty).join(", ")}
+                      </div>
                     )}
                   </td>
                   {ROLES.map((r) => {
                     const l = level(m, r);
                     return (
                       <td key={r} className="p-2 text-center">
-                        {l === "edit" ? <Badge>Edit</Badge> : l === "view" ? <Badge variant="secondary">View</Badge> : <span className="text-muted-foreground">—</span>}
+                        {l === "edit" ? (
+                          <Badge>Edit</Badge>
+                        ) : l === "view" ? (
+                          <Badge variant="secondary">View</Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </td>
                     );
                   })}

@@ -10,7 +10,7 @@ export const listPayBatches = createServerFn({ method: "POST" })
   .inputValidator((data: { universityId?: string | null }) => data)
   .handler(async ({ data, context }) => {
     const { listBatches } = await import("@/lib/pay-batches.server");
-    return listBatches(context as any, data.universityId ?? null);
+    return listBatches(context, data.universityId ?? null);
   });
 
 export const getPayBatch = createServerFn({ method: "POST" })
@@ -18,20 +18,22 @@ export const getPayBatch = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string }) => data)
   .handler(async ({ data, context }) => {
     const { getBatchDetail } = await import("@/lib/pay-batches.server");
-    return getBatchDetail(context as any, data.batchId);
+    return getBatchDetail(context, data.batchId);
   });
 
 export const openPayBatch = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: {
-    universityId: string;
-    periodMonth: string;
-    funderId?: string | null;
-    title?: string | null;
-  }) => data)
+  .inputValidator(
+    (data: {
+      universityId: string;
+      periodMonth: string;
+      funderId?: string | null;
+      title?: string | null;
+    }) => data,
+  )
   .handler(async ({ data, context }) => {
     const { openMonthlyBatch } = await import("@/lib/pay-batches.server");
-    return openMonthlyBatch(context as any, data);
+    return openMonthlyBatch(context, data);
   });
 
 export const uploadPayBatchRows = createServerFn({ method: "POST" })
@@ -39,7 +41,7 @@ export const uploadPayBatchRows = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string; rows: BatchRowInput[] }) => data)
   .handler(async ({ data, context }) => {
     const { uploadBatchRows } = await import("@/lib/pay-batches.server");
-    return uploadBatchRows(context as any, data);
+    return uploadBatchRows(context, data);
   });
 
 export const addPayBatchRow = createServerFn({ method: "POST" })
@@ -47,7 +49,7 @@ export const addPayBatchRow = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string; row: BatchRowInput }) => data)
   .handler(async ({ data, context }) => {
     const { addBatchRow } = await import("@/lib/pay-batches.server");
-    return addBatchRow(context as any, data);
+    return addBatchRow(context, data);
   });
 
 export const removePayBatchRow = createServerFn({ method: "POST" })
@@ -55,7 +57,7 @@ export const removePayBatchRow = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string; itemId: string }) => data)
   .handler(async ({ data, context }) => {
     const { removeBatchRow } = await import("@/lib/pay-batches.server");
-    return removeBatchRow(context as any, data);
+    return removeBatchRow(context, data);
   });
 
 export const submitPayBatch = createServerFn({ method: "POST" })
@@ -63,15 +65,17 @@ export const submitPayBatch = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string }) => data)
   .handler(async ({ data, context }) => {
     const { submitBatchForApproval } = await import("@/lib/pay-batches.server");
-    return submitBatchForApproval(context as any, data.batchId);
+    return submitBatchForApproval(context, data.batchId);
   });
 
 export const decidePayBatch = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: { batchId: string; decision: "approve" | "reject"; reason?: string | null }) => data)
+  .inputValidator(
+    (data: { batchId: string; decision: "approve" | "reject"; reason?: string | null }) => data,
+  )
   .handler(async ({ data, context }) => {
     const { decideBatch } = await import("@/lib/pay-batches.server");
-    return decideBatch(context as any, data);
+    return decideBatch(context, data);
   });
 
 export const loadPayBatchFunding = createServerFn({ method: "POST" })
@@ -79,7 +83,7 @@ export const loadPayBatchFunding = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string }) => data)
   .handler(async ({ data, context }) => {
     const { loadApprovedBatch } = await import("@/lib/pay-batches.server");
-    return loadApprovedBatch(context as any, data.batchId);
+    return loadApprovedBatch(context, data.batchId);
   });
 
 export const checkPayBatchLoad = createServerFn({ method: "POST" })
@@ -87,5 +91,5 @@ export const checkPayBatchLoad = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string }) => data)
   .handler(async ({ data, context }) => {
     const { checkBatchLoadReadiness } = await import("@/lib/pay-batches.server");
-    return checkBatchLoadReadiness(context as any, data.batchId);
+    return checkBatchLoadReadiness(context, data.batchId);
   });

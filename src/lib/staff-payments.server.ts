@@ -10,33 +10,43 @@
  * changed.
  */
 import { createPayoutsForBatch } from "@/lib/pay-payments.server";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Tables } from "@/integrations/supabase/types";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = AuthenticatedSessionContext;
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
 const num = (v: unknown) => Number(v ?? 0) || 0;
 
 const monthLabel = (period: string | null) =>
   period
-    ? new Date(`${period}T00:00:00Z`).toLocaleDateString("en-ZA", { month: "long", year: "numeric", timeZone: "UTC" })
+    ? new Date(`${period}T00:00:00Z`).toLocaleDateString("en-ZA", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
     : "—";
 
-const studentName = (s: any) =>
+type StudentNameRow = Pick<Tables<"students">, "first_name" | "last_name" | "student_number">;
+
+const studentName = (s: StudentNameRow | null) =>
   [s?.first_name, s?.last_name].filter(Boolean).join(" ") || s?.student_number || "Student";
 
 /** Batches this staff member may act on — row-level security does the scoping. */
 async function accessibleBatches(ctx: Ctx) {
   const { data, error } = await ctx.supabase
     .from("pay_batches")
-    .select("id, reference, period_month, status, university_id, funder_id, universities(name), funders(name)")
+    .select(
+      "id, reference, period_month, status, university_id, funder_id, universities(name), funders(name)",
+    )
     .order("period_month", { ascending: false })
     .limit(60);
   if (error) throw new Error(error.message);
-  return (data ?? []) as any[];
+  return data ?? [];
 }
 
 export type StaffPaymentBatch = {
@@ -73,16 +83,35 @@ export type StaffPaymentRow = {
 export type StaffPaymentsWorkspace = {
   batches: StaffPaymentBatch[];
   payments: StaffPaymentRow[];
-  totals: { lines: number; scheduled: number; paid: number; failed: number; amount: number; paidAmount: number };
+  totals: {
+    lines: number;
+    scheduled: number;
+    paid: number;
+    failed: number;
+    amount: number;
+    paidAmount: number;
+  };
 };
 
-const SCHEDULABLE = ["university_approved", "funding_loaded", "awaiting_student_release", "payment_processing"];
+const SCHEDULABLE = [
+  "university_approved",
+  "funding_loaded",
+  "awaiting_student_release",
+  "payment_processing",
+];
 
-export async function loadStaffPayments(ctx: Ctx, input: { batchId?: string | null }): Promise<StaffPaymentsWorkspace> {
+export async function loadStaffPayments(
+  ctx: Ctx,
+  input: { batchId?: string | null },
+): Promise<StaffPaymentsWorkspace> {
   const batches = await accessibleBatches(ctx);
   const ids = batches.map((b) => b.id);
   if (!ids.length) {
-    return { batches: [], payments: [], totals: { lines: 0, scheduled: 0, paid: 0, failed: 0, amount: 0, paidAmount: 0 } };
+    return {
+      batches: [],
+      payments: [],
+      totals: { lines: 0, scheduled: 0, paid: 0, failed: 0, amount: 0, paidAmount: 0 },
+    };
   }
 
   const db = await admin();
@@ -96,7 +125,7 @@ export async function loadStaffPayments(ctx: Ctx, input: { batchId?: string | nu
     .limit(1000);
   if (error) throw new Error(error.message);
 
-  const payoutIds = ((rows ?? []) as any[]).map((r) => r.id);
+  const payoutIds = (rows ?? []).map((r) => r.id);
   const scheduledFor = new Map<string, string>();
   const notes = new Map<string, string>();
   if (payoutIds.length) {
@@ -106,16 +135,22 @@ export async function loadStaffPayments(ctx: Ctx, input: { batchId?: string | nu
       .in("payout_id", payoutIds)
       .in("action", ["scheduled", "staff_recorded_paid", "staff_recorded_failed"])
       .order("created_at", { ascending: true });
-    for (const e of (events ?? []) as any[]) {
-      if (e.action === "scheduled") scheduledFor.set(e.payout_id, e.detail ?? "");
+    for (const e of events ?? []) {
+      if (e.detail == null) continue;
+      if (typeof e.detail !== "string")
+        throw new Error(`Unexpected payment event detail for payout ${e.payout_id}.`);
+      if (e.action === "scheduled") scheduledFor.set(e.payout_id, e.detail);
       else if (e.detail) notes.set(e.payout_id, e.detail);
     }
   }
 
   const counts = new Map<string, number>();
-  for (const r of (rows ?? []) as any[]) counts.set(r.batch_id, (counts.get(r.batch_id) ?? 0) + 1);
+  for (const r of rows ?? []) {
+    if (!r.batch_id) continue;
+    counts.set(r.batch_id, (counts.get(r.batch_id) ?? 0) + 1);
+  }
 
-  const payments: StaffPaymentRow[] = ((rows ?? []) as any[]).map((r) => ({
+  const payments: StaffPaymentRow[] = (rows ?? []).map((r) => ({
     id: r.id,
     batchId: r.batch_id,
     studentName: studentName(r.students),
@@ -141,7 +176,8 @@ export async function loadStaffPayments(ctx: Ctx, input: { batchId?: string | nu
       if (p.status === "paid") {
         t.paid += 1;
         t.paidAmount += p.netAmount;
-      } else if (p.status === "failed" || p.status === "reversed" || p.status === "rejected") t.failed += 1;
+      } else if (p.status === "failed" || p.status === "reversed" || p.status === "rejected")
+        t.failed += 1;
       else if (p.scheduledFor) t.scheduled += 1;
       return t;
     },
@@ -166,9 +202,16 @@ export async function loadStaffPayments(ctx: Ctx, input: { batchId?: string | nu
 }
 
 async function assertBatchAccess(ctx: Ctx, batchId: string) {
-  const { data, error } = await ctx.supabase.from("pay_batches").select("id, status").eq("id", batchId).maybeSingle();
+  const { data, error } = await ctx.supabase
+    .from("pay_batches")
+    .select("id, status")
+    .eq("id", batchId)
+    .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw new Error("That funding month could not be found, or it is not one of your institutions.");
+  if (!data)
+    throw new Error(
+      "That funding month could not be found, or it is not one of your institutions.",
+    );
   return data;
 }
 
@@ -191,7 +234,7 @@ export async function scheduleStaffPayments(ctx: Ctx, input: { batchId: string; 
     .eq("batch_id", input.batchId)
     .in("status", ["awaiting_verification", "ready", "reserved", "on_hold"]);
 
-  const ids = ((rows ?? []) as any[]).map((r) => r.id);
+  const ids = (rows ?? []).map((r) => r.id);
   let dated = 0;
   if (ids.length) {
     const { data: already } = await db
@@ -199,7 +242,7 @@ export async function scheduleStaffPayments(ctx: Ctx, input: { batchId: string; 
       .select("payout_id")
       .in("payout_id", ids)
       .eq("action", "scheduled");
-    const seen = new Set(((already ?? []) as any[]).map((r) => r.payout_id));
+    const seen = new Set((already ?? []).map((r) => r.payout_id));
     const inserts = ids
       .filter((id: string) => !seen.has(id))
       .map((id: string) => ({
@@ -222,7 +265,13 @@ export async function scheduleStaffPayments(ctx: Ctx, input: { batchId: string; 
 /** Record what the bank actually did with one student's payment. */
 export async function recordStaffPayment(
   ctx: Ctx,
-  input: { payoutId: string; outcome: "paid" | "failed"; reference?: string | null; paidOn?: string | null; note?: string | null },
+  input: {
+    payoutId: string;
+    outcome: "paid" | "failed";
+    reference?: string | null;
+    paidOn?: string | null;
+    note?: string | null;
+  },
 ) {
   const db = await admin();
   const { data: p } = await db
@@ -235,10 +284,13 @@ export async function recordStaffPayment(
   await assertBatchAccess(ctx, p.batch_id);
   if (p.status === "paid") throw new Error("This payment has already been recorded as paid.");
 
-  const when = input.paidOn ? new Date(`${input.paidOn}T12:00:00Z`).toISOString() : new Date().toISOString();
+  const when = input.paidOn
+    ? new Date(`${input.paidOn}T12:00:00Z`).toISOString()
+    : new Date().toISOString();
 
   if (input.outcome === "paid") {
-    if (!(input.reference ?? "").trim()) throw new Error("Enter the bank reference for this payment.");
+    if (!(input.reference ?? "").trim())
+      throw new Error("Enter the bank reference for this payment.");
     const { error } = await db
       .from("pay_student_payouts")
       .update({
@@ -256,7 +308,11 @@ export async function recordStaffPayment(
     if (!(input.note ?? "").trim()) throw new Error("Say why the payment did not go through.");
     const { error } = await db
       .from("pay_student_payouts")
-      .update({ status: "failed", settlement_status: "returned", exception_reason: input.note!.trim() })
+      .update({
+        status: "failed",
+        settlement_status: "returned",
+        exception_reason: input.note!.trim(),
+      })
       .eq("id", input.payoutId);
     if (error) throw new Error(error.message);
   }

@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -9,13 +17,25 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { UserPlus, Search, Mail, Phone, Loader2, CircleCheck, Sparkles, MessageCircle } from "lucide-react";
-import { useNotificationBranding, renderTemplate, DEFAULT_BRANDING } from "@/lib/notification-branding";
+import {
+  UserPlus,
+  Search,
+  Mail,
+  Phone,
+  Loader2,
+  CircleCheck,
+  Sparkles,
+  MessageCircle,
+} from "lucide-react";
+import {
+  useNotificationBranding,
+  renderTemplate,
+  DEFAULT_BRANDING,
+} from "@/lib/notification-branding";
 import { PreviewEmail, PreviewWhatsapp } from "@/routes/admin/notification-branding";
 import { useServerFn } from "@tanstack/react-start";
 import { notifyAssignedProvider } from "@/lib/provider-notify.functions";
 import { useProviderNotificationSettings } from "@/lib/provider-notification-settings";
-
 
 // Strip everything except digits; drop leading zeros (wa.me expects country code + number, no +)
 export const toWaNumber = (raw: string | null | undefined) => {
@@ -132,7 +152,9 @@ export function AssignProviderDialog({
     const query = q.trim().toLowerCase();
     const filteredByQ = query
       ? list.filter((p) =>
-          [p.name, p.trade, p.contact_person, p.email].some((v) => v?.toLowerCase().includes(query)),
+          [p.name, p.trade, p.contact_person, p.email].some((v) =>
+            v?.toLowerCase().includes(query),
+          ),
         )
       : list;
     return [...filteredByQ].sort(
@@ -158,9 +180,10 @@ export function AssignProviderDialog({
       return (data as { completion_token: string } | null)?.completion_token ?? null;
     },
   });
-  const completionUrl = tokenQ.data && typeof window !== "undefined"
-    ? `${window.location.origin}/complete/${tokenQ.data}`
-    : "";
+  const completionUrl =
+    tokenQ.data && typeof window !== "undefined"
+      ? `${window.location.origin}/complete/${tokenQ.data}`
+      : "";
 
   const vars = useMemo(
     () => ({
@@ -186,7 +209,11 @@ export function AssignProviderDialog({
       if (!selected) throw new Error("Choose a provider");
       const { error } = await supabase
         .from("maintenance_requests")
-        .update({ assigned_provider_id: selected, status: "assigned", due_at: dueAt ? new Date(dueAt).toISOString() : null })
+        .update({
+          assigned_provider_id: selected,
+          status: "assigned",
+          due_at: dueAt ? new Date(dueAt).toISOString() : null,
+        })
         .eq("id", requestId);
       if (error) throw error;
 
@@ -197,7 +224,9 @@ export function AssignProviderDialog({
       if (channels.length === 0) return null;
 
       // Automatic notification with the full job details + due date.
-      const res = await notifyProvider({ data: { requestId, notes: note.trim() || undefined, channels } });
+      const res = await notifyProvider({
+        data: { requestId, notes: note.trim() || undefined, channels },
+      });
 
       // Fall back to a manual draft for any channel that couldn't be delivered.
       if (emailProvider && !res.email.sent && chosen?.email) {
@@ -217,7 +246,8 @@ export function AssignProviderDialog({
         res?.email.sent ? "email" : null,
         res?.whatsapp.sent ? "WhatsApp" : null,
       ].filter(Boolean);
-      if (delivered.length) toast.success(`Provider assigned — notified by ${delivered.join(" and ")}`);
+      if (delivered.length)
+        toast.success(`Provider assigned — notified by ${delivered.join(" and ")}`);
       else toast.success("Provider assigned");
       const issues = [res?.email.reason, res?.whatsapp.reason].filter(Boolean) as string[];
       if (issues.length) toast.info(issues.join(" "));
@@ -225,7 +255,6 @@ export function AssignProviderDialog({
     },
     onError: (e: Error) => toast.error(e.message),
   });
-
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -246,7 +275,12 @@ export function AssignProviderDialog({
           <div className="space-y-3">
             <div className="relative">
               <Search className="h-4 w-4 absolute left-2 top-2.5 text-muted-foreground" />
-              <Input className="pl-8" placeholder="Search by name, trade, contact…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <Input
+                className="pl-8"
+                placeholder="Search by name, trade, contact…"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
             </div>
             {hints.length > 0 ? (
               <p className="text-xs text-muted-foreground flex items-center gap-1">
@@ -256,7 +290,9 @@ export function AssignProviderDialog({
 
             <div className="border rounded-md divide-y max-h-[38vh] overflow-y-auto">
               {providersQ.isLoading ? (
-                <div className="p-6 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+                <div className="p-6 flex justify-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                </div>
               ) : filtered.length === 0 ? (
                 <div className="p-6 text-center text-sm text-muted-foreground">
                   No active service providers. Add one under Admin → Providers first.
@@ -272,21 +308,41 @@ export function AssignProviderDialog({
                       onClick={() => setSelected(p.id)}
                       className={`w-full text-left p-3 flex items-start gap-3 transition ${isSel ? "bg-primary/5" : "hover:bg-muted/40"}`}
                     >
-                      <div className={`mt-0.5 h-4 w-4 rounded-full border flex items-center justify-center ${isSel ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40"}`}>
+                      <div
+                        className={`mt-0.5 h-4 w-4 rounded-full border flex items-center justify-center ${isSel ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40"}`}
+                      >
                         {isSel ? <CircleCheck className="h-3 w-3" /> : null}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{p.name}</span>
                           {p.trade ? <Badge variant="outline">{p.trade}</Badge> : null}
-                          {isMatch ? <Badge className="bg-success-soft text-success-ink border-success-soft">match</Badge> : null}
-                          {p.id === currentProviderId ? <Badge variant="secondary">current</Badge> : null}
+                          {isMatch ? (
+                            <Badge className="bg-success-soft text-success-ink border-success-soft">
+                              match
+                            </Badge>
+                          ) : null}
+                          {p.id === currentProviderId ? (
+                            <Badge variant="secondary">current</Badge>
+                          ) : null}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                           {p.contact_person ? <span>{p.contact_person}</span> : null}
-                          {p.email ? <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" />{p.email}</span> : null}
-                          {p.phone ? <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{p.phone}</span> : null}
-                          {p.hourly_rate != null ? <span>R{Number(p.hourly_rate).toFixed(2)}/hr</span> : null}
+                          {p.email ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Mail className="h-3 w-3" />
+                              {p.email}
+                            </span>
+                          ) : null}
+                          {p.phone ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Phone className="h-3 w-3" />
+                              {p.phone}
+                            </span>
+                          ) : null}
+                          {p.hourly_rate != null ? (
+                            <span>R{Number(p.hourly_rate).toFixed(2)}/hr</span>
+                          ) : null}
                         </div>
                       </div>
                     </button>
@@ -297,37 +353,72 @@ export function AssignProviderDialog({
 
             <div>
               <Label htmlFor="assign-note">Note for provider (optional)</Label>
-              <Textarea id="assign-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Access instructions, urgency, contact on site…" />
+              <Textarea
+                id="assign-note"
+                rows={2}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Access instructions, urgency, contact on site…"
+              />
             </div>
 
             <div>
               <Label htmlFor="assign-due">Due date and time</Label>
-              <Input id="assign-due" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+              <Input
+                id="assign-due"
+                type="datetime-local"
+                value={dueAt}
+                onChange={(e) => setDueAt(e.target.value)}
+              />
             </div>
 
             <div className="flex items-center gap-2">
-              <Checkbox id="notify" checked={emailProvider} onCheckedChange={(v) => setEmailProvider(!!v)} />
+              <Checkbox
+                id="notify"
+                checked={emailProvider}
+                onCheckedChange={(v) => setEmailProvider(!!v)}
+              />
               <Label htmlFor="notify" className="text-sm font-normal">
-                Email the job details &amp; due date {chosen?.email ? `(${chosen.email})` : <span className="text-muted-foreground">— no email on file</span>}
+                Email the job details &amp; due date{" "}
+                {chosen?.email ? (
+                  `(${chosen.email})`
+                ) : (
+                  <span className="text-muted-foreground">— no email on file</span>
+                )}
               </Label>
             </div>
             <div className="flex items-center gap-2">
-              <Checkbox id="notify-wa" checked={whatsappProvider} onCheckedChange={(v) => setWhatsappProvider(!!v)} />
-              <Label htmlFor="notify-wa" className="text-sm font-normal inline-flex items-center gap-1">
+              <Checkbox
+                id="notify-wa"
+                checked={whatsappProvider}
+                onCheckedChange={(v) => setWhatsappProvider(!!v)}
+              />
+              <Label
+                htmlFor="notify-wa"
+                className="text-sm font-normal inline-flex items-center gap-1"
+              >
                 <MessageCircle className="h-3.5 w-3.5 text-success-ink" />
-                WhatsApp the job details &amp; due date {chosen?.phone ? `(${chosen.phone})` : <span className="text-muted-foreground">— no phone on file</span>}
+                WhatsApp the job details &amp; due date{" "}
+                {chosen?.phone ? (
+                  `(${chosen.phone})`
+                ) : (
+                  <span className="text-muted-foreground">— no phone on file</span>
+                )}
               </Label>
             </div>
             <p className="text-xs text-muted-foreground">
-              Notifications are sent automatically and include the reference, building, room/area, reporter, priority and due date. If a channel isn’t connected, a draft opens for you instead.
+              Notifications are sent automatically and include the reference, building, room/area,
+              reporter, priority and due date. If a channel isn’t connected, a draft opens for you
+              instead.
             </p>
-
           </div>
 
           <div className="space-y-3">
             <div className="text-xs text-muted-foreground">
               Live preview using your branding.{" "}
-              <a href="/admin/notification-branding" className="underline">Edit templates</a>
+              <a href="/admin/notification-branding" className="underline">
+                Edit templates
+              </a>
             </div>
             <PreviewEmail branding={branding} subject={previewSubject} body={previewEmail} />
             <PreviewWhatsapp body={previewWa} />
@@ -335,9 +426,15 @@ export function AssignProviderDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
           <Button onClick={() => assign.mutate()} disabled={!selected || assign.isPending}>
-            {assign.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <UserPlus className="h-4 w-4 mr-1" />}
+            {assign.isPending ? (
+              <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+            ) : (
+              <UserPlus className="h-4 w-4 mr-1" />
+            )}
             Assign & send
           </Button>
         </DialogFooter>

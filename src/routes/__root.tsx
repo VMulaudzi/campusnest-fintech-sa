@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -19,6 +20,7 @@ import { BackButton } from "@/components/back-button";
 import { useNavHistoryRecorder, useScrollPersistence } from "@/lib/nav-history";
 import { useUsageTracker } from "@/lib/usage-tracking";
 import { useIdleSignOut } from "@/hooks/use-idle-sign-out";
+import { SiteHeader } from "@/components/site-header";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { SkipToContent } from "@/components/skip-to-content";
 import { DownloadStatusCenter } from "@/components/download-status-center";
@@ -119,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@300;400;500;600;700&family=Caveat:wght@600&display=swap",
       },
     ],
   }),
@@ -147,6 +149,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   useNavHistoryRecorder();
   useScrollPersistence();
   useUsageTracker();
@@ -162,10 +165,34 @@ function RootComponent() {
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);
 
+  const privatePrefixes = [
+    "/admin",
+    "/portal",
+    "/staff",
+    "/campus-repairs",
+    "/partner-portal",
+    "/providers/portal",
+  ];
+  const standAlonePublicRoutes = [
+    "/",
+    "/commercial-presentation",
+    "/.lovable/oauth/consent",
+  ];
+  const standAlonePublicPrefixes = [
+    "/complete/",
+    "/download",
+    "/pay/confirm/",
+  ];
+  const usePublicNavbar =
+    !privatePrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) &&
+    !standAlonePublicRoutes.includes(pathname) &&
+    !standAlonePublicPrefixes.some((prefix) => pathname.startsWith(prefix));
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={0}>
         <SkipToContent />
+        {usePublicNavbar ? <SiteHeader /> : null}
         <Outlet />
         <Toaster richColors position="top-right" />
         <CookieConsentBanner />

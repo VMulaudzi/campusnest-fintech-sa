@@ -73,13 +73,25 @@ export function ProviderAccessHelper({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="outline" onClick={() => void recheck()} disabled={rechecking} className="gap-2">
-        {rechecking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => void recheck()}
+        disabled={rechecking}
+        className="gap-2"
+      >
+        {rechecking ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <RefreshCw className="h-4 w-4" />
+        )}
         Request access re-check
       </Button>
       <LinkBuildingsDialog result={result} />
       {d && !result?.seesAll && d.emailMatchedCount > 0 ? (
-        <Badge variant="secondary">{d.emailMatchedCount} email-only match{d.emailMatchedCount === 1 ? "" : "es"}</Badge>
+        <Badge variant="secondary">
+          {d.emailMatchedCount} email-only match{d.emailMatchedCount === 1 ? "" : "es"}
+        </Badge>
       ) : null}
     </div>
   );
@@ -116,7 +128,10 @@ function LinkBuildingsDialog({ result }: { result: MyBuildingsResult | undefined
           organization_name: p.organization_name as string | null,
           isProvider: providerIds.has(p.id as string),
         }))
-        .sort((a, z) => Number(z.isProvider) - Number(a.isProvider) || labelOf(a).localeCompare(labelOf(z)));
+        .sort(
+          (a, z) =>
+            Number(z.isProvider) - Number(a.isProvider) || labelOf(a).localeCompare(labelOf(z)),
+        );
     },
   });
 
@@ -124,12 +139,18 @@ function LinkBuildingsDialog({ result }: { result: MyBuildingsResult | undefined
     enabled: open,
     queryKey: ["provider-access-helper", "buildings", isAdmin, email],
     queryFn: async (): Promise<Building[]> => {
-      const base = supabase.from("accommodations").select("id, name, address, owner_user_id, contact_email");
+      const base = supabase
+        .from("accommodations")
+        .select("id, name, address, owner_user_id, contact_email");
       const { data, error } = isAdmin
         ? await base.order("name")
-        : await base.or(
-            email ? `owner_user_id.eq.${uid},contact_email.eq.${email}` : `owner_user_id.eq.${uid}`,
-          ).order("name");
+        : await base
+            .or(
+              email
+                ? `owner_user_id.eq.${uid},contact_email.eq.${email}`
+                : `owner_user_id.eq.${uid}`,
+            )
+            .order("name");
       if (error) throw error;
       return (data ?? []) as Building[];
     },
@@ -147,7 +168,9 @@ function LinkBuildingsDialog({ result }: { result: MyBuildingsResult | undefined
   const filteredAccounts = accounts.filter((a) => {
     const t = accountQ.trim().toLowerCase();
     if (!t) return true;
-    return [a.email, a.full_name, a.organization_name].some((v) => (v ?? "").toLowerCase().includes(t));
+    return [a.email, a.full_name, a.organization_name].some((v) =>
+      (v ?? "").toLowerCase().includes(t),
+    );
   });
 
   const unlinkedForMe = buildings.filter((b) => b.owner_user_id !== (granteeId ?? uid));
@@ -260,7 +283,9 @@ function LinkBuildingsDialog({ result }: { result: MyBuildingsResult | undefined
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate">{labelOf(a)}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{a.email}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {a.email}
+                          </span>
                         </span>
                         {a.isProvider ? <Badge variant="outline">Provider</Badge> : null}
                       </button>
@@ -310,7 +335,9 @@ function LinkBuildingsDialog({ result }: { result: MyBuildingsResult | undefined
                       </span>
                     </span>
                     {b.owner_user_id ? (
-                      <Badge variant={b.owner_user_id === (granteeId ?? uid) ? "default" : "secondary"}>
+                      <Badge
+                        variant={b.owner_user_id === (granteeId ?? uid) ? "default" : "secondary"}
+                      >
                         {b.owner_user_id === (granteeId ?? uid) ? "Linked" : "Linked elsewhere"}
                       </Badge>
                     ) : (

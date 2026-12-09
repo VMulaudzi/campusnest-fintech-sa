@@ -8,7 +8,11 @@ import { RequireModule } from "@/components/require-module";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { runProviderTeamAccessAudit, type AuditCheck, type AuditResult } from "@/lib/provider-team-audit.functions";
+import {
+  runProviderTeamAccessAudit,
+  type AuditCheck,
+  type AuditResult,
+} from "@/lib/provider-team-audit.functions";
 
 export const Route = createFileRoute("/admin/provider-team-checks")({
   head: () => ({
@@ -45,7 +49,9 @@ function CheckRow({ check }: { check: AuditCheck }) {
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-medium">{check.title}</h3>
-            <Badge variant={check.status === "fail" ? "destructive" : "secondary"}>{meta.label}</Badge>
+            <Badge variant={check.status === "fail" ? "destructive" : "secondary"}>
+              {meta.label}
+            </Badge>
           </div>
           <p className="text-sm text-muted-foreground">{check.intent}</p>
           <p className="text-sm">{check.detail}</p>
@@ -88,8 +94,9 @@ function Page() {
             End-to-end verification
           </CardTitle>
           <CardDescription>
-            Each item exercises the live backend — access rules, the sign-up service and current data — so the
-            outcome is evidence rather than a written promise. Nothing is changed by running it.
+            Each item exercises the live backend — access rules, the sign-up service and current
+            data — so the outcome is evidence rather than a written promise. Nothing is changed by
+            running it.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -97,7 +104,8 @@ function Page() {
             <Button onClick={() => audit.mutate()} disabled={audit.isPending}>
               {audit.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> Running checks…
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> Running
+                  checks…
                 </>
               ) : (
                 "Run checklist"

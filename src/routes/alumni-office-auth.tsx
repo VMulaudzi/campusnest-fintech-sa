@@ -18,10 +18,14 @@ export const Route = createFileRoute("/alumni-office-auth")({
       { title: "Graduate & Alumni Office sign in — Grow-Link" },
       {
         name: "description",
-        content: "University graduate and alumni office staff sign in to manage graduates, partners, alumni messages, events and mentor matching.",
+        content:
+          "University graduate and alumni office staff sign in to manage graduates, partners, alumni messages, events and mentor matching.",
       },
       { property: "og:title", content: "Graduate & Alumni Office sign in — Grow-Link" },
-      { property: "og:description", content: "Sign in to manage your institution's graduates, partners and alumni activity." },
+      {
+        property: "og:description",
+        content: "Sign in to manage your institution's graduates, partners and alumni activity.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -54,7 +58,8 @@ function AlumniOfficeAuthPage() {
     if (!roles.some((r) => OFFICE_ROLES.includes(r))) {
       await supabase.auth.signOut();
       setLoading(false);
-      const msg = "This account is not registered with a graduate and alumni office. Ask your university's Grow-Link administrator to add you.";
+      const msg =
+        "This account is not registered with a graduate and alumni office. Ask your university's Grow-Link administrator to add you.";
       setFormError(msg);
       toast.error(msg);
       return;
@@ -77,18 +82,32 @@ function AlumniOfficeAuthPage() {
           </div>
           <CardTitle className="text-xl">Graduate &amp; Alumni Office</CardTitle>
           <CardDescription>
-            Sign in to manage your graduates and partners, message alumni about events and opportunities, and match mentors with students.
+            Sign in to manage your graduates and partners, message alumni about events and
+            opportunities, and match mentors with students.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignIn} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="email">Work email</Label>
-              <Input id="email" name="email" type="email" required autoComplete="email" placeholder="you@university.ac.za" />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@university.ac.za"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" required autoComplete="current-password" />
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                required
+                autoComplete="current-password"
+              />
             </div>
             {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
             <Button type="submit" className="w-full" disabled={loading}>
@@ -97,19 +116,27 @@ function AlumniOfficeAuthPage() {
           </form>
           <div className="mt-4 space-y-1 text-center text-sm text-muted-foreground">
             <p>
-              <Link to="/reset-password" className="text-primary underline underline-offset-2">Forgot your password?</Link>
+              <Link to="/reset-password" className="text-primary underline underline-offset-2">
+                Forgot your password?
+              </Link>
             </p>
             <p>
               University Student Housing or finance staff?{" "}
-              <Link to="/university-auth" className="text-primary underline underline-offset-2">University portal sign in</Link>
+              <Link to="/university-auth" className="text-primary underline underline-offset-2">
+                University portal sign in
+              </Link>
             </p>
             <p>
               An employer or funder partner?{" "}
-              <Link to="/partner-portal" className="text-primary underline underline-offset-2">Partner portal sign in</Link>
+              <Link to="/partner-portal" className="text-primary underline underline-offset-2">
+                Partner portal sign in
+              </Link>
             </p>
             <p>
               A graduate?{" "}
-              <Link to="/auth" className="text-primary underline underline-offset-2">Use the main sign in</Link>
+              <Link to="/auth" className="text-primary underline underline-offset-2">
+                Use the main sign in
+              </Link>
             </p>
           </div>
         </CardContent>

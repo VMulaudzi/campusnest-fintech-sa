@@ -110,13 +110,17 @@ export async function buildBuildingDrilldown(
   const requests = reqs ?? [];
 
   const roomIds = [...new Set(requests.map((r) => r.room_id).filter(Boolean))] as string[];
-  const providerIds = [...new Set(requests.map((r) => r.assigned_provider_id).filter(Boolean))] as string[];
+  const providerIds = [
+    ...new Set(requests.map((r) => r.assigned_provider_id).filter(Boolean)),
+  ] as string[];
 
   const [accRes, roomsRes, provRes] = await Promise.all([
     supabase.from("accommodations").select("id, name").eq("id", accommodationId).maybeSingle(),
     roomIds.length
       ? supabase.from("rooms").select("id, room_number, room_type").in("id", roomIds)
-      : Promise.resolve({ data: [] as Array<{ id: string; room_number: string; room_type: string | null }> }),
+      : Promise.resolve({
+          data: [] as Array<{ id: string; room_number: string; room_type: string | null }>,
+        }),
     providerIds.length
       ? supabase.from("service_providers").select("id, name, trade").in("id", providerIds)
       : Promise.resolve({ data: [] as Array<{ id: string; name: string; trade: string | null }> }),
@@ -140,7 +144,13 @@ export async function buildBuildingDrilldown(
   let cost = 0;
   const closeDays: number[] = [];
 
-  const bump = (b: Bucket, r: (typeof requests)[number], o: boolean, c: number, closed: number | null) => {
+  const bump = (
+    b: Bucket,
+    r: (typeof requests)[number],
+    o: boolean,
+    c: number,
+    closed: number | null,
+  ) => {
     b.total += 1;
     if (o) b.open += 1;
     if (r.priority === "urgent") b.urgent += 1;
@@ -172,7 +182,9 @@ export async function buildBuildingDrilldown(
     } else {
       const room = roomInfo.get(r.room_id);
       const key = r.room_id;
-      const b = rooms.get(key) ?? newBucket(room ? `Room ${room.room_number}` : "Room (removed)", room?.room_type ?? null);
+      const b =
+        rooms.get(key) ??
+        newBucket(room ? `Room ${room.room_number}` : "Room (removed)", room?.room_type ?? null);
       rooms.set(key, b);
       bump(b, r, o, c, closed);
     }
@@ -220,7 +232,9 @@ export async function buildBuildingDrilldown(
       closed: total - open,
       urgent,
       cost: money2(cost),
-      avgDaysToClose: closeDays.length ? round1(closeDays.reduce((s, d) => s + d, 0) / closeDays.length) : null,
+      avgDaysToClose: closeDays.length
+        ? round1(closeDays.reduce((s, d) => s + d, 0) / closeDays.length)
+        : null,
     },
     rooms: finish(rooms, now),
     commonAreas: finish(areas, now),

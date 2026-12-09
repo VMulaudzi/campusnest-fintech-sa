@@ -114,7 +114,9 @@ async function seedListing(opts: {
 async function auditFor(entityId: string) {
   const { data, error } = await admin
     .from("nexus_audit_log")
-    .select("id, entity, entity_id, entity_label, action, actor_user_id, actor_email, summary, old_value, created_at")
+    .select(
+      "id, entity, entity_id, entity_label, action, actor_user_id, actor_email, summary, old_value, created_at",
+    )
     .eq("entity_id", entityId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -150,9 +152,21 @@ async function main() {
   check("employer deleted their own published listing", !delErr, delErr?.message ?? "");
 
   const liveAudit = (await auditFor(live.id)).find((r) => r.action === "deleted");
-  check("deletion wrote an audit entry", Boolean(liveAudit), liveAudit ? "" : "no 'deleted' row in nexus_audit_log");
-  check("audit entry is scoped to the opportunity", liveAudit?.entity === "opportunity", liveAudit?.entity ?? "");
-  check("audit entry keeps the listing title", liveAudit?.entity_label === live.title, liveAudit?.entity_label ?? "");
+  check(
+    "deletion wrote an audit entry",
+    Boolean(liveAudit),
+    liveAudit ? "" : "no 'deleted' row in nexus_audit_log",
+  );
+  check(
+    "audit entry is scoped to the opportunity",
+    liveAudit?.entity === "opportunity",
+    liveAudit?.entity ?? "",
+  );
+  check(
+    "audit entry keeps the listing title",
+    liveAudit?.entity_label === live.title,
+    liveAudit?.entity_label ?? "",
+  );
   check(
     "audit entry attributes the actor",
     liveAudit?.actor_user_id === employer.userId && liveAudit?.actor_email === employer.email,
@@ -175,7 +189,10 @@ async function main() {
     source: "admin",
     label: "admin",
   });
-  const { error: adminDelErr } = await superAdmin.client.from("opportunities").delete().eq("id", adminListing.id);
+  const { error: adminDelErr } = await superAdmin.client
+    .from("opportunities")
+    .delete()
+    .eq("id", adminListing.id);
   check("super admin deleted an admin listing", !adminDelErr, adminDelErr?.message ?? "");
   const adminAudit = (await auditFor(adminListing.id)).find((r) => r.action === "deleted");
   check(
@@ -221,10 +238,21 @@ async function main() {
     Boolean(caErr) || (caRows ?? []).length === 0,
     caErr?.message ?? `${(caRows ?? []).length} rows deleted`,
   );
-  check("no audit entry for the blocked delete", (await auditFor(otherDraft.id)).every((r) => r.action !== "discarded"));
+  check(
+    "no audit entry for the blocked delete",
+    (await auditFor(otherDraft.id)).every((r) => r.action !== "discarded"),
+  );
   const draftAudit = (await auditFor(draft.id)).find((r) => r.action === "discarded");
-  check("draft deletion logged as 'discarded'", Boolean(draftAudit), draftAudit ? "" : "no 'discarded' row");
-  check("draft audit entry is scoped to the draft", draftAudit?.entity === "draft", draftAudit?.entity ?? "");
+  check(
+    "draft deletion logged as 'discarded'",
+    Boolean(draftAudit),
+    draftAudit ? "" : "no 'discarded' row",
+  );
+  check(
+    "draft audit entry is scoped to the draft",
+    draftAudit?.entity === "draft",
+    draftAudit?.entity ?? "",
+  );
 
   if (!liveAudit) throw new Error("no deletion audit row to test visibility against");
   const auditId = liveAudit.id as string;
@@ -257,11 +285,19 @@ async function main() {
     ["anonymous caller", anon],
   ] as const) {
     const r = await cannotRead(client, auditId);
-    check(`${label} cannot read deletion metadata`, r.hidden, r.error?.message ?? "row was visible");
+    check(
+      `${label} cannot read deletion metadata`,
+      r.hidden,
+      r.error?.message ?? "row was visible",
+    );
   }
 
   const { data: empList } = await employer.client.from("nexus_audit_log").select("id").limit(5);
-  check("employer sees no audit rows at all", (empList ?? []).length === 0, `${(empList ?? []).length} rows`);
+  check(
+    "employer sees no audit rows at all",
+    (empList ?? []).length === 0,
+    `${(empList ?? []).length} rows`,
+  );
 
   // ---------- 5. append-only ----------
   const { data: updRows, error: updErr } = await superAdmin.client
@@ -292,7 +328,13 @@ async function main() {
     stillThere.some((r) => r.id === auditId && r.summary === liveAudit.summary),
   );
 
-  for (const c of [employer.client, student.client, superAdmin.client, campusAdmin.client, finance.client]) {
+  for (const c of [
+    employer.client,
+    student.client,
+    superAdmin.client,
+    campusAdmin.client,
+    finance.client,
+  ]) {
     await c.auth.signOut();
   }
 }

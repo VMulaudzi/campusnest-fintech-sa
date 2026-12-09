@@ -1,35 +1,137 @@
 # Reverse-Engineering Inventory — Increment 1
 
-## Status
+> **Current direction (2026-12-05):** Supabase is the selected database,
+> authentication, and storage provider. The RDS/Drizzle/Clerk/Cognito/S3
+> migration notes below are historical and are not the active plan. The
+> database migrations formerly held under `drizzle/migrations/` have been
+> restored into `supabase/migrations/`; the original Drizzle files remain as a
+> frozen archive. Earlier sections titled "No-Supabase target decision" and
+> "Next.js / AWS Amplify migration" are superseded; see
+> [PROVIDER_CONNECTIONS.md](PROVIDER_CONNECTIONS.md) for current setup and
+> migration safety steps. The local migration reset and database-backed RLS
+> suite have now passed; remote migration history and deployment remain gated
+> on a verified non-production project and backup.
 
-**Code-only rebuild complete (2026-12-01); service connection pending.** Bun
-1.4.5 and the locked project dependencies are installed. TypeScript validation
-and all unit tests pass. The production build passes with an owned direct
-TanStack/React/Tailwind/Nitro configuration; the Lovable MCP Vite plugin and
-Vite wrapper are no longer used. The owned Drizzle schema has been
-reconstructed (219 tables, 28 enums) and 29 of 33 Lovable gateway files now
-call owned AWS adapters. The remaining 4 files stream AI tokens and stay on
-the Lovable gateway until a Bedrock streaming adapter exists. The Supabase
-data plane (~355 files) remains intentionally unmigrated, gated on RDS and
-Clerk credentials. Live database and RLS verification are blocked by missing
-approved credentials; repository-wide lint is recorded but not clean.
+## Progress report — 2026-12-06
 
-The corresponding delivery gates are in
-`REVERSE_ENGINEERING_AND_BUILD_PLAN.md`.
+### Completed in the repository
 
-## Progress bar
+- Supabase is restored as the only application database, authentication, and
+  file-storage provider. The unused RDS/Drizzle runtime, Clerk/Cognito token
+  verifiers, and S3 helper have been removed.
+- All 67 archived database migrations were copied byte-for-byte, in source
+  order, into `supabase/migrations/`; the active chain now contains 399 SQL
+  migrations. The old `drizzle/migrations/` files remain as a read-only archive.
+- `.env.example`, provider setup, local CLI scripts, health reporting, and
+  contributor guidance now describe the Supabase configuration.
+- Local code checks pass: 285 unit tests, production build, TypeScript check,
+  targeted lint of changed platform files, migration-copy verification, and
+  `git diff --check`. Nexus source and tests now pass targeted lint, and its
+  focused unit tests pass 28/28. Student Living domain helpers, unit tests, and
+  the accreditation checklist manager pass targeted lint; its focused unit
+  tests pass 126/126. After formatting the Student Living surface, its broader
+  lint sweep now has 0 errors and 11 Fast Refresh warnings (down from 4,659
+  findings). The full unit suite passes 285/285, TypeScript and the production
+  build pass, and the full repository lint run remains incomplete.
 
-The project has four equal, evidence-gated increments. Each increment is
-divided into four workstreams; the overall bar counts completed workstreams,
-not lines changed. A blocked or unverified workstream does not count as done.
+### Other pillars: Pay, Thrive, and shared alerts
 
-- **Overall migration:** `[####------------] 38%` — 6 of 16 workstreams complete.
-- **Increment 1 (0–25%):** `[###-] 3/4 workstreams complete; live schema/RLS verification and lint acceptance remain external or quality-blocked.`
-- **Increment 2 (25–50%):** `[###-] 3/4 workstreams complete: owned build, provider/database/auth adapters and the reconstructed Drizzle schema are in place; live credentials and migration verification remain blocked.`
-- **Increment 3 (50–75%):** `[----] 0/4 accepted workstreams: Cognito verifier and RDS-ready client exist in code (offline-tested), but the Supabase-to-RDS data cutover and user migration need live services and reconciliation.`
-- **Increment 4 (75–100%):** `[----] 0/4 accepted workstreams: production cutover, external traffic, observability and legacy removal require provisioned AWS environments.`
+- Thrive's admin and student alert queries now use generated Supabase types,
+  reject unknown alert statuses at the database boundary, and have a unit
+  regression test. The scoped Thrive lint sweep passes with 0 errors and 8
+  Fast Refresh warnings.
+- Pay server functions now pass the authenticated session context directly;
+  payout paths use typed session context and guard missing escrow-account IDs
+  before ledger writes. Funding, wallet, batch, upload, escrow, overview,
+  catalogue, reconciliation, approval, bank-account, and staff-payment paths
+  now use generated Supabase types rather than broad `any` casts. The student
+  Pay portal and payment-schedule manager also use inferred query row types,
+  validated category selections, and `unknown` mutation errors. Merchant bulk
+  upload now uses typed lookups and authenticated context, validates merchant
+  enum values with type guards, and reports lookup query failures.
+- Latest local release checks (2026-12-06): 285/285 unit tests, TypeScript,
+  production build, Pay-scoped lint, and `git diff --check` pass. The built
+  server smoke test returned HTTP 200 for `/` and `/api/health`; the health
+  endpoint confirms configuration presence, not live Supabase connectivity.
+  Build output includes non-blocking TanStack `inputValidator()` deprecation
+  and oversized-chunk advisories.
+- The filename-scoped Pay sweep covers 105 TypeScript files under `src/`
+  (basenames containing `pay`, `escrow`, `payout`, `funding`, `funded`,
+  `growlink`, or `disbursement`) now reports 0 lint errors and 0 warnings.
+  This filter is narrower than the earlier 114-file/412-error measurement,
+  so those counts are not directly comparable. The repository-wide lint
+  command did not complete after more than six minutes and produced no result;
+  its baseline remains unverified.
 
-Increment 1 workstreams:
+### Security review remediation (2026-12-06)
+
+- Payment PINs now use PBKDF2-SHA256 with a legacy SHA-256 upgrade path; OTP
+  values are HMACed and stored in a server-only table. A service-role-only
+  database function rate-limits OTP issuance and approval attempts.
+- Staff can no longer mark bank accounts verified. The database and payout
+  blocker require verification reference, timestamp, and actor evidence;
+  without an AVS/KYC provider integration the account remains pending and
+  landlord payout is intentionally blocked.
+- Production responses now include CSP, HSTS, and other security headers.
+  CSP retains `unsafe-inline` for current SSR/hydration compatibility and has
+  not yet had browser-route compatibility testing.
+- Validation after these changes: 290/290 unit tests, TypeScript, focused
+  security lint, and production build pass; preview smoke checks returned
+  HTTP 200 for `/` and `/api/health`, with CSP and `X-Frame-Options: DENY`.
+- Remaining security gates: Supabase Auth CAPTCHA tokens are not wired into
+  the signup/sign-in/reset flows; choose and configure a CAPTCHA provider
+  before enabling it in Supabase Auth. Bank AVS/KYC integration, local reset
+  of migration `0070`, and database-backed Pay E2E tests are also pending.
+  In this session `supabase status` could not inspect local containers because
+  Docker/Podman was unavailable; no remote project was migrated or written.
+
+### Current database progress
+
+| Gate | Status | What is needed |
+| --- | --- | --- |
+| Local tooling | Complete | Supabase CLI 3.5.0 is installed as a project dev dependency; Docker Desktop and WSL 3.0.5 are installed, and the Docker engine is running. |
+| Full local stack | Partial | Docker image pulls for Studio, postgres-meta, and edge-runtime time out; the core Supabase services run with those optional services excluded. |
+| Apply all migrations locally | Complete | `bunx supabase db reset --local` applies the full local migration chain, including the `pg_cron` prerequisite. |
+| Verify RLS and database behavior | Complete | `bun run test:rls` passes all 28 suites against the loopback local Supabase stack. |
+| Reconcile the connected project | Blocked | The user says the intended Supabase target is production, has not provided a project ref, and has not configured the new project's local environment. Create a separate non-production project first; do not link tests to production. |
+| Deploy database changes | Not run | Back up the intended production target, review `supabase db push --dry-run`, resolve any history drift, then push only after explicit target verification. |
+| Verify provider-side settings | Not checked | Confirm Auth redirect URLs/SMTP, required Storage buckets and policies, and production secrets in the Supabase/hosting dashboards. |
+
+The current local environment has Supabase URL and publishable-key entries, but
+the new project's values are not configured and there is no remote service-role
+key or verified remote database session. The local migration reset and all 28
+RLS suites have passed against loopback Supabase. The full local stack still
+lacks optional Studio, postgres-meta, and edge-runtime services because their
+image pulls time out. The user identified the intended remote target as
+production but did not provide its project ref; no link, remote migration, or
+data-changing test has been run. Never paste a service-role key into chat;
+configure it in the ignored local `.env` or the hosting provider's encrypted
+secrets. Docker and WSL are only the local runtime for Supabase; application
+database, authentication, and storage remain Supabase-only. No separate
+PostgreSQL/RDS or Clerk/Cognito application provider has been introduced.
+
+### Same-day finish sequence
+
+1. ~~Provide `pg_cron` to the local Supabase Postgres image without skipping
+   scheduled jobs.~~ **Complete:** the full local migration reset succeeds.
+2. ~~Run database-backed RLS tests against the local stack.~~ **Complete:**
+   `bun run test:rls` passes 28/28 suites.
+3. Before any remote validation, provision/use a dedicated non-production
+   Supabase project and securely configure its service-role key. Do not run
+   destructive RLS tests against production.
+4. For production, inspect the linked migration history, take a backup, and
+   run `bun run supabase:db:push:dry-run`. If the remote schema already
+   contains restored changes, reconcile history or create a reviewed baseline;
+   do not blindly replay the 67 migrations.
+5. Push only after the backup, migration history, and dry run are understood;
+   then verify login, uploads, signed downloads, and key server functions.
+
+Local migration and RLS validation are complete. Remote RLS verification and
+deployment remain blocked until a dedicated non-production target and secure
+credentials are available, and until the production migration history and
+backup are verified.
+
+## Archived discovery notes (2026-12-01)
 
 | Workstream | Status |
 | --- | --- |
@@ -453,7 +555,7 @@ snapshot and RLS/security suites remain prerequisites before this increment can
 be accepted; they are blocked specifically by the absence of approved database
 and target-RDS credentials in this environment, not by a repository failure.
 
-## No-Supabase target decision
+## Historical no-Supabase target decision (superseded 2026-12-05)
 
 Supabase is not an accepted runtime provider. The target is Clerk for identity,
 RDS PostgreSQL plus Drizzle for data, S3 for files, SES for email, Bedrock for
@@ -463,7 +565,7 @@ removed in bounded vertical slices; those consumers are migration debt, not a
 continuing platform dependency to retain. Provider setup is documented in
 `PROVIDER_CONNECTIONS.md` with no Supabase section or credentials.
 
-## Next.js / AWS Amplify migration (started 2026-12-04)
+## Historical Next.js / AWS Amplify migration notes (superseded 2026-12-05)
 
 Direction change: move from TanStack Start to Next.js (App Router) and host on
 AWS. The TanStack/Supabase app keeps working untouched while pages move over

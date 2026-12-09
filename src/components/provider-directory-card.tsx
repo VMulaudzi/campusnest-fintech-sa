@@ -71,7 +71,10 @@ export function ProviderDirectoryCard() {
     mutationFn: async (provider: Provider) => {
       const existing = (preferred.data ?? []).find((p) => p.provider_id === provider.id);
       if (existing) {
-        const { error } = await supabase.from("provider_preferences").delete().eq("id", existing.id);
+        const { error } = await supabase
+          .from("provider_preferences")
+          .delete()
+          .eq("id", existing.id);
         if (error) throw error;
         return "removed" as const;
       }
@@ -85,7 +88,9 @@ export function ProviderDirectoryCard() {
     },
     onSuccess: (result) => {
       void qc.invalidateQueries({ queryKey: ["provider-preferences"] });
-      toast.success(result === "added" ? "Added to your preferred providers" : "Removed from your list");
+      toast.success(
+        result === "added" ? "Added to your preferred providers" : "Removed from your list",
+      );
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -95,11 +100,16 @@ export function ProviderDirectoryCard() {
     const list = (directory.data ?? []).filter((p) =>
       !needle
         ? true
-        : [p.name, p.trade, p.service_areas, p.contact_person].filter(Boolean).join(" ").toLowerCase().includes(needle),
+        : [p.name, p.trade, p.service_areas, p.contact_person]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+            .includes(needle),
     );
     // Preferred first, then mine, then the rest.
     return list.sort((a, b) => {
-      const score = (p: Provider) => (preferredIds.has(p.id) ? 0 : p.owner_user_id === me.data ? 1 : 2);
+      const score = (p: Provider) =>
+        preferredIds.has(p.id) ? 0 : p.owner_user_id === me.data ? 1 : 2;
       return score(a) - score(b) || a.name.localeCompare(b.name);
     });
   }, [directory.data, q, preferredIds, me.data]);
@@ -111,8 +121,8 @@ export function ProviderDirectoryCard() {
           <Star className="h-4 w-4 text-primary" /> Provider directory & my preferred list
         </CardTitle>
         <CardDescription>
-          Approved contractors you can use across your residences. Mark the ones you prefer — they appear
-          first when you assign a maintenance job.
+          Approved contractors you can use across your residences. Mark the ones you prefer — they
+          appear first when you assign a maintenance job.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -147,7 +157,9 @@ export function ProviderDirectoryCard() {
                       {p.owner_user_id === me.data ? <Badge variant="outline">Mine</Badge> : null}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {[p.contact_person, p.phone, p.email, p.service_areas].filter(Boolean).join(" · ") || "—"}
+                      {[p.contact_person, p.phone, p.email, p.service_areas]
+                        .filter(Boolean)
+                        .join(" · ") || "—"}
                     </p>
                   </div>
                   <Button
@@ -235,7 +247,9 @@ export function ProviderRegistrationsCard({ scope = "platform" }: { scope?: "pla
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{scope === "own" ? "My contractors waiting for approval" : "New provider registrations"}</CardTitle>
+        <CardTitle>
+          {scope === "own" ? "My contractors waiting for approval" : "New provider registrations"}
+        </CardTitle>
         <CardDescription>
           {scope === "own"
             ? "Contractors you added yourself. Approve them to start booking them for jobs at your residences."
@@ -252,12 +266,20 @@ export function ProviderRegistrationsCard({ scope = "platform" }: { scope?: "pla
                   {p.trade ? <Badge variant="outline">{p.trade}</Badge> : null}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {[p.contact_person, p.phone, p.email, p.service_areas].filter(Boolean).join(" · ") || "—"}
+                  {[p.contact_person, p.phone, p.email, p.service_areas]
+                    .filter(Boolean)
+                    .join(" · ") || "—"}
                 </p>
-                {p.about ? <p className="mt-1 max-w-xl text-xs text-muted-foreground">{p.about}</p> : null}
+                {p.about ? (
+                  <p className="mt-1 max-w-xl text-xs text-muted-foreground">{p.about}</p>
+                ) : null}
               </div>
               <div className="flex gap-2">
-                <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: p.id, approve: true })}>
+                <Button
+                  size="sm"
+                  disabled={decide.isPending}
+                  onClick={() => decide.mutate({ id: p.id, approve: true })}
+                >
                   Approve
                 </Button>
                 <Button

@@ -8,38 +8,61 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Building2, Receipt } from "lucide-react";
 
 type App = {
   id: string;
-  company_name: string | null; company_address: string | null;
-  contact_person: string | null; contact_email: string | null; contact_phone: string | null;
+  company_name: string | null;
+  company_address: string | null;
+  contact_person: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
   tax_pin: string | null;
-  num_students: number | null; single_rooms: number; double_rooms: number;
-  fee_per_room: number; total_fee: number;
-  payment_status: string; payment_reference: string | null; paid_at: string | null;
+  num_students: number | null;
+  single_rooms: number;
+  double_rooms: number;
+  fee_per_room: number;
+  total_fee: number;
+  payment_status: string;
+  payment_reference: string | null;
+  paid_at: string | null;
 };
 
 const money = (v: number) =>
-  new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 2 }).format(v || 0);
+  new Intl.NumberFormat("en-ZA", {
+    style: "currency",
+    currency: "ZAR",
+    maximumFractionDigits: 2,
+  }).format(v || 0);
 
 const payStatusColor = (s: string) =>
-  s === "paid" ? "bg-success-soft text-success-ink" :
-  s === "invoiced" ? "bg-warning-soft text-warning" :
-  s === "waived" ? "bg-muted text-foreground" :
-  "bg-destructive-soft text-destructive-soft-foreground";
+  s === "paid"
+    ? "bg-success-soft text-success-ink"
+    : s === "invoiced"
+      ? "bg-warning-soft text-warning"
+      : s === "waived"
+        ? "bg-muted text-foreground"
+        : "bg-destructive-soft text-destructive-soft-foreground";
 
 export function ApplicantTab({ applicationId }: { applicationId: string }) {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["acc_applicant", applicationId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("accreditation_applications")
-        .select("id, company_name, company_address, contact_person, contact_email, contact_phone, tax_pin, num_students, single_rooms, double_rooms, fee_per_room, total_fee, payment_status, payment_reference, paid_at")
-        .eq("id", applicationId).single();
+      const { data, error } = await supabase
+        .from("accreditation_applications")
+        .select(
+          "id, company_name, company_address, contact_person, contact_email, contact_phone, tax_pin, num_students, single_rooms, double_rooms, fee_per_room, total_fee, payment_status, payment_reference, paid_at",
+        )
+        .eq("id", applicationId)
+        .single();
       if (error) throw error;
       return data as unknown as App;
     },
@@ -47,7 +70,10 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
 
   const save = useMutation({
     mutationFn: async (patch: Partial<App>) => {
-      const { error } = await supabase.from("accreditation_applications").update(patch as never).eq("id", applicationId);
+      const { error } = await supabase
+        .from("accreditation_applications")
+        .update(patch as never)
+        .eq("id", applicationId);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -74,8 +100,10 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
           onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
-            const toInt = (v: FormDataEntryValue | null) => v === null || v === "" ? null : Number(v);
-            const toNum = (v: FormDataEntryValue | null) => v === null || v === "" ? 0 : Number(v);
+            const toInt = (v: FormDataEntryValue | null) =>
+              v === null || v === "" ? null : Number(v);
+            const toNum = (v: FormDataEntryValue | null) =>
+              v === null || v === "" ? 0 : Number(v);
             save.mutate({
               company_name: String(fd.get("company_name") ?? "") || null,
               company_address: String(fd.get("company_address") ?? "") || null,
@@ -92,11 +120,21 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
         >
           <div className="sm:col-span-2">
             <Label>Company / Property name *</Label>
-            <Input name="company_name" defaultValue={app.company_name ?? ""} required maxLength={200} />
+            <Input
+              name="company_name"
+              defaultValue={app.company_name ?? ""}
+              required
+              maxLength={200}
+            />
           </div>
           <div className="sm:col-span-2">
             <Label>Registered address</Label>
-            <Textarea name="company_address" defaultValue={app.company_address ?? ""} rows={2} maxLength={500} />
+            <Textarea
+              name="company_address"
+              defaultValue={app.company_address ?? ""}
+              rows={2}
+              maxLength={500}
+            />
           </div>
           <div>
             <Label>Contact person</Label>
@@ -104,7 +142,12 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
           </div>
           <div>
             <Label>Contact email</Label>
-            <Input name="contact_email" type="email" defaultValue={app.contact_email ?? ""} maxLength={200} />
+            <Input
+              name="contact_email"
+              type="email"
+              defaultValue={app.contact_email ?? ""}
+              maxLength={200}
+            />
           </div>
           <div>
             <Label>Contact phone</Label>
@@ -112,7 +155,12 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
           </div>
           <div>
             <Label>Tax PIN</Label>
-            <Input name="tax_pin" defaultValue={app.tax_pin ?? ""} maxLength={60} placeholder="SARS Tax Compliance PIN" />
+            <Input
+              name="tax_pin"
+              defaultValue={app.tax_pin ?? ""}
+              maxLength={60}
+              placeholder="SARS Tax Compliance PIN"
+            />
           </div>
 
           <div className="sm:col-span-2 mt-2 border-t pt-4">
@@ -120,15 +168,32 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <Label>Total students hosted</Label>
-                <Input name="num_students" type="number" min={0} defaultValue={app.num_students ?? ""} />
+                <Input
+                  name="num_students"
+                  type="number"
+                  min={0}
+                  defaultValue={app.num_students ?? ""}
+                />
               </div>
               <div>
                 <Label>Single rooms</Label>
-                <Input name="single_rooms" type="number" min={0} defaultValue={app.single_rooms ?? 0} required />
+                <Input
+                  name="single_rooms"
+                  type="number"
+                  min={0}
+                  defaultValue={app.single_rooms ?? 0}
+                  required
+                />
               </div>
               <div>
                 <Label>Double rooms</Label>
-                <Input name="double_rooms" type="number" min={0} defaultValue={app.double_rooms ?? 0} required />
+                <Input
+                  name="double_rooms"
+                  type="number"
+                  min={0}
+                  defaultValue={app.double_rooms ?? 0}
+                  required
+                />
               </div>
             </div>
           </div>
@@ -141,7 +206,13 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <Label>Fee per room (ZAR, once-off)</Label>
-                <Input name="fee_per_room" type="number" min={0} step="0.01" defaultValue={app.fee_per_room ?? 0} />
+                <Input
+                  name="fee_per_room"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  defaultValue={app.fee_per_room ?? 0}
+                />
               </div>
               <div className="rounded-md border bg-muted/40 p-3">
                 <p className="text-xs text-muted-foreground">Total rooms</p>
@@ -149,14 +220,18 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
               </div>
               <div className="rounded-md border bg-primary/5 p-3">
                 <p className="text-xs text-muted-foreground">Total fee due</p>
-                <p className="mt-1 font-serif text-lg font-semibold text-primary">{money(app.total_fee)}</p>
+                <p className="mt-1 font-serif text-lg font-semibold text-primary">
+                  {money(app.total_fee)}
+                </p>
                 <p className="text-[10px] text-muted-foreground">Recalculates after save</p>
               </div>
             </div>
           </div>
 
           <div className="sm:col-span-2 flex justify-end">
-            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save applicant details"}</Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? "Saving…" : "Save applicant details"}
+            </Button>
           </div>
         </form>
       </Card>
@@ -182,7 +257,9 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
           <div>
             <Label>Status</Label>
             <Select name="payment_status" defaultValue={app.payment_status}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="unpaid">Unpaid</SelectItem>
                 <SelectItem value="invoiced">Invoiced</SelectItem>
@@ -193,13 +270,21 @@ export function ApplicantTab({ applicationId }: { applicationId: string }) {
           </div>
           <div>
             <Label>Reference / Invoice #</Label>
-            <Input name="payment_reference" defaultValue={app.payment_reference ?? ""} maxLength={120} />
+            <Input
+              name="payment_reference"
+              defaultValue={app.payment_reference ?? ""}
+              maxLength={120}
+            />
           </div>
           <div className="flex items-end">
-            <Button type="submit" variant="secondary" disabled={save.isPending}>Update payment</Button>
+            <Button type="submit" variant="secondary" disabled={save.isPending}>
+              Update payment
+            </Button>
           </div>
           {app.paid_at && (
-            <p className="sm:col-span-3 text-xs text-muted-foreground">Paid on {new Date(app.paid_at).toLocaleDateString()}</p>
+            <p className="sm:col-span-3 text-xs text-muted-foreground">
+              Paid on {new Date(app.paid_at).toLocaleDateString()}
+            </p>
           )}
         </form>
       </Card>

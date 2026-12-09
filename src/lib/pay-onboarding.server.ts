@@ -4,7 +4,9 @@
  * Counts the real records behind each set-up step so the portal can show what
  * is already done and what to complete next.
  */
-type Ctx = { supabase: any; userId: string };
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId">;
 
 export type PayOnboardingStep = {
   key: string;
@@ -15,11 +17,11 @@ export type PayOnboardingStep = {
   done: boolean;
 };
 
-async function countRows(db: any, table: string, apply?: (q: any) => any) {
-  let q = db.from(table).select("id", { count: "exact", head: true });
-  if (apply) q = apply(q);
-  const { count, error } = await q;
-  if (error) return 0;
+async function countRows(
+  query: PromiseLike<{ count: number | null; error: { message: string } | null }>,
+) {
+  const { count, error } = await query;
+  if (error) throw new Error(error.message);
   return count ?? 0;
 }
 
@@ -27,14 +29,24 @@ export async function getPayOnboarding(ctx: Ctx) {
   const db = ctx.supabase;
 
   const [funders, rules, escrow, fees, batches, loaded, banks, payouts] = await Promise.all([
-    countRows(db, "funders"),
-    countRows(db, "funder_allowance_rules"),
-    countRows(db, "pay_escrow_accounts"),
-    countRows(db, "pay_fee_rules"),
-    countRows(db, "pay_batches"),
-    countRows(db, "pay_batch_items", (q: any) => q.eq("status", "loaded")),
-    countRows(db, "pay_student_bank_accounts", (q: any) => q.eq("status", "verified")),
-    countRows(db, "pay_student_payouts"),
+    countRows(db.from("funders").select("id", { count: "exact", head: true })),
+    countRows(db.from("funder_allowance_rules").select("id", { count: "exact", head: true })),
+    countRows(db.from("pay_escrow_accounts").select("id", { count: "exact", head: true })),
+    countRows(db.from("pay_fee_rules").select("id", { count: "exact", head: true })),
+    countRows(db.from("pay_batches").select("id", { count: "exact", head: true })),
+    countRows(
+      db
+        .from("pay_batch_items")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "loaded"),
+    ),
+    countRows(
+      db
+        .from("pay_student_bank_accounts")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "verified"),
+    ),
+    countRows(db.from("pay_student_payouts").select("id", { count: "exact", head: true })),
   ]);
 
   const steps: PayOnboardingStep[] = [
@@ -49,7 +61,8 @@ export async function getPayOnboarding(ctx: Ctx) {
     {
       key: "allowances",
       title: "Set funder allowances",
-      description: "Decide what each funder pays per category, then lock it so amounts cannot drift.",
+      description:
+        "Decide what each funder pays per category, then lock it so amounts cannot drift.",
       to: "/admin/pay-funding",
       count: rules,
       done: rules > 0,

@@ -31,10 +31,14 @@ export const Route = createFileRoute("/security")({
       { title: "Security settings — Grow-Link" },
       {
         name: "description",
-        content: "Manage two-factor authentication and sign-in protection for your Grow-Link account.",
+        content:
+          "Manage two-factor authentication and sign-in protection for your Grow-Link account.",
       },
       { property: "og:title", content: "Security settings — Grow-Link" },
-      { property: "og:description", content: "Add an authenticator app to protect your Grow-Link account." },
+      {
+        property: "og:description",
+        content: "Add an authenticator app to protect your Grow-Link account.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -48,7 +52,9 @@ function SecurityPage() {
   const [loading, setLoading] = useState(true);
   const [enrolled, setEnrolled] = useState(false);
   const [required, setRequired] = useState(false);
-  const [setup, setSetup] = useState<{ factorId: string; qrCode: string; secret: string } | null>(null);
+  const [setup, setSetup] = useState<{ factorId: string; qrCode: string; secret: string } | null>(
+    null,
+  );
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,8 +114,8 @@ function SecurityPage() {
         <BackButton fallbackTo="/start" className="mb-4" />
         <h1 className="font-serif text-3xl font-semibold">Security</h1>
         <p className="mt-1 text-muted-foreground">
-          Protect your account with a second step at sign-in. We never store the code — it lives only in your
-          authenticator app.
+          Protect your account with a second step at sign-in. We never store the code — it lives
+          only in your authenticator app.
         </p>
 
         <Card className="mt-6 shadow-soft">
@@ -129,7 +135,9 @@ function SecurityPage() {
                     <Badge variant="outline">Off</Badge>
                   )}
                 </CardTitle>
-                <CardDescription>Google Authenticator, Microsoft Authenticator, 1Password or Authy.</CardDescription>
+                <CardDescription>
+                  Google Authenticator, Microsoft Authenticator, 1Password or Authy.
+                </CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -145,8 +153,8 @@ function SecurityPage() {
                     <ShieldAlert className="h-4 w-4" aria-hidden />
                     <AlertTitle>Required for your role</AlertTitle>
                     <AlertDescription>
-                      Admin and accommodation provider accounts can change student, allocation and financial records,
-                      so two-factor authentication is compulsory.
+                      Admin and accommodation provider accounts can change student, allocation and
+                      financial records, so two-factor authentication is compulsory.
                     </AlertDescription>
                   </Alert>
                 )}
@@ -184,13 +192,19 @@ function SecurityPage() {
                       <li>
                         Scan this code:
                         <div className="mt-2 w-fit rounded-lg border border-border bg-card p-3">
-                          <img src={setup.qrCode} alt="QR code for two-factor setup" className="h-44 w-44" />
+                          <img
+                            src={setup.qrCode}
+                            alt="QR code for two-factor setup"
+                            className="h-44 w-44"
+                          />
                         </div>
                       </li>
                       <li>
                         Can’t scan? Enter this key manually:
                         <div className="mt-2 flex items-center gap-2">
-                          <code className="rounded bg-muted px-2 py-1 text-xs tracking-widest">{setup.secret}</code>
+                          <code className="rounded bg-muted px-2 py-1 text-xs tracking-widest">
+                            {setup.secret}
+                          </code>
                           <Button
                             type="button"
                             size="sm"
@@ -221,10 +235,17 @@ function SecurityPage() {
                     </div>
                     <div className="flex gap-2">
                       <Button type="submit" disabled={busy || code.replace(/\s/g, "").length < 6}>
-                        {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+                        {busy ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                        ) : null}
                         Confirm and turn on
                       </Button>
-                      <Button type="button" variant="ghost" onClick={() => setSetup(null)} disabled={busy}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setSetup(null)}
+                        disabled={busy}
+                      >
                         Cancel
                       </Button>
                     </div>
@@ -240,8 +261,12 @@ function SecurityPage() {
             <CardTitle className="text-base">Other protections already active</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>• Passwords are checked against known data breaches and must meet our strength rules.</p>
-            <p>• Sign-in is blocked for 15 minutes after 5 failed attempts, and admins are alerted.</p>
+            <p>
+              • Passwords are checked against known data breaches and must meet our strength rules.
+            </p>
+            <p>
+              • Sign-in is blocked for 15 minutes after 5 failed attempts, and admins are alerted.
+            </p>
             <p>• You are signed out automatically after 30 minutes of inactivity.</p>
             <p>• Temporary passwords issued in bulk must be replaced at first sign-in.</p>
           </CardContent>

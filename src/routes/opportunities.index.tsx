@@ -185,6 +185,14 @@ function OpportunitiesIndex() {
 
   return (
     <Shell>
+      <div className="gl-public-photo-band mb-8">
+        <img
+          src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?q=85&w=1600&auto=format&fit=crop"
+          alt="Students and employers collaborating"
+          className="h-full w-full object-cover"
+        />
+        <span>Where your future begins</span>
+      </div>
       <h1 className="font-serif text-4xl font-semibold text-primary">Opportunities</h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">{DESCRIPTION}</p>
 
@@ -331,7 +339,14 @@ function OpportunitiesIndex() {
           {rows.map((o) => {
             return (
               <Card key={o.id} className="border-border/70">
-                <CardContent className="p-6">
+                <CardContent className="grid gap-5 p-0 sm:grid-cols-[180px_1fr]">
+                  <img
+                    src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=800&auto=format&fit=crop"
+                    alt="Students collaborating"
+                    loading="lazy"
+                    className="h-full min-h-44 w-full object-cover"
+                  />
+                  <div className="p-6 pl-0">
                   <p className="text-xs uppercase tracking-wider text-muted-foreground">
                     {o.provider_org}
                   </p>
@@ -362,6 +377,7 @@ function OpportunitiesIndex() {
                       </Link>
                     </Button>
                     <OpportunityClosingBadge closesAt={o.closes_at} />
+                  </div>
                   </div>
                 </CardContent>
               </Card>

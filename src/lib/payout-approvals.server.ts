@@ -12,8 +12,13 @@
  */
 import { assertAnyRole } from "@/lib/authz";
 import type { AppRole } from "@/lib/rbac";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Database, Tables, TablesUpdate } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 /** Roles that may edit payout rules and sign off as the finance office. */
 export const PAYOUT_FINANCE_ROLES: AppRole[] = ["finance_officer"];
@@ -45,6 +50,30 @@ export type PayoutApproval = {
   createdAt: string;
 };
 
+function parsePayoutApprovalStatus(status: string): PayoutApproval["status"] {
+  switch (status) {
+    case "pending":
+    case "approved":
+    case "rejected":
+    case "cancelled":
+      return status;
+    default:
+      throw new Error(`Unexpected payout approval status: ${status}`);
+  }
+}
+
+function parseApprovalDecision(decision: string | null): "approved" | "rejected" | null {
+  switch (decision) {
+    case null:
+      return null;
+    case "approved":
+    case "rejected":
+      return decision;
+    default:
+      throw new Error(`Unexpected payout approval decision: ${decision}`);
+  }
+}
+
 export type PayoutRule = {
   accountId: string;
   accountName: string;
@@ -65,7 +94,7 @@ export type PayoutApprovalOverview = {
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
 async function assertViewer(ctx: Ctx) {
@@ -100,7 +129,10 @@ async function isFinance(ctx: Ctx) {
 const zar = (n: number) =>
   `R ${Number(n ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-async function notify(db: any, rows: { user_id: string; title: string; body: string }[]) {
+async function notify(
+  db: SupabaseClient<Database>,
+  rows: { user_id: string; title: string; body: string }[],
+) {
   const unique = rows.filter((r) => r.user_id);
   if (!unique.length) return;
   await db.from("notifications").insert(
@@ -113,9 +145,12 @@ async function notify(db: any, rows: { user_id: string; title: string; body: str
   );
 }
 
-async function financeUserIds(db: any): Promise<string[]> {
-  const { data } = await db.from("user_roles").select("user_id").in("role", ["finance_officer", "super_admin"]);
-  return Array.from(new Set((data ?? []).map((r: any) => r.user_id as string)));
+async function financeUserIds(db: SupabaseClient<Database>): Promise<string[]> {
+  const { data } = await db
+    .from("user_roles")
+    .select("user_id")
+    .in("role", ["finance_officer", "super_admin"]);
+  return Array.from(new Set((data ?? []).map((r) => r.user_id)));
 }
 
 /* --------------------------- rules and the queue -------------------------- */
@@ -127,34 +162,38 @@ export async function loadPayoutApprovalOverview(ctx: Ctx): Promise<PayoutApprov
   const [accountsRes, approvalsRes] = await Promise.all([
     db
       .from("pay_escrow_accounts")
-      .select("id, name, status, agent_user_id, require_agent_approval, require_finance_approval, auto_approve_below")
+      .select(
+        "id, name, status, agent_user_id, require_agent_approval, require_finance_approval, auto_approve_below",
+      )
       .order("name")
       .limit(300),
     db
       .from("pay_payout_approvals")
-      .select("*, pay_escrow_accounts(name), pay_authorizations(reference), students(first_name, last_name)")
+      .select(
+        "*, pay_escrow_accounts(name), pay_authorizations(reference), students(first_name, last_name)",
+      )
       .order("created_at", { ascending: false })
       .limit(300),
   ]);
 
-  const accounts = (accountsRes.data ?? []) as any[];
-  const approvals = (approvalsRes.data ?? []) as any[];
+  const accounts = accountsRes.data ?? [];
+  const approvals = approvalsRes.data ?? [];
 
   const ids = Array.from(
     new Set(
       [
         ...accounts.map((a) => a.agent_user_id),
         ...approvals.flatMap((a) => [a.agent_user_id, a.finance_decided_by]),
-      ].filter(Boolean),
+      ].filter((id): id is string => id !== null),
     ),
-  ) as string[];
+  );
   const { data: profiles } = ids.length
     ? await db.from("profiles").select("id, full_name, email").in("id", ids)
-    : { data: [] as any[] };
+    : { data: [] };
   const nameOf = (id: string | null) => {
     if (!id) return null;
-    const p = (profiles ?? []).find((x: any) => x.id === id);
-    return (p?.full_name as string) ?? (p?.email as string) ?? null;
+    const p = (profiles ?? []).find((x) => x.id === id);
+    return p?.full_name ?? p?.email ?? null;
   };
 
   return {
@@ -182,15 +221,15 @@ export async function loadPayoutApprovalOverview(ctx: Ctx): Promise<PayoutApprov
         : null,
       amount: Number(r.amount ?? 0),
       purpose: r.purpose,
-      status: r.status,
+      status: parsePayoutApprovalStatus(r.status),
       requireAgent: !!r.require_agent,
       requireFinance: !!r.require_finance,
       agentUserId: r.agent_user_id,
       agentName: nameOf(r.agent_user_id),
-      agentDecision: r.agent_decision,
+      agentDecision: parseApprovalDecision(r.agent_decision),
       agentDecidedAt: r.agent_decided_at,
       agentNotes: r.agent_notes,
-      financeDecision: r.finance_decision,
+      financeDecision: parseApprovalDecision(r.finance_decision),
       financeDecidedByName: nameOf(r.finance_decided_by),
       financeDecidedAt: r.finance_decided_at,
       financeNotes: r.finance_notes,
@@ -208,7 +247,9 @@ export type PayoutRuleInput = {
 
 export async function savePayoutRules(ctx: Ctx, input: PayoutRuleInput) {
   await assertFinance(ctx);
-  const threshold = Number.isFinite(input.autoApproveBelow) ? Math.max(0, input.autoApproveBelow) : 0;
+  const threshold = Number.isFinite(input.autoApproveBelow)
+    ? Math.max(0, input.autoApproveBelow)
+    : 0;
   const db = await admin();
   const { error } = await db
     .from("pay_escrow_accounts")
@@ -235,7 +276,12 @@ export async function savePayoutRules(ctx: Ctx, input: PayoutRuleInput) {
 
 /* ------------------------------- decisions -------------------------------- */
 
-function settle(row: any) {
+function settle(
+  row: Pick<
+    Tables<"pay_payout_approvals">,
+    "require_agent" | "require_finance" | "agent_decision" | "finance_decision"
+  >,
+) {
   const agentOk = !row.require_agent || row.agent_decision === "approved";
   const financeOk = !row.require_finance || row.finance_decision === "approved";
   if (row.agent_decision === "rejected" || row.finance_decision === "rejected") return "rejected";
@@ -244,7 +290,12 @@ function settle(row: any) {
 
 export async function decidePayoutApproval(
   ctx: Ctx,
-  input: { approvalId: string; as: "agent" | "finance"; decision: "approved" | "rejected"; notes: string },
+  input: {
+    approvalId: string;
+    as: "agent" | "finance";
+    decision: "approved" | "rejected";
+    notes: string;
+  },
 ) {
   const notes = (input.notes ?? "").trim();
   if (input.decision === "rejected" && notes.length < 10) {
@@ -266,25 +317,44 @@ export async function decidePayoutApproval(
       throw new Error("Only the escrow agent assigned to this account can sign off as the agent.");
     }
     if (row.require_finance && row.finance_decided_by === ctx.userId) {
-      throw new Error("You already signed this payout for the finance office — the escrow agent sign-off must come from someone else.");
+      throw new Error(
+        "You already signed this payout for the finance office — the escrow agent sign-off must come from someone else.",
+      );
     }
   } else {
     await assertFinance(ctx);
     if (row.require_agent && row.agent_decided_by === ctx.userId) {
-      throw new Error("You already signed this payout as the escrow agent — the finance office sign-off must come from someone else.");
+      throw new Error(
+        "You already signed this payout as the escrow agent — the finance office sign-off must come from someone else.",
+      );
     }
   }
 
   const now = new Date().toISOString();
-  const patch: Record<string, unknown> =
+  const patch: TablesUpdate<"pay_payout_approvals"> =
     input.as === "agent"
-      ? { agent_decision: input.decision, agent_decided_by: ctx.userId, agent_decided_at: now, agent_notes: notes || null }
-      : { finance_decision: input.decision, finance_decided_by: ctx.userId, finance_decided_at: now, finance_notes: notes || null };
+      ? {
+          agent_decision: input.decision,
+          agent_decided_by: ctx.userId,
+          agent_decided_at: now,
+          agent_notes: notes || null,
+        }
+      : {
+          finance_decision: input.decision,
+          finance_decided_by: ctx.userId,
+          finance_decided_at: now,
+          finance_notes: notes || null,
+        };
 
   const next = settle({ ...row, ...patch });
-  patch['status'] = next;
+  patch["status"] = next;
 
-  const upd = await db.from("pay_payout_approvals").update(patch).eq("id", row.id).select("*").single();
+  const upd = await db
+    .from("pay_payout_approvals")
+    .update(patch)
+    .eq("id", row.id)
+    .select("*")
+    .single();
   if (upd.error) throw new Error(upd.error.message);
 
   const label = `${zar(Number(row.amount))} on ${row.pay_escrow_accounts?.name ?? "escrow account"}`;
@@ -294,7 +364,12 @@ export async function decidePayoutApproval(
     for (const uid of await financeUserIds(db)) recipients.add(uid);
   } else if (input.as === "agent" && row.require_finance) {
     for (const uid of await financeUserIds(db)) recipients.add(uid);
-  } else if (input.as === "finance" && row.require_agent && !row.agent_decision && row.agent_user_id) {
+  } else if (
+    input.as === "finance" &&
+    row.require_agent &&
+    !row.agent_decision &&
+    row.agent_user_id
+  ) {
     recipients.add(row.agent_user_id);
   }
   recipients.delete(ctx.userId);
@@ -341,7 +416,7 @@ export type PayoutCover = { id: string; name: string; status: string; agentUserI
  * time a payout is attempted.
  */
 export async function assertPayoutCleared(
-  db: any,
+  db: SupabaseClient<Database>,
   cover: PayoutCover,
   input: {
     authorizationId?: string | null;
@@ -376,7 +451,7 @@ export async function assertPayoutCleared(
   }
 
   // Re-use an existing request for the same authorization, otherwise open one.
-  let existing: any = null;
+  let existing: Tables<"pay_payout_approvals"> | null = null;
   if (input.authorizationId) {
     const { data } = await db
       .from("pay_payout_approvals")
@@ -389,7 +464,8 @@ export async function assertPayoutCleared(
     existing = data ?? null;
   }
 
-  if (existing?.status === "approved") return { cleared: true as const, approvalId: existing.id as string };
+  if (existing?.status === "approved")
+    return { cleared: true as const, approvalId: existing.id as string };
 
   if (!existing) {
     const { data: created, error: insErr } = await db
@@ -423,25 +499,32 @@ export async function assertPayoutCleared(
     );
 
     throw new Error(
-      `${input.what ?? "This payment"} needs approval first. A payout approval request for ${zar(amount)} has been sent to ${
-        [requireAgent ? "the assigned escrow agent" : null, requireFinance ? "the finance office" : null]
-          .filter(Boolean)
-          .join(" and ")
-      }. Release it again once the sign-off is in.`,
+      `${input.what ?? "This payment"} needs approval first. A payout approval request for ${zar(amount)} has been sent to ${[
+        requireAgent ? "the assigned escrow agent" : null,
+        requireFinance ? "the finance office" : null,
+      ]
+        .filter(Boolean)
+        .join(" and ")}. Release it again once the sign-off is in.`,
     );
   }
 
   if (existing.status === "rejected") {
     throw new Error(
       `${input.what ?? "This payment"} was rejected at payout approval${
-        existing.agent_notes || existing.finance_notes ? `: ${existing.finance_notes ?? existing.agent_notes}` : "."
+        existing.agent_notes || existing.finance_notes
+          ? `: ${existing.finance_notes ?? existing.agent_notes}`
+          : "."
       }`,
     );
   }
 
   const outstanding = [
-    existing.require_agent && existing.agent_decision !== "approved" ? "the assigned escrow agent" : null,
-    existing.require_finance && existing.finance_decision !== "approved" ? "the finance office" : null,
+    existing.require_agent && existing.agent_decision !== "approved"
+      ? "the assigned escrow agent"
+      : null,
+    existing.require_finance && existing.finance_decision !== "approved"
+      ? "the finance office"
+      : null,
   ].filter(Boolean);
   throw new Error(
     `${input.what ?? "This payment"} is still awaiting payout approval from ${outstanding.join(" and ")}.`,

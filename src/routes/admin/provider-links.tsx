@@ -11,7 +11,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Building2, Link2, Link2Off, Star } from "lucide-react";
 import { toast } from "sonner";
 
@@ -19,12 +25,18 @@ export const Route = createFileRoute("/admin/provider-links")({
   head: () => ({
     meta: [
       { title: "Provider building links — Grow-Link Admin" },
-      { name: "description", content: "Link and unlink residences for each accommodation provider account and set their default building portal." },
+      {
+        name: "description",
+        content:
+          "Link and unlink residences for each accommodation provider account and set their default building portal.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: () => (
-    <RequireModule module="users"><Page /></RequireModule>
+    <RequireModule module="users">
+      <Page />
+    </RequireModule>
   ),
 });
 
@@ -69,8 +81,6 @@ function Page() {
       return data ?? [];
     },
   });
-
-
 
   const providersQ = useQuery({
     queryKey: ["provider-links", "providers"],
@@ -166,7 +176,6 @@ function Page() {
       toast.success("Default building portal updated");
       invalidateAccessQueries(qc);
       notifyAccessChanged([v.userId]);
-
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -178,7 +187,9 @@ function Page() {
   const filtered = providers.filter((p) => {
     const t = q.trim().toLowerCase();
     if (!t) return true;
-    return [p.email, p.full_name, p.organization_name].some((v) => (v ?? "").toLowerCase().includes(t));
+    return [p.email, p.full_name, p.organization_name].some((v) =>
+      (v ?? "").toLowerCase().includes(t),
+    );
   });
 
   const loading = providersQ.isLoading || buildingsQ.isLoading;
@@ -215,7 +226,13 @@ function Page() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" onClick={() => { void providersQ.refetch(); void buildingsQ.refetch(); }}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void providersQ.refetch();
+                void buildingsQ.refetch();
+              }}
+            >
               Retry
             </Button>
           </CardContent>
@@ -224,7 +241,9 @@ function Page() {
         <Card>
           <CardHeader>
             <CardTitle>No provider accounts</CardTitle>
-            <CardDescription>Accounts with the accommodation provider role appear here.</CardDescription>
+            <CardDescription>
+              Accounts with the accommodation provider role appear here.
+            </CardDescription>
           </CardHeader>
         </Card>
       ) : (
@@ -242,18 +261,25 @@ function Page() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Linked buildings</div>
+                    <div className="mb-2 text-xs font-medium uppercase text-muted-foreground">
+                      Linked buildings
+                    </div>
                     {mine.length === 0 ? (
                       <p className="text-sm text-muted-foreground">No buildings linked yet.</p>
                     ) : (
                       <ul className="divide-y rounded-md border">
                         {mine.map((b) => (
-                          <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                          <li
+                            key={b.id}
+                            className="flex flex-wrap items-center justify-between gap-2 p-3"
+                          >
                             <span className="flex items-center gap-2 text-sm">
                               <Building2 className="h-4 w-4 text-muted-foreground" />
                               {b.name}
                               {b.id === p.default_building_id ? (
-                                <Badge className="gap-1"><Star className="h-3 w-3" /> Default portal</Badge>
+                                <Badge className="gap-1">
+                                  <Star className="h-3 w-3" /> Default portal
+                                </Badge>
                               ) : null}
                               <Badge variant="outline">{b.accreditation_status ?? "—"}</Badge>
                             </span>
@@ -262,7 +288,9 @@ function Page() {
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  onClick={() => setDefault.mutate({ userId: p.id, buildingId: b.id })}
+                                  onClick={() =>
+                                    setDefault.mutate({ userId: p.id, buildingId: b.id })
+                                  }
                                 >
                                   <Star className="mr-1 h-3.5 w-3.5" /> Make default
                                 </Button>
@@ -275,7 +303,11 @@ function Page() {
                                     buildingId: b.id,
                                     buildingName: b.name,
                                     providerId: p.id,
-                                    providerLabel: p.organization_name ?? p.full_name ?? p.email ?? "This provider",
+                                    providerLabel:
+                                      p.organization_name ??
+                                      p.full_name ??
+                                      p.email ??
+                                      "This provider",
                                   })
                                 }
                               >
@@ -290,7 +322,9 @@ function Page() {
 
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs uppercase text-muted-foreground">Link a building</span>
+                      <span className="text-xs uppercase text-muted-foreground">
+                        Link a building
+                      </span>
                       <Select
                         value={UNSET}
                         onValueChange={(v) => {
@@ -316,7 +350,9 @@ function Page() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-xs uppercase text-muted-foreground">Default portal</span>
+                      <span className="text-xs uppercase text-muted-foreground">
+                        Default portal
+                      </span>
                       <Select
                         value={defaultOk ? (p.default_building_id as string) : UNSET}
                         onValueChange={(v) =>
@@ -329,7 +365,9 @@ function Page() {
                         <SelectContent>
                           <SelectItem value={UNSET}>All my buildings</SelectItem>
                           {mine.map((b) => (
-                            <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                            <SelectItem key={b.id} value={b.id}>
+                              {b.name}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -353,7 +391,9 @@ function Page() {
           {revocationsQ.isLoading ? (
             <Skeleton className="h-16 w-full" />
           ) : (revocationsQ.data ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">No provider access has been removed yet.</p>
+            <p className="text-sm text-muted-foreground">
+              No provider access has been removed yet.
+            </p>
           ) : (
             <ul className="divide-y rounded-md border">
               {(revocationsQ.data ?? []).map((r) => (

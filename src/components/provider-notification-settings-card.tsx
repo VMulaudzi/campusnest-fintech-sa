@@ -42,7 +42,11 @@ const PREVIEW_VARS: ProviderTemplateVars = {
   sign_off: "Thanks,\nThohoyandou Residence",
 };
 
-export function ProviderNotificationSettingsCard({ userId }: { userId: string | null | undefined }) {
+export function ProviderNotificationSettingsCard({
+  userId,
+}: {
+  userId: string | null | undefined;
+}) {
   const qc = useQueryClient();
   const settingsQ = useProviderNotificationSettings(userId);
   const saved = settingsQ.data ?? DEFAULT_PROVIDER_NOTIFICATION_SETTINGS;
@@ -81,20 +85,18 @@ export function ProviderNotificationSettingsCard({ userId }: { userId: string | 
     mutationFn: async () => {
       if (!userId) throw new Error("Not signed in");
       if (channels.length === 0) throw new Error("Choose at least one channel");
-      const { error } = await (supabase as any)
-        .from("provider_notification_settings")
-        .upsert(
-          {
-            owner_user_id: userId,
-            sender_name: senderName.trim() || null,
-            sign_off: signOff.trim() || null,
-            email_subject_template: subject.trim() || null,
-            email_body_template: emailBody.trim() || null,
-            whatsapp_body_template: waBody.trim() || null,
-            channels,
-          },
-          { onConflict: "owner_user_id" },
-        );
+      const { error } = await supabase.from("provider_notification_settings").upsert(
+        {
+          owner_user_id: userId,
+          sender_name: senderName.trim() || null,
+          sign_off: signOff.trim() || null,
+          email_subject_template: subject.trim() || null,
+          email_body_template: emailBody.trim() || null,
+          whatsapp_body_template: waBody.trim() || null,
+          channels,
+        },
+        { onConflict: "owner_user_id" },
+      );
       if (error) throw error;
     },
     onSuccess: () => {
@@ -105,7 +107,11 @@ export function ProviderNotificationSettingsCard({ userId }: { userId: string | 
   });
 
   if (settingsQ.isLoading) {
-    return <div className="flex justify-center p-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+    return (
+      <div className="flex justify-center p-10">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   return (
@@ -114,8 +120,8 @@ export function ProviderNotificationSettingsCard({ userId }: { userId: string | 
         <CardHeader>
           <CardTitle className="text-base">Maintenance referral notifications</CardTitle>
           <CardDescription>
-            Choose how your service providers are notified and write your own wording. Leave a template empty to use the
-            standard Grow-Link message.
+            Choose how your service providers are notified and write your own wording. Leave a
+            template empty to use the standard Grow-Link message.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -123,64 +129,117 @@ export function ProviderNotificationSettingsCard({ userId }: { userId: string | 
             <Label>Preferred channels</Label>
             <div className="flex gap-6">
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={channels.includes("email")} onCheckedChange={(v) => toggleChannel("email", !!v)} />
+                <Checkbox
+                  checked={channels.includes("email")}
+                  onCheckedChange={(v) => toggleChannel("email", !!v)}
+                />
                 Email
               </label>
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={channels.includes("whatsapp")} onCheckedChange={(v) => toggleChannel("whatsapp", !!v)} />
+                <Checkbox
+                  checked={channels.includes("whatsapp")}
+                  onCheckedChange={(v) => toggleChannel("whatsapp", !!v)}
+                />
                 WhatsApp
               </label>
             </div>
-            {channels.length === 0 ? <p className="text-xs text-destructive">Select at least one channel.</p> : null}
+            {channels.length === 0 ? (
+              <p className="text-xs text-destructive">Select at least one channel.</p>
+            ) : null}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="pns-sender">Sender name</Label>
-              <Input id="pns-sender" value={senderName} onChange={(e) => setSenderName(e.target.value)} placeholder="e.g. Thohoyandou Residence" />
+              <Input
+                id="pns-sender"
+                value={senderName}
+                onChange={(e) => setSenderName(e.target.value)}
+                placeholder="e.g. Thohoyandou Residence"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pns-signoff">Sign-off</Label>
-              <Input id="pns-signoff" value={signOff} onChange={(e) => setSignOff(e.target.value)} placeholder="Thanks, the residence team" />
+              <Input
+                id="pns-signoff"
+                value={signOff}
+                onChange={(e) => setSignOff(e.target.value)}
+                placeholder="Thanks, the residence team"
+              />
             </div>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="pns-subject">Email subject</Label>
-            <Input id="pns-subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={SAMPLE_EMAIL_SUBJECT} />
+            <Input
+              id="pns-subject"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder={SAMPLE_EMAIL_SUBJECT}
+            />
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label htmlFor="pns-email">Email message</Label>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setEmailBody(SAMPLE_EMAIL_BODY)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setEmailBody(SAMPLE_EMAIL_BODY)}
+              >
                 <RotateCcw className="h-3.5 w-3.5 mr-1" /> Load sample
               </Button>
             </div>
-            <Textarea id="pns-email" rows={10} value={emailBody} onChange={(e) => setEmailBody(e.target.value)} placeholder={SAMPLE_EMAIL_BODY} />
+            <Textarea
+              id="pns-email"
+              rows={10}
+              value={emailBody}
+              onChange={(e) => setEmailBody(e.target.value)}
+              placeholder={SAMPLE_EMAIL_BODY}
+            />
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label htmlFor="pns-wa">WhatsApp message</Label>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setWaBody(SAMPLE_WHATSAPP_BODY)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setWaBody(SAMPLE_WHATSAPP_BODY)}
+              >
                 <RotateCcw className="h-3.5 w-3.5 mr-1" /> Load sample
               </Button>
             </div>
-            <Textarea id="pns-wa" rows={7} value={waBody} onChange={(e) => setWaBody(e.target.value)} placeholder={SAMPLE_WHATSAPP_BODY} />
+            <Textarea
+              id="pns-wa"
+              rows={7}
+              value={waBody}
+              onChange={(e) => setWaBody(e.target.value)}
+              placeholder={SAMPLE_WHATSAPP_BODY}
+            />
           </div>
 
           <div className="space-y-1.5">
             <Label>Available placeholders</Label>
             <div className="flex flex-wrap gap-1.5">
               {TEMPLATE_PLACEHOLDERS.map((p) => (
-                <Badge key={p} variant="outline" className="font-mono text-[11px]">{`{{${p}}}`}</Badge>
+                <Badge
+                  key={p}
+                  variant="outline"
+                  className="font-mono text-[11px]"
+                >{`{{${p}}}`}</Badge>
               ))}
             </div>
           </div>
 
           <Button onClick={() => save.mutate()} disabled={save.isPending || channels.length === 0}>
-            {save.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+            {save.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
             Save preferences
           </Button>
         </CardContent>
@@ -214,7 +273,9 @@ export function ProviderNotificationSettingsCard({ userId }: { userId: string | 
                 {renderProviderTemplate(waBody.trim() || SAMPLE_WHATSAPP_BODY, previewVars)}
               </pre>
             ) : (
-              <p className="text-sm text-muted-foreground">WhatsApp is switched off for referrals.</p>
+              <p className="text-sm text-muted-foreground">
+                WhatsApp is switched off for referrals.
+              </p>
             )}
           </div>
         </CardContent>

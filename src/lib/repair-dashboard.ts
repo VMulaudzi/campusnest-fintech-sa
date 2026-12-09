@@ -34,7 +34,12 @@ export const REPAIR_GROUP_LABEL: Record<RepairGroup, string> = {
   campus: "Campus buildings",
 };
 
-export type RepairResidence = { id: string; name: string; ownership?: string | null; group?: RepairGroup };
+export type RepairResidence = {
+  id: string;
+  name: string;
+  ownership?: string | null;
+  group?: RepairGroup;
+};
 export const groupOf = (r: RepairResidence): RepairGroup => r.group ?? asOwnership(r.ownership);
 
 /** Default target repair time when a campus item has none (matches isOverSla). */
@@ -45,9 +50,21 @@ const CAMPUS_DEFAULT_SLA_HOURS = 72;
  * due = reported + the item's target repair time (the Campus Maintenance "overdue" rule), and
  * "resolved" counts as completed.
  */
-export type RepairJob = IssueRow & { assignment_key?: string | null; assignment_label?: string | null; assigned_at?: string | null };
+export type RepairJob = IssueRow & {
+  assignment_key?: string | null;
+  assignment_label?: string | null;
+  assigned_at?: string | null;
+};
 
-export function campusIssueAsRepairJob(i: CampusIssue & { title?: string | null; trade?: string | null; team_id?: string | null; assigned_to?: string | null }, teamName?: string): RepairJob {
+export function campusIssueAsRepairJob(
+  i: CampusIssue & {
+    title?: string | null;
+    trade?: string | null;
+    team_id?: string | null;
+    assigned_to?: string | null;
+  },
+  teamName?: string,
+): RepairJob {
   const sla = findItem(i.item_code)?.slaHours ?? CAMPUS_DEFAULT_SLA_HOURS;
   return {
     id: i.id,
@@ -61,7 +78,8 @@ export function campusIssueAsRepairJob(i: CampusIssue & { title?: string | null;
     due_at: new Date(new Date(i.created_at).getTime() + sla * 3600000).toISOString(),
     provider_notes: null,
     assignment_key: i.team_id ?? i.assigned_to ?? null,
-    assignment_label: i.assigned_to || teamName || (i.team_id ? "Assigned campus team" : "Unassigned"),
+    assignment_label:
+      i.assigned_to || teamName || (i.team_id ? "Assigned campus team" : "Unassigned"),
   };
 }
 
@@ -116,11 +134,22 @@ function median(xs: number[]): number | null {
  * Figures for a set of jobs. Open and overdue count every open job whatever its age; completion
  * times use only jobs completed in the last `windowDays` days.
  */
-export function repairFigures(jobs: IssueRow[], windowDays: number, now = Date.now()): RepairFigures {
+export function repairFigures(
+  jobs: IssueRow[],
+  windowDays: number,
+  now = Date.now(),
+): RepairFigures {
   const open = jobs.filter((j) => !isResolved(j));
   const overdue = open.filter((j) => isOverdue(j, now));
   const since = now - windowDays * DAY;
-  const done = jobs.filter((j) => isResolved(j) && j.status !== "cancelled" && j.completed_at && new Date(j.completed_at).getTime() >= since && new Date(j.completed_at).getTime() <= now);
+  const done = jobs.filter(
+    (j) =>
+      isResolved(j) &&
+      j.status !== "cancelled" &&
+      j.completed_at &&
+      new Date(j.completed_at).getTime() >= since &&
+      new Date(j.completed_at).getTime() <= now,
+  );
   const days = done.map(completionDays).filter((d): d is number => d != null && Number.isFinite(d));
   const timed = done.map(completedOnTime).filter((x): x is boolean => x != null);
   const bands = { d2: 0, d7: 0, d14: 0, slow: 0 } as Record<BandKey, number>;
@@ -145,20 +174,57 @@ export function repairFigures(jobs: IssueRow[], windowDays: number, now = Date.n
 export type ResidenceRepairRow = RepairResidence & { group: RepairGroup; figures: RepairFigures };
 
 /** One row per residence, most overdue work first. */
-export function repairsByResidence(residences: RepairResidence[], jobs: IssueRow[], windowDays: number, now = Date.now()): ResidenceRepairRow[] {
+export function repairsByResidence(
+  residences: RepairResidence[],
+  jobs: IssueRow[],
+  windowDays: number,
+  now = Date.now(),
+): ResidenceRepairRow[] {
   return residences
-    .map((r) => ({ ...r, group: groupOf(r), figures: repairFigures(jobs.filter((j) => j.accommodation_id === r.id), windowDays, now) }))
-    .sort((a, b) => b.figures.overdue - a.figures.overdue || b.figures.open - a.figures.open || a.name.localeCompare(b.name));
+    .map((r) => ({
+      ...r,
+      group: groupOf(r),
+      figures: repairFigures(
+        jobs.filter((j) => j.accommodation_id === r.id),
+        windowDays,
+        now,
+      ),
+    }))
+    .sort(
+      (a, b) =>
+        b.figures.overdue - a.figures.overdue ||
+        b.figures.open - a.figures.open ||
+        a.name.localeCompare(b.name),
+    );
 }
 
-export type GroupRepairs = { group: RepairGroup; residences: number; figures: RepairFigures; overdueSharePct: number | null };
+export type GroupRepairs = {
+  group: RepairGroup;
+  residences: number;
+  figures: RepairFigures;
+  overdueSharePct: number | null;
+};
 
 /** Totals per group (private / university-owned / campus), each worked out from that group's own jobs (not an average of averages). */
-export function repairsByGroup(residences: RepairResidence[], jobs: IssueRow[], windowDays: number, now = Date.now()): Record<RepairGroup, GroupRepairs> {
+export function repairsByGroup(
+  residences: RepairResidence[],
+  jobs: IssueRow[],
+  windowDays: number,
+  now = Date.now(),
+): Record<RepairGroup, GroupRepairs> {
   const one = (group: RepairGroup): GroupRepairs => {
     const ids = new Set(residences.filter((r) => groupOf(r) === group).map((r) => r.id));
-    const figures = repairFigures(jobs.filter((j) => ids.has(j.accommodation_id)), windowDays, now);
-    return { group, residences: ids.size, figures, overdueSharePct: pct(figures.overdue, figures.open) };
+    const figures = repairFigures(
+      jobs.filter((j) => ids.has(j.accommodation_id)),
+      windowDays,
+      now,
+    );
+    return {
+      group,
+      residences: ids.size,
+      figures,
+      overdueSharePct: pct(figures.overdue, figures.open),
+    };
   };
   return { private: one("private"), university: one("university"), campus: one("campus") };
 }
@@ -166,13 +232,19 @@ export function repairsByGroup(residences: RepairResidence[], jobs: IssueRow[], 
 export type OverdueJob = IssueRow & { residence: string; group: RepairGroup; daysOverdue: number };
 
 /** Every overdue job, longest overdue first. */
-export function overdueJobs(residences: RepairResidence[], jobs: IssueRow[], now = Date.now()): OverdueJob[] {
+export function overdueJobs(
+  residences: RepairResidence[],
+  jobs: IssueRow[],
+  now = Date.now(),
+): OverdueJob[] {
   const byId = new Map(residences.map((r) => [r.id, r]));
   return jobs
     .filter((j) => byId.has(j.accommodation_id) && isOverdue(j, now))
     .flatMap((j) => {
       const r = byId.get(j.accommodation_id);
-      return r ? [{ ...j, residence: r.name, group: groupOf(r), daysOverdue: daysOverdue(j, now) }] : [];
+      return r
+        ? [{ ...j, residence: r.name, group: groupOf(r), daysOverdue: daysOverdue(j, now) }]
+        : [];
     })
     .sort((a, b) => b.daysOverdue - a.daysOverdue || a.residence.localeCompare(b.residence));
 }
@@ -184,16 +256,27 @@ export function assignmentAnalytics(jobs: RepairJob[], windowDays: number, now =
     const key = j.assignment_key || "unassigned";
     const existing = groups.get(key);
     if (existing) existing.jobs.push(j);
-    else groups.set(key, { label: j.assignment_label || (j.assignment_key ? "Assigned provider" : "Unassigned"), jobs: [j] });
+    else
+      groups.set(key, {
+        label: j.assignment_label || (j.assignment_key ? "Assigned provider" : "Unassigned"),
+        jobs: [j],
+      });
   }
-  return [...groups.entries()].map(([key, g]) => ({ key, label: g.label, requests: g.jobs.length, ...repairFigures(g.jobs, windowDays, now) }))
+  return [...groups.entries()]
+    .map(([key, g]) => ({
+      key,
+      label: g.label,
+      requests: g.jobs.length,
+      ...repairFigures(g.jobs, windowDays, now),
+    }))
     .sort((a, b) => b.open - a.open || a.label.localeCompare(b.label));
 }
 
 /** Requests and actual completions per SA calendar month; assignment dates only where recorded. */
 export function repairActivity(jobs: RepairJob[], now = Date.now()) {
   const sa = new Date(now + 2 * 3600000);
-  const keyOf = (date: string) => new Date(new Date(date).getTime() + 2 * 3600000).toISOString().slice(0, 7);
+  const keyOf = (date: string) =>
+    new Date(new Date(date).getTime() + 2 * 3600000).toISOString().slice(0, 7);
   return Array.from({ length: 6 }, (_, ix) => {
     const date = new Date(Date.UTC(sa.getUTCFullYear(), sa.getUTCMonth() - 5 + ix, 1));
     const key = date.toISOString().slice(0, 7);
@@ -201,7 +284,13 @@ export function repairActivity(jobs: RepairJob[], now = Date.now()) {
       month: date.toLocaleDateString("en-ZA", { month: "short", year: "2-digit", timeZone: "UTC" }),
       requests: jobs.filter((j) => keyOf(j.created_at) === key).length,
       assignments: jobs.filter((j) => j.assigned_at && keyOf(j.assigned_at) === key).length,
-      completions: jobs.filter((j) => j.status !== "cancelled" && isResolved(j) && j.completed_at && keyOf(j.completed_at) === key).length,
+      completions: jobs.filter(
+        (j) =>
+          j.status !== "cancelled" &&
+          isResolved(j) &&
+          j.completed_at &&
+          keyOf(j.completed_at) === key,
+      ).length,
     };
   });
 }

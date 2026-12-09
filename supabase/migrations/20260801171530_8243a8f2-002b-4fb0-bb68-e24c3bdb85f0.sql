@@ -1,6 +1,8 @@
 -- ============================================================
 -- Sign-in attempt tracking + lockout
 -- ============================================================
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+
 CREATE TABLE public.login_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text NOT NULL,

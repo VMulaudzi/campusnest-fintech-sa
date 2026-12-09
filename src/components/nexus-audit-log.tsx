@@ -4,7 +4,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { History, RefreshCw } from "lucide-react";
@@ -77,7 +83,11 @@ export function NexusAuditLog() {
       if (scope === "draft" && r.entity === "scrape_source") return false;
       if (scope === "scrape_source" && r.entity !== "scrape_source") return false;
       if (!q) return true;
-      return [r.summary, r.entity_label, r.actor_email, r.action].filter(Boolean).join(" ").toLowerCase().includes(q);
+      return [r.summary, r.entity_label, r.actor_email, r.action]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
     });
   }, [data, scope, search, clearance]);
 
@@ -90,7 +100,8 @@ export function NexusAuditLog() {
               <History className="h-4 w-4 text-muted-foreground" /> Audit log
             </CardTitle>
             <CardDescription>
-              Every publish, discard and edit on staged drafts, plus every scrape source change — with who did it and when.
+              Every publish, discard and edit on staged drafts, plus every scrape source change —
+              with who did it and when.
             </CardDescription>
           </div>
           <Button
@@ -131,17 +142,25 @@ export function NexusAuditLog() {
             The Nexus audit log is restricted to authorised roles.
           </p>
         ) : error ? (
-          <p className="text-sm text-destructive">{error instanceof Error ? error.message : "Could not load the audit log"}</p>
+          <p className="text-sm text-destructive">
+            {error instanceof Error ? error.message : "Could not load the audit log"}
+          </p>
         ) : rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">No activity recorded yet.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            No activity recorded yet.
+          </p>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {rows.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={ACTION_TONE[r.action] ?? "secondary"}>{r.action.replace(/_/g, " ")}</Badge>
-                    <span className="text-xs text-muted-foreground">{ENTITY_LABELS[r.entity] ?? r.entity}</span>
+                    <Badge variant={ACTION_TONE[r.action] ?? "secondary"}>
+                      {r.action.replace(/_/g, " ")}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {ENTITY_LABELS[r.entity] ?? r.entity}
+                    </span>
                   </div>
                   <p className="mt-1 text-sm">{r.summary}</p>
                 </div>

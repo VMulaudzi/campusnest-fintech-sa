@@ -37,7 +37,11 @@ export type QuotationInput = {
   notes?: string | null;
 };
 
-export function buildQuotationEmail(q: QuotationInput): { subject: string; html: string; text: string } {
+export function buildQuotationEmail(q: QuotationInput): {
+  subject: string;
+  html: string;
+  text: string;
+} {
   const annual = q.monthlyFee * 12;
   const subject = `Grow-Link quotation ${q.quoteNumber} — ${q.propertyName}`;
 
@@ -101,7 +105,10 @@ function row(label: string, value: string) {
 }
 
 export function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string,
+  );
 }
 
 export function makeQuoteNumber(applicationId: string, date = new Date()) {

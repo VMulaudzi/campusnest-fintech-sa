@@ -1,0 +1,1 @@
+ALTER TYPE public.opportunity_source ADD VALUE IF NOT EXISTS 'alumni';

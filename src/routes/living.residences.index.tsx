@@ -8,9 +8,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { MembersOnlyGate } from "@/components/members-only-gate";
-import { Loader2, MapPin, ShieldCheck, DoorOpen, Search, ImageOff } from "lucide-react";
+import { Loader2, MapPin, ShieldCheck, DoorOpen, Search } from "lucide-react";
 
 export const Route = createFileRoute("/living/residences/")({
   head: () => ({
@@ -24,7 +30,8 @@ export const Route = createFileRoute("/living/residences/")({
       { property: "og:title", content: "Browse accredited student residences — Grow-Link" },
       {
         property: "og:description",
-        content: "Photos, address, room counts and amenities for every accredited residence managed on Grow-Link.",
+        content:
+          "Photos, address, room counts and amenities for every accredited residence managed on Grow-Link.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -51,13 +58,24 @@ type Residence = {
   has_transport_service: boolean | null;
 };
 
-function PhotoStrip({ photos, name, accommodationId }: { photos: string[]; name: string; accommodationId?: string }) {
+function PhotoStrip({
+  photos,
+  name,
+  accommodationId,
+}: {
+  photos: string[];
+  name: string;
+  accommodationId?: string;
+}) {
   const signed = useSignedPhotos(photos, accommodationId);
   if (photos.length === 0) {
     return (
-      <div className="flex aspect-[4/3] w-full items-center justify-center rounded-md bg-muted text-muted-foreground sm:w-56">
-        <ImageOff className="h-5 w-5" />
-      </div>
+      <img
+        src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=900&auto=format&fit=crop"
+        alt={`${name} student residence`}
+        loading="lazy"
+        className="aspect-[4/3] w-full object-cover sm:w-56"
+      />
     );
   }
   const [hero, ...rest] = photos;
@@ -65,7 +83,12 @@ function PhotoStrip({ photos, name, accommodationId }: { photos: string[]; name:
     <div className="w-full shrink-0 sm:w-56">
       <div className="overflow-hidden rounded-md bg-muted">
         {signed.data?.[hero] ? (
-          <img src={signed.data[hero]} alt={`${name} exterior`} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+          <img
+            src={signed.data[hero]}
+            alt={`${name} exterior`}
+            loading="lazy"
+            className="aspect-[4/3] w-full object-cover"
+          />
         ) : (
           <div className="flex aspect-[4/3] items-center justify-center">
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -77,7 +100,12 @@ function PhotoStrip({ photos, name, accommodationId }: { photos: string[]; name:
           {rest.slice(0, 3).map((p) => (
             <div key={p} className="overflow-hidden rounded bg-muted">
               {signed.data?.[p] ? (
-                <img src={signed.data[p]} alt={`${name} photo`} loading="lazy" className="aspect-square w-full object-cover" />
+                <img
+                  src={signed.data[p]}
+                  alt={`${name} photo`}
+                  loading="lazy"
+                  className="aspect-square w-full object-cover"
+                />
               ) : (
                 <div className="aspect-square w-full" />
               )}
@@ -103,7 +131,8 @@ function ResidencesPage() {
 
   const unis = useQuery({
     queryKey: ["residences-universities"],
-    queryFn: async () => (await supabase.from("universities").select("id, name").order("name")).data ?? [],
+    queryFn: async () =>
+      (await supabase.from("universities").select("id, name").order("name")).data ?? [],
   });
 
   const q = useQuery({
@@ -151,7 +180,8 @@ function ResidencesPage() {
       const campus = r.campus_id ? campusById.get(r.campus_id) : null;
       if (universityId !== "all") {
         const linked = unisByAccommodation.get(r.id);
-        const matches = campus?.university_id === universityId || Boolean(linked?.has(universityId));
+        const matches =
+          campus?.university_id === universityId || Boolean(linked?.has(universityId));
         if (!matches) return false;
       }
       if (!t) return true;
@@ -161,11 +191,14 @@ function ResidencesPage() {
     });
   }, [q.data?.residences, campusById, unisByAccommodation, term, universityId]);
 
-
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-      <p className="text-xs font-semibold uppercase tracking-wider text-success-ink">Grow-Link Student Living</p>
-      <h1 className="mt-2 font-serif text-3xl font-semibold text-primary sm:text-4xl">Browse accredited residences</h1>
+      <p className="text-xs font-semibold uppercase tracking-wider text-success-ink">
+        Grow-Link Student Living
+      </p>
+      <h1 className="mt-2 font-serif text-3xl font-semibold text-primary sm:text-4xl">
+        Browse accredited residences
+      </h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">
         Every residence below is accredited and managed on Grow-Link. Compare photos, location, room
         counts and amenities, then apply straight from the listing.
@@ -185,11 +218,15 @@ function ResidencesPage() {
           <div>
             <Label>University</Label>
             <Select value={universityId} onValueChange={setUniversityId}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All universities</SelectItem>
                 {(unis.data ?? []).map((u) => (
-                  <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                  <SelectItem key={u.id} value={u.id}>
+                    {u.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -198,14 +235,18 @@ function ResidencesPage() {
       </Card>
 
       {q.isLoading ? (
-        <div className="flex justify-center py-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        <div className="flex justify-center py-16">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
       ) : filtered.length === 0 ? (
         <Card className="mt-8">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
             No accredited residences match your search yet.
             <div className="mt-4">
               <Button asChild variant="outline" size="sm">
-                <Link to="/living/find"><Search className="mr-1 h-4 w-4" /> Search wider</Link>
+                <Link to="/living/find">
+                  <Search className="mr-1 h-4 w-4" /> Search wider
+                </Link>
               </Button>
             </div>
           </CardContent>
@@ -222,11 +263,19 @@ function ResidencesPage() {
               <Card key={r.id} className="border-border/70">
                 <CardContent className="flex flex-col gap-5 p-5 sm:flex-row">
                   <Link to="/living/residences/$id" params={{ id: r.id }} className="shrink-0">
-                    <PhotoStrip photos={(r.photos ?? []).slice(0, 4)} name={r.name} accommodationId={r.id} />
+                    <PhotoStrip
+                      photos={(r.photos ?? []).slice(0, 4)}
+                      name={r.name}
+                      accommodationId={r.id}
+                    />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link to="/living/residences/$id" params={{ id: r.id }} className="font-semibold text-primary underline underline-offset-2">
+                      <Link
+                        to="/living/residences/$id"
+                        params={{ id: r.id }}
+                        className="font-semibold text-primary underline underline-offset-2"
+                      >
                         {r.name}
                       </Link>
                       <Badge className="bg-success text-success-foreground">
@@ -239,30 +288,39 @@ function ResidencesPage() {
                       <span>
                         {r.address ?? "Address on request"}
                         {campus ? ` · ${campus.name}` : ""}
-                        {r.distance_from_campus_km != null ? ` · ${r.distance_from_campus_km} km from campus` : ""}
+                        {r.distance_from_campus_km != null
+                          ? ` · ${r.distance_from_campus_km} km from campus`
+                          : ""}
                       </span>
                     </p>
                     <p className="mt-2 flex items-center gap-1 text-sm">
                       <DoorOpen className="h-3.5 w-3.5 text-muted-foreground" />
                       {r.total_rooms ?? 0} room{r.total_rooms === 1 ? "" : "s"}
                     </p>
-                    {r.description && <p className="mt-2 text-sm text-muted-foreground">{r.description}</p>}
+                    {r.description && (
+                      <p className="mt-2 text-sm text-muted-foreground">{r.description}</p>
+                    )}
                     {amenities.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {amenities.map((a) => (
-                          <Badge key={a} variant="outline" className="font-normal">{a}</Badge>
+                          <Badge key={a} variant="outline" className="font-normal">
+                            {a}
+                          </Badge>
                         ))}
                       </div>
                     )}
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Button asChild size="sm">
-                        <Link to="/living/residences/$id" params={{ id: r.id }}>View photos & details</Link>
+                        <Link to="/living/residences/$id" params={{ id: r.id }}>
+                          View photos & details
+                        </Link>
                       </Button>
                       <Button asChild size="sm" variant="outline">
-                        <Link to="/portal/housing/apply" search={{ accommodation: r.id }}>Apply for this residence</Link>
+                        <Link to="/portal/housing/apply" search={{ accommodation: r.id }}>
+                          Apply for this residence
+                        </Link>
                       </Button>
                     </div>
-
                   </div>
                 </CardContent>
               </Card>

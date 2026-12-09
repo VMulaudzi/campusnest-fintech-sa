@@ -4,57 +4,53 @@ import { resetConsent } from "@/lib/cookie-consent";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border/60 bg-secondary/60">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4">
+    <footer className="gl-public-footer">
+      <div className="mx-auto grid max-w-[1520px] gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_.7fr_.7fr_1fr]">
         <div>
-          <div className="flex items-center gap-2">
-            <img src={BRAND_LOGO_URL} alt="Grow-Link" className="h-8 w-auto object-contain" />
+          <div className="flex items-center gap-3">
+            <img src={BRAND_LOGO_URL} alt="Grow-Link" className="h-9 w-9 object-contain brightness-0 invert" />
+            <span className="gl-nav-wordmark text-white">Grow-Link</span>
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">
-            At Grow-Link, every connection creates opportunity. Connect. Grow. Achieve.
+          <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/65">
+            Live well, fund your studies, get supported and start your career — one calm, connected ecosystem built around you.
           </p>
         </div>
         <div>
-          <p className="text-sm font-semibold">Platform</p>
-          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li><Link to="/solutions" className="hover:text-foreground">Solutions</Link></li>
-            <li><Link to="/funders" className="hover:text-foreground">For funders</Link></li>
-            <li><Link to="/living/partners" className="hover:text-foreground">For universities</Link></li>
-            <li><Link to="/providers/register" className="hover:text-foreground">For service providers</Link></li>
-            <li><Link to="/about" className="hover:text-foreground">About us</Link></li>
+          <p className="gl-footer-heading">Ecosystem</p>
+          <ul className="gl-footer-links mt-5">
+            <li><Link to="/living">Student Living</Link></li>
+            <li><Link to="/pay">Grow-Link Pay</Link></li>
+            <li><Link to="/nexus">Nexus Network</Link></li>
+            <li><Link to="/thrive">Success Thrive</Link></li>
           </ul>
         </div>
         <div>
-          <p className="text-sm font-semibold">Get started</p>
-          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li><Link to="/demo" className="hover:text-foreground">Watch the demo</Link></li>
-            <li><Link to="/contact" className="hover:text-foreground">Request a demo</Link></li>
-            <li><Link to="/auth" className="hover:text-foreground">Admin sign in</Link></li>
+          <p className="gl-footer-heading">Company</p>
+          <ul className="gl-footer-links mt-5">
+            <li><Link to="/about">About us</Link></li>
+            <li><Link to="/solutions">Solutions</Link></li>
+            <li><Link to="/funders">For funders</Link></li>
+            <li><Link to="/providers/register">For providers</Link></li>
           </ul>
         </div>
         <div>
-          <p className="text-sm font-semibold">Contact</p>
-          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li>hello@grow-link.co.za</li>
-            <li>Johannesburg, South Africa</li>
+          <p className="gl-footer-heading">Get started</p>
+          <ul className="gl-footer-links mt-5">
+            <li><Link to="/demo">Watch the films</Link></li>
+            <li><Link to="/contact">Request a demo</Link></li>
+            <li><Link to="/auth" search={{ mode: "signup" as const }}>Join the ecosystem</Link></li>
+            <li><button type="button" onClick={resetConsent}>Cookie settings</button></li>
           </ul>
         </div>
       </div>
-      <div className="border-t border-border/60">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} Grow-Link. All rights reserved.</p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={resetConsent} className="underline underline-offset-2 hover:text-foreground">
-              Cookie settings
-            </button>
-            <Link to="/terms-of-use" className="underline underline-offset-2 hover:text-foreground">
-              Terms of use
-            </Link>
-            <Link to="/privacy-policy" className="underline underline-offset-2 hover:text-foreground">
-              Privacy policy
-            </Link>
-            <p>Aligned with the Accommodation Accreditation Framework.</p>
+      <div className="border-t border-white/15">
+        <div className="gl-footer-bottom mx-auto flex max-w-[1520px] flex-col items-start justify-between gap-3 px-4 py-5 sm:px-6 md:flex-row md:items-center">
+          <p>© {new Date().getFullYear()} Grow-Link / NextGen Dept</p>
+          <div className="flex flex-wrap gap-4">
+            <Link to="/terms-of-use">Terms of use</Link>
+            <Link to="/privacy-policy">Privacy policy</Link>
           </div>
+          <p>Johannesburg, South Africa</p>
         </div>
       </div>
     </footer>

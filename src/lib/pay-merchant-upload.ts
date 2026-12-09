@@ -8,6 +8,16 @@
 export const MERCHANT_TYPES = ["accommodation_provider", "university", "other"] as const;
 export const MERCHANT_BANK_STATUSES = ["pending", "verified", "failed"] as const;
 export const MERCHANT_STATUSES = ["active", "suspended", "closed"] as const;
+export type MerchantType = (typeof MERCHANT_TYPES)[number];
+export type MerchantBankStatus = (typeof MERCHANT_BANK_STATUSES)[number];
+export type MerchantStatus = (typeof MERCHANT_STATUSES)[number];
+
+const isMerchantType = (value: string): value is MerchantType =>
+  MERCHANT_TYPES.some((item) => item === value);
+const isMerchantBankStatus = (value: string): value is MerchantBankStatus =>
+  MERCHANT_BANK_STATUSES.some((item) => item === value);
+const isMerchantStatus = (value: string): value is MerchantStatus =>
+  MERCHANT_STATUSES.some((item) => item === value);
 
 export const MERCHANT_HEADERS = [
   "Merchant Code",
@@ -53,11 +63,14 @@ const KEY_BY_HEADER: Record<string, string> = {
 
 export type MerchantRowInput = Record<string, unknown> & { sourceRow?: number };
 
-export function mapMerchantRecord(record: Record<string, unknown>, sourceRow: number): MerchantRowInput {
+export function mapMerchantRecord(
+  record: Record<string, unknown>,
+  sourceRow: number,
+): MerchantRowInput {
   const out: MerchantRowInput = { sourceRow };
   for (const [header, value] of Object.entries(record)) {
     const key = KEY_BY_HEADER[header.toLowerCase().replace(/[_-]+/g, " ").trim()];
-    if (key) (out as any)[key] = value;
+    if (key) Object.assign(out, { [key]: value });
   }
   return out;
 }
@@ -82,7 +95,7 @@ export type CleanMerchantRow = {
   sourceRow: number;
   merchantCode: string | null;
   name: string;
-  merchantType: string;
+  merchantType: MerchantType;
   residenceName: string | null;
   contactName: string | null;
   contactEmail: string | null;
@@ -92,8 +105,8 @@ export type CleanMerchantRow = {
   accountNumberLast4: string | null;
   branchCode: string | null;
   bankReference: string | null;
-  bankStatus: string;
-  status: string;
+  bankStatus: MerchantBankStatus;
+  status: MerchantStatus;
   notes: string | null;
 };
 
@@ -106,52 +119,84 @@ export function validateMerchantRow(
   const errors: MerchantNote[] = [];
   const warnings: MerchantNote[] = [];
 
-  const name = s(input['name']);
+  const name = s(input["name"]);
   if (!name) errors.push({ field: "Merchant Name", message: "The merchant name is missing." });
 
-  const merchantCode = s(input['merchantCode']);
+  const merchantCode = s(input["merchantCode"]);
 
-  let merchantType = s(input['merchantType'])?.toLowerCase().replace(/[\s-]+/g, "_") ?? "accommodation_provider";
-  if (merchantType === "provider" || merchantType === "accommodation") merchantType = "accommodation_provider";
-  if (merchantType === "institution") merchantType = "university";
-  if (!MERCHANT_TYPES.includes(merchantType as any)) {
+  const merchantType =
+    s(input["merchantType"])
+      ?.toLowerCase()
+      .replace(/[\s-]+/g, "_") ?? "accommodation_provider";
+  const normalizedMerchantType =
+    merchantType === "provider" || merchantType === "accommodation"
+      ? "accommodation_provider"
+      : merchantType === "institution"
+        ? "university"
+        : merchantType;
+  if (!isMerchantType(normalizedMerchantType)) {
     errors.push({
       field: "Merchant Type",
-      message: `"${String(input['merchantType'])}" is not a merchant type. Use accommodation provider, university or other.`,
+      message: `"${String(input["merchantType"])}" is not a merchant type. Use accommodation provider, university or other.`,
     });
   }
 
-  const contactEmail = s(input['contactEmail']);
+  const contactEmail = s(input["contactEmail"]);
   if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))
-    errors.push({ field: "Contact Email", message: `"${contactEmail}" is not a valid email address.` });
+    errors.push({
+      field: "Contact Email",
+      message: `"${contactEmail}" is not a valid email address.`,
+    });
 
-  const accountNumber = s(input['accountNumber'])?.replace(/[\s-]/g, "") ?? null;
+  const accountNumber = s(input["accountNumber"])?.replace(/[\s-]/g, "") ?? null;
   if (accountNumber && !/^\d{4,20}$/.test(accountNumber))
-    errors.push({ field: "Account Number", message: "The account number should contain digits only." });
+    errors.push({
+      field: "Account Number",
+      message: "The account number should contain digits only.",
+    });
   const accountNumberLast4 = accountNumber ? accountNumber.slice(-4) : null;
 
-  const bankName = s(input['bankName']);
-  const accountHolder = s(input['accountHolder']);
-  const branchCode = s(input['branchCode']);
+  const bankName = s(input["bankName"]);
+  const accountHolder = s(input["accountHolder"]);
+  const branchCode = s(input["branchCode"]);
   if (branchCode && !/^\d{3,8}$/.test(branchCode))
     errors.push({ field: "Branch Code", message: "The branch code should be 3–8 digits." });
 
   if (!bankName || !accountHolder || !accountNumberLast4)
     warnings.push({
       field: "Banking",
-      message: "Banking details are incomplete — accommodation payments to this merchant cannot be released yet.",
+      message:
+        "Banking details are incomplete — accommodation payments to this merchant cannot be released yet.",
     });
 
-  let bankStatus = s(input['bankStatus'])?.toLowerCase() ?? "pending";
-  if (!MERCHANT_BANK_STATUSES.includes(bankStatus as any)) {
-    errors.push({ field: "Bank Status", message: `"${bankStatus}" is not a bank status. Use pending, verified or failed.` });
-    bankStatus = "pending";
+  const rawBankStatus = s(input["bankStatus"])?.toLowerCase() ?? "pending";
+  let bankStatus: MerchantBankStatus = "pending";
+  if (isMerchantBankStatus(rawBankStatus)) {
+    if (rawBankStatus === "verified") {
+      warnings.push({
+        field: "Bank Status",
+        message:
+          "Imported verification claims are not accepted. The account will remain pending until a bank provider verifies ownership.",
+      });
+    } else {
+      bankStatus = rawBankStatus;
+    }
+  } else {
+    errors.push({
+      field: "Bank Status",
+      message: `"${rawBankStatus}" is not a bank status. Use pending, verified or failed.`,
+    });
   }
 
-  let status = s(input['status'])?.toLowerCase() ?? "active";
-  if (!MERCHANT_STATUSES.includes(status as any)) {
-    errors.push({ field: "Merchant Status", message: `"${status}" is not a status. Use active, suspended or closed.` });
-    status = "active";
+  const rawStatus = s(input["status"])?.toLowerCase() ?? "active";
+  let status: MerchantStatus = "active";
+  if (isMerchantStatus(rawStatus)) {
+    status = rawStatus;
+  } else {
+    errors.push({
+      field: "Merchant Status",
+      message: `"${rawStatus}" is not a status. Use active, suspended or closed.`,
+    });
   }
 
   if (errors.length) return { row: null, errors, warnings };
@@ -161,19 +206,21 @@ export function validateMerchantRow(
       sourceRow,
       merchantCode,
       name: name!,
-      merchantType,
-      residenceName: s(input['residenceName']),
-      contactName: s(input['contactName']),
+      merchantType: isMerchantType(normalizedMerchantType)
+        ? normalizedMerchantType
+        : "accommodation_provider",
+      residenceName: s(input["residenceName"]),
+      contactName: s(input["contactName"]),
       contactEmail,
-      contactPhone: s(input['contactPhone']),
+      contactPhone: s(input["contactPhone"]),
       bankName,
       accountHolder,
       accountNumberLast4,
       branchCode,
-      bankReference: s(input['bankReference']),
+      bankReference: s(input["bankReference"]),
       bankStatus,
       status,
-      notes: s(input['notes']),
+      notes: s(input["notes"]),
     },
     errors,
     warnings,
@@ -227,7 +274,7 @@ export function merchantTemplateRows() {
       "Account Number": "1234567890",
       "Branch Code": "051001",
       "Bank Reference": "885P Rent",
-      "Bank Status": "verified",
+      "Bank Status": "pending",
       "Merchant Status": "active",
       Notes: "",
     },
@@ -244,7 +291,7 @@ export function merchantTemplateRows() {
       "Account Number": "4055512345",
       "Branch Code": "632005",
       "Bank Reference": "45P Rents",
-      "Bank Status": "verified",
+      "Bank Status": "pending",
       "Merchant Status": "active",
       Notes: "",
     },
@@ -261,7 +308,7 @@ export function merchantTemplateRows() {
       "Account Number": "4055512346",
       "Branch Code": "632005",
       "Bank Reference": "UNIVEN-TUITION",
-      "Bank Status": "verified",
+      "Bank Status": "pending",
       "Merchant Status": "active",
       Notes: "",
     },

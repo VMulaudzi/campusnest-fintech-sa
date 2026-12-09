@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatRatio, minimumOutcome, ratioOutcome, requiredUnits, selectableStatuses } from "@/lib/accreditation-ratios";
+import {
+  formatRatio,
+  minimumOutcome,
+  ratioOutcome,
+  requiredUnits,
+  selectableStatuses,
+} from "@/lib/accreditation-ratios";
 
 describe("NSFAS facility ratios", () => {
   it("5 students per shower: 120 students need 24 showers", () => {

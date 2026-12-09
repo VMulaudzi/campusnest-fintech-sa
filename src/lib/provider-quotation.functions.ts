@@ -22,10 +22,16 @@ function validate(input: unknown): SendProviderQuotationInput {
   if (!d || typeof d.applicationId !== "string" || d.applicationId.length < 10) {
     throw new Error("A valid application id is required");
   }
-  if (d.students != null && (!Number.isFinite(d.students) || d.students < 0 || d.students > 100000)) {
+  if (
+    d.students != null &&
+    (!Number.isFinite(d.students) || d.students < 0 || d.students > 100000)
+  ) {
     throw new Error("Student capacity is out of range");
   }
-  if (d.monthlyFee != null && (!Number.isFinite(d.monthlyFee) || d.monthlyFee < 0 || d.monthlyFee > 1000000)) {
+  if (
+    d.monthlyFee != null &&
+    (!Number.isFinite(d.monthlyFee) || d.monthlyFee < 0 || d.monthlyFee > 1000000)
+  ) {
     throw new Error("Fee is out of range");
   }
   return {
@@ -35,15 +41,6 @@ function validate(input: unknown): SendProviderQuotationInput {
     notes: typeof d.notes === "string" ? d.notes.slice(0, 1000) : null,
     approve: !!d.approve,
   };
-}
-
-async function assertReviewer(context: { supabase: any; userId: string }) {
-  const roleChecks = await Promise.all(
-    (["super_admin", "manager", "campus_admin", "finance_officer"] as const).map((r) =>
-      context.supabase.rpc("has_role", { _user_id: context.userId, _role: r }),
-    ),
-  );
-  if (!roleChecks.some((r) => r.data)) throw new Error("Forbidden");
 }
 
 /** Approve a provider application without sending any email or requiring payment. */
@@ -57,23 +54,30 @@ export const approveProviderApplication = createServerFn({ method: "POST" })
     return { applicationId: d.applicationId, monthlyFee: d.monthlyFee ?? null };
   })
   .handler(async ({ data, context }) => {
-    await assertReviewer(context as any);
-    // Final approval of provider applications is limited to Grow-Link staff, not campus admins.
-    const staff = await Promise.all(
-      (["super_admin", "manager", "finance_officer"] as const).map((r) =>
-        (context as any).supabase.rpc("has_role", { _user_id: (context as any).userId, _role: r }),
+    const { supabase, userId } = context;
+    const reviewers = await Promise.all(
+      (["super_admin", "manager", "campus_admin", "finance_officer"] as const).map((role) =>
+        supabase.rpc("has_role", { _user_id: userId, _role: role }),
       ),
     );
-    if (!staff.some((r: any) => r.data)) throw new Error("Forbidden");
+    if (!reviewers.some((result) => result.data)) throw new Error("Forbidden");
+    // Final approval of provider applications is limited to Grow-Link staff, not campus admins.
+    const staff = await Promise.all(
+      (["super_admin", "manager", "finance_officer"] as const).map((role) =>
+        supabase.rpc("has_role", { _user_id: userId, _role: role }),
+      ),
+    );
+    if (!staff.some((result) => result.data)) throw new Error("Forbidden");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date();
-    const fee = data.monthlyFee != null && Number.isFinite(data.monthlyFee) ? data.monthlyFee : null;
+    const fee =
+      data.monthlyFee != null && Number.isFinite(data.monthlyFee) ? data.monthlyFee : null;
     const { error } = await supabaseAdmin
       .from("provider_applications")
       .update({
         status: "approved",
         reviewed_at: now.toISOString(),
-        reviewed_by: context.userId,
+        reviewed_by: userId,
         ...(fee != null ? { agreed_fee_per_student: fee } : {}),
       })
       .eq("id", data.applicationId);
@@ -141,7 +145,10 @@ export const sendProviderQuotation = createServerFn({ method: "POST" })
 
     const to = app.contact_email?.trim().toLowerCase();
 
-    const log = async (status: string, extra: { providerRef?: string | null; error?: string | null }) => {
+    const log = async (
+      status: string,
+      extra: { providerRef?: string | null; error?: string | null },
+    ) => {
       await supabaseAdmin.from("message_log").insert({
         channel: "email",
         recipient: to ?? "unknown",

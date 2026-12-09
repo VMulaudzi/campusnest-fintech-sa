@@ -3,41 +3,72 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { notifyRoomAllocated } from "@/lib/allocation-notify";
 import { supabase } from "@/integrations/supabase/client";
-import { assertNoDoubleBooking, assertStudentNotDoubleAllocated, friendlyAllocationError } from "@/lib/allocation-conflicts";
+import {
+  assertNoDoubleBooking,
+  assertStudentNotDoubleAllocated,
+  friendlyAllocationError,
+} from "@/lib/allocation-conflicts";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { CheckCircle2, KeyRound, ClipboardCheck, Circle } from "lucide-react";
 import { toast } from "sonner";
 
 type Status =
-  | "submitted" | "under_review" | "approved" | "rejected"
-  | "waitlisted" | "withdrawn" | "room_allocated";
+  | "submitted"
+  | "under_review"
+  | "approved"
+  | "rejected"
+  | "waitlisted"
+  | "withdrawn"
+  | "room_allocated";
 
 type AppRow = {
-  id: string; student_id: string; status: Status; academic_year: number;
-  accommodation_id: string | null; preferred_campus_id: string | null;
+  id: string;
+  student_id: string;
+  status: Status;
+  academic_year: number;
+  accommodation_id: string | null;
+  preferred_campus_id: string | null;
 };
 
 type AllocRow = {
-  id: string; status: string; lease_start: string; lease_end: string;
-  bed_label: string | null; monthly_rate: number;
+  id: string;
+  status: string;
+  lease_start: string;
+  lease_end: string;
+  bed_label: string | null;
+  monthly_rate: number;
   rooms?: { room_number: string; accommodations?: { name: string } | null } | null;
 };
 
 type RoomOpt = {
-  id: string; room_number: string; room_type: string; capacity: number;
-  monthly_rate: number | null; accommodation_id: string;
+  id: string;
+  room_number: string;
+  room_type: string;
+  capacity: number;
+  monthly_rate: number | null;
+  accommodation_id: string;
   accommodations?: { name: string } | null;
-  taken: number; beds_taken: string[];
+  taken: number;
+  beds_taken: string[];
 };
 
 const STATUS_BADGE: Record<Status, string> = {
@@ -54,13 +85,18 @@ const STATUS_BADGE: Record<Status, string> = {
 function pathToApproved(from: Status): Status[] {
   switch (from) {
     case "approved":
-    case "room_allocated": return [];
-    case "submitted": return ["under_review", "approved"];
+    case "room_allocated":
+      return [];
+    case "submitted":
+      return ["under_review", "approved"];
     case "under_review":
-    case "waitlisted": return ["approved"];
+    case "waitlisted":
+      return ["approved"];
     case "rejected":
-    case "withdrawn": return ["under_review", "approved"];
-    default: return ["approved"];
+    case "withdrawn":
+      return ["under_review", "approved"];
+    default:
+      return ["approved"];
   }
 }
 
@@ -71,7 +107,8 @@ const TS_FIELD: Partial<Record<Status, string>> = {
 };
 
 export function StudentHousingFlowDialog({
-  student, onClose,
+  student,
+  onClose,
 }: {
   student: { id: string; first_name: string; last_name: string; student_number?: string | null };
   onClose: () => void;
@@ -100,7 +137,9 @@ export function StudentHousingFlowDialog({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("allocations")
-        .select("id, status, lease_start, lease_end, bed_label, monthly_rate, rooms(room_number, accommodations(name))")
+        .select(
+          "id, status, lease_start, lease_end, bed_label, monthly_rate, rooms(room_number, accommodations(name))",
+        )
         .eq("student_id", student.id)
         .in("status", ["pending", "active"])
         .order("lease_start", { ascending: false })
@@ -128,7 +167,9 @@ export function StudentHousingFlowDialog({
       const [{ data: all, error }, { data: busy }] = await Promise.all([
         supabase
           .from("rooms")
-          .select("id, room_number, room_type, capacity, monthly_rate, accommodation_id, accommodations(name)")
+          .select(
+            "id, room_number, room_type, capacity, monthly_rate, accommodation_id, accommodations(name)",
+          )
           .order("room_number"),
         supabase
           .from("allocations")
@@ -158,7 +199,8 @@ export function StudentHousingFlowDialog({
   const selectedRoom = available.find((r) => r.id === roomId) ?? null;
   const bedOptions = useMemo(() => {
     if (!selectedRoom || selectedRoom.capacity <= 1) return [];
-    return ["A", "B", "C", "D"].slice(0, selectedRoom.capacity)
+    return ["A", "B", "C", "D"]
+      .slice(0, selectedRoom.capacity)
       .map((b) => ({ value: b, taken: selectedRoom.beds_taken.includes(b) }));
   }, [selectedRoom]);
 
@@ -171,7 +213,10 @@ export function StudentHousingFlowDialog({
         const payload: Record<string, unknown> = { status: step };
         const ts = TS_FIELD[step];
         if (ts) payload[ts] = new Date().toISOString();
-        const { error } = await supabase.from("applications").update(payload as never).eq("id", app.id);
+        const { error } = await supabase
+          .from("applications")
+          .update(payload as never)
+          .eq("id", app.id);
         if (error) throw error;
       }
     },
@@ -198,16 +243,20 @@ export function StudentHousingFlowDialog({
         leaseEnd,
         studentId: student.id,
       });
-      const { data, error } = await supabase.from("allocations").insert({
-        student_id: student.id,
-        room_id: roomId,
-        application_id: app?.id ?? null,
-        lease_start: start,
-        lease_end: leaseEnd,
-        monthly_rate: monthly,
-        status: "active",
-        bed_label: bed,
-      } as never).select("id").single();
+      const { data, error } = await supabase
+        .from("allocations")
+        .insert({
+          student_id: student.id,
+          room_id: roomId,
+          application_id: app?.id ?? null,
+          lease_start: start,
+          lease_end: leaseEnd,
+          monthly_rate: monthly,
+          status: "active",
+          bed_label: bed,
+        } as never)
+        .select("id")
+        .single();
       if (error) throw new Error(friendlyAllocationError(error));
       await notifyRoomAllocated(app?.id ?? null);
       return data.id as string;
@@ -236,7 +285,8 @@ export function StudentHousingFlowDialog({
       const { data, error } = await supabase
         .from("asset_verifications")
         .insert({ allocation_id: alloc.id, verification_type: "intake" } as never)
-        .select("id").single();
+        .select("id")
+        .single();
       if (error) throw error;
       return data.id as string;
     },
@@ -253,11 +303,15 @@ export function StudentHousingFlowDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" aria-busy={loading || approve.isPending || allocate.isPending || intake.isPending}>
+      <DialogContent
+        className="max-h-[90vh] max-w-2xl overflow-y-auto"
+        aria-busy={loading || approve.isPending || allocate.isPending || intake.isPending}
+      >
         <DialogHeader>
           <DialogTitle>Housing workflow — {name}</DialogTitle>
           <DialogDescription>
-            Approve the application, allocate a room and start the intake verification without leaving this page.
+            Approve the application, allocate a room and start the intake verification without
+            leaving this page.
           </DialogDescription>
         </DialogHeader>
 
@@ -280,20 +334,34 @@ export function StudentHousingFlowDialog({
             {/* Step 1 — approve */}
             <section className="rounded-lg border p-3">
               <div className="mb-2 flex items-center gap-2">
-                {approved ? <CheckCircle2 className="h-4 w-4 text-success-ink" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
+                {approved ? (
+                  <CheckCircle2 className="h-4 w-4 text-success-ink" />
+                ) : (
+                  <Circle className="h-4 w-4 text-muted-foreground" />
+                )}
                 <span className="font-medium">1. Approve application</span>
-                {app && <Badge className={STATUS_BADGE[app.status]}>{app.status.replace("_", " ")}</Badge>}
+                {app && (
+                  <Badge className={STATUS_BADGE[app.status]}>{app.status.replace("_", " ")}</Badge>
+                )}
               </div>
               {!app ? (
                 <p className="text-muted-foreground">
-                  No housing application on record for this student. Capture one on the Applications board first.
+                  No housing application on record for this student. Capture one on the Applications
+                  board first.
                 </p>
               ) : approved ? (
-                <p className="text-muted-foreground">Application for {app.academic_year} is approved.</p>
+                <p className="text-muted-foreground">
+                  Application for {app.academic_year} is approved.
+                </p>
               ) : (
                 <div className="flex items-center gap-3">
                   <p className="text-muted-foreground">Academic year {app.academic_year}</p>
-                  <Button size="sm" className="ml-auto" onClick={() => approve.mutate()} disabled={approve.isPending}>
+                  <Button
+                    size="sm"
+                    className="ml-auto"
+                    onClick={() => approve.mutate()}
+                    disabled={approve.isPending}
+                  >
                     <CheckCircle2 className="mr-2 h-4 w-4" />
                     {approve.isPending ? "Approving…" : "Approve now"}
                   </Button>
@@ -304,13 +372,20 @@ export function StudentHousingFlowDialog({
             {/* Step 2 — allocate */}
             <section className="rounded-lg border p-3">
               <div className="mb-2 flex items-center gap-2">
-                {alloc ? <CheckCircle2 className="h-4 w-4 text-success-ink" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
+                {alloc ? (
+                  <CheckCircle2 className="h-4 w-4 text-success-ink" />
+                ) : (
+                  <Circle className="h-4 w-4 text-muted-foreground" />
+                )}
                 <span className="font-medium">2. Allocate room</span>
               </div>
               {alloc ? (
                 <p className="text-muted-foreground">
                   {alloc.rooms?.accommodations?.name ?? "Residence"} · Room{" "}
-                  <span className="font-mono">{alloc.rooms?.room_number}{alloc.bed_label ? `-${alloc.bed_label}` : ""}</span>{" "}
+                  <span className="font-mono">
+                    {alloc.rooms?.room_number}
+                    {alloc.bed_label ? `-${alloc.bed_label}` : ""}
+                  </span>{" "}
                   · {alloc.lease_start} → {alloc.lease_end}
                 </p>
               ) : (
@@ -322,17 +397,34 @@ export function StudentHousingFlowDialog({
                     </div>
                     <div>
                       <Label className="text-xs">Lease end</Label>
-                      <Input type="date" value={leaseEnd} onChange={(e) => setEnd(e.target.value)} />
+                      <Input
+                        type="date"
+                        value={leaseEnd}
+                        onChange={(e) => setEnd(e.target.value)}
+                      />
                     </div>
                   </div>
                   <div>
                     <Label className="text-xs">Room</Label>
-                    <Select value={roomId} onValueChange={(v) => { setRoomId(v); setBedLabel(""); }}>
-                      <SelectTrigger><SelectValue placeholder={roomsQ.isLoading ? "Loading rooms…" : "Pick an available room"} /></SelectTrigger>
+                    <Select
+                      value={roomId}
+                      onValueChange={(v) => {
+                        setRoomId(v);
+                        setBedLabel("");
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={
+                            roomsQ.isLoading ? "Loading rooms…" : "Pick an available room"
+                          }
+                        />
+                      </SelectTrigger>
                       <SelectContent>
                         {available.map((r) => (
                           <SelectItem key={r.id} value={r.id}>
-                            {r.accommodations?.name ?? "Residence"} · {r.room_number} ({r.capacity - r.taken} free)
+                            {r.accommodations?.name ?? "Residence"} · {r.room_number} (
+                            {r.capacity - r.taken} free)
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -342,11 +434,14 @@ export function StudentHousingFlowDialog({
                     <div>
                       <Label className="text-xs">Bed</Label>
                       <Select value={bedLabel} onValueChange={setBedLabel}>
-                        <SelectTrigger><SelectValue placeholder="Pick a bed" /></SelectTrigger>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Pick a bed" />
+                        </SelectTrigger>
                         <SelectContent>
                           {bedOptions.map((b) => (
                             <SelectItem key={b.value} value={b.value} disabled={b.taken}>
-                              Bed {b.value}{b.taken ? " (taken)" : ""}
+                              Bed {b.value}
+                              {b.taken ? " (taken)" : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -357,15 +452,23 @@ export function StudentHousingFlowDialog({
                     <Label className="text-xs">Monthly rate (R)</Label>
                     <Input
                       type="number"
-                      placeholder={selectedRoom?.monthly_rate ? String(selectedRoom.monthly_rate) : "0"}
+                      placeholder={
+                        selectedRoom?.monthly_rate ? String(selectedRoom.monthly_rate) : "0"
+                      }
                       value={rate}
                       onChange={(e) => setRate(e.target.value)}
                     />
                   </div>
                   {!approved && (
-                    <p className="text-xs text-warning">Approve the application first for a clean audit trail.</p>
+                    <p className="text-xs text-warning">
+                      Approve the application first for a clean audit trail.
+                    </p>
                   )}
-                  <Button size="sm" onClick={() => allocate.mutate()} disabled={allocate.isPending || !roomId}>
+                  <Button
+                    size="sm"
+                    onClick={() => allocate.mutate()}
+                    disabled={allocate.isPending || !roomId}
+                  >
                     <KeyRound className="mr-2 h-4 w-4" />
                     {allocate.isPending ? "Allocating…" : "Allocate room"}
                   </Button>
@@ -381,9 +484,16 @@ export function StudentHousingFlowDialog({
               </div>
               <div className="flex items-center gap-3">
                 <p className="text-muted-foreground">
-                  Creates (or reopens) the intake asset check for this lease and takes you to Assets.
+                  Creates (or reopens) the intake asset check for this lease and takes you to
+                  Assets.
                 </p>
-                <Button size="sm" variant="outline" className="ml-auto" onClick={() => intake.mutate()} disabled={!alloc || intake.isPending}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="ml-auto"
+                  onClick={() => intake.mutate()}
+                  disabled={!alloc || intake.isPending}
+                >
                   <ClipboardCheck className="mr-2 h-4 w-4" />
                   {intake.isPending ? "Preparing…" : "Start intake"}
                 </Button>
@@ -393,7 +503,9 @@ export function StudentHousingFlowDialog({
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

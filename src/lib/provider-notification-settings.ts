@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { renderProviderTemplateText } from "@/lib/provider-notification-content";
 
-
 export type NotifyChannel = "email" | "whatsapp";
 
 export type ProviderNotificationSettings = {
@@ -84,7 +83,6 @@ export function renderProviderTemplate(tpl: string, vars: ProviderTemplateVars):
   return renderProviderTemplateText(tpl, vars as Record<string, string>);
 }
 
-
 export function normaliseChannels(raw: unknown): NotifyChannel[] {
   const list = Array.isArray(raw) ? raw : [];
   const out = list.filter((c): c is NotifyChannel => c === "email" || c === "whatsapp");
@@ -96,14 +94,20 @@ export function useProviderNotificationSettings(userId: string | null | undefine
     enabled: !!userId,
     queryKey: ["provider-notification-settings", userId],
     queryFn: async (): Promise<ProviderNotificationSettings> => {
-      const { data, error } = await (supabase as any)
+      if (!userId) throw new Error("Not signed in");
+      const { data, error } = await supabase
         .from("provider_notification_settings")
-        .select("sender_name, sign_off, email_subject_template, email_body_template, whatsapp_body_template, channels")
+        .select(
+          "sender_name, sign_off, email_subject_template, email_body_template, whatsapp_body_template, channels",
+        )
         .eq("owner_user_id", userId)
         .maybeSingle();
       if (error) throw error;
       if (!data) return DEFAULT_PROVIDER_NOTIFICATION_SETTINGS;
-      return { ...(data as ProviderNotificationSettings), channels: normaliseChannels((data as any).channels) };
+      return {
+        ...(data as ProviderNotificationSettings),
+        channels: normaliseChannels(data.channels),
+      };
     },
   });
 }

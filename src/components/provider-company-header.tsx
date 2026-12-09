@@ -18,7 +18,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { VERIFICATION_STATUS_LABELS, type PartnerVerificationStatus } from "@/lib/partner-verification";
+import {
+  VERIFICATION_STATUS_LABELS,
+  type PartnerVerificationStatus,
+} from "@/lib/partner-verification";
 
 type ContactForm = {
   contact_person: string;
@@ -69,7 +72,10 @@ export function ProviderCompanyHeader() {
     mutationFn: async () => {
       if (!q.data?.id) throw new Error("No provider profile to update.");
       if (!form.contact_person.trim()) throw new Error("Representative name is required.");
-      if (form.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) {
+      if (
+        form.contact_email.trim() &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())
+      ) {
         throw new Error("Enter a valid email address.");
       }
       const { error } = await supabase.rpc("update_partner_contact", {
@@ -106,7 +112,11 @@ export function ProviderCompanyHeader() {
     setOpen(true);
   };
 
-  const rows: Array<{ icon: React.ComponentType<{ className?: string }>; label: string; value: string | null }> = [
+  const rows: Array<{
+    icon: React.ComponentType<{ className?: string }>;
+    label: string;
+    value: string | null;
+  }> = [
     { icon: User2, label: "Representative", value: p.contact_person ?? null },
     { icon: Mail, label: "Email", value: p.contact_email ?? null },
     { icon: Phone, label: "Phone", value: p.contact_phone ?? null },
@@ -118,7 +128,6 @@ export function ProviderCompanyHeader() {
     },
   ].filter((r) => r.value);
 
-
   return (
     <Card className="mb-6 overflow-hidden border-primary/20">
       <CardContent className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
@@ -127,7 +136,9 @@ export function ProviderCompanyHeader() {
             <Building2 className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Accommodation provider</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              Accommodation provider
+            </p>
             <h2 className="font-serif text-2xl font-semibold tracking-tight break-words sm:text-3xl md:text-4xl">
               {p.organization_name}
             </h2>
@@ -141,8 +152,16 @@ export function ProviderCompanyHeader() {
 
         <div className="w-full rounded-lg border border-border bg-muted/40 p-4 lg:max-w-sm">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Contact details</p>
-            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={startEdit} aria-label="Edit contact details">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Contact details
+            </p>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2"
+              onClick={startEdit}
+              aria-label="Edit contact details"
+            >
               <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden />
               Edit
             </Button>
@@ -245,4 +264,3 @@ export function ProviderCompanyHeader() {
     </Card>
   );
 }
-

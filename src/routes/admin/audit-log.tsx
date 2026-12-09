@@ -9,15 +9,29 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export const Route = createFileRoute("/admin/audit-log")({
-  head: () => ({ meta: [{ title: "Access audit log — Grow-Link Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Access audit log — Grow-Link Admin" }, { name: "robots", content: "noindex" }],
+  }),
   component: () => (
-    <RequireAudit surface="access"><Page /></RequireAudit>
+    <RequireAudit surface="access">
+      <Page />
+    </RequireAudit>
   ),
 });
 
@@ -94,7 +108,9 @@ function Page() {
               className="max-w-md"
             />
             <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-56">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All events</SelectItem>
                 <SelectItem value="denied_view">Denied (view)</SelectItem>
@@ -113,12 +129,12 @@ function Page() {
       <Card className="shadow-soft">
         {q.isLoading ? (
           <div className="space-y-2 p-4">
-            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
           </div>
         ) : rows.length === 0 ? (
-          <div className="p-10 text-center text-sm text-muted-foreground">
-            No audit events yet.
-          </div>
+          <div className="p-10 text-center text-sm text-muted-foreground">No audit events yet.</div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
@@ -139,7 +155,9 @@ function Page() {
                       {new Date(r.created_at).toLocaleString()}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={EVENT_VARIANT[r.event_type]}>{EVENT_LABEL[r.event_type]}</Badge>
+                      <Badge variant={EVENT_VARIANT[r.event_type]}>
+                        {EVENT_LABEL[r.event_type]}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-sm">
                       {r.actor_email ?? <span className="text-muted-foreground">system</span>}

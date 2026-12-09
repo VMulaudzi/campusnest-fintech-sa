@@ -65,7 +65,6 @@ async function handleRentPaid(data: any, env: PaddleEnv) {
     .eq("id", invoiceId);
 }
 
-
 async function handleTransactionCompleted(data: any, env: PaddleEnv) {
   const userId = data?.customData?.userId;
   if (!userId) {
@@ -109,7 +108,8 @@ async function handleTransactionCompleted(data: any, env: PaddleEnv) {
         user_id: userId,
         bundle_key: priceId,
         credits,
-        amount_cents: Number(data?.details?.totals?.total ?? item?.price?.unitPrice?.amount ?? 0) || null,
+        amount_cents:
+          Number(data?.details?.totals?.total ?? item?.price?.unitPrice?.amount ?? 0) || null,
         currency: data?.currencyCode ?? item?.price?.unitPrice?.currencyCode ?? "ZAR",
         paddle_transaction_id: data.id,
         status: "completed",
@@ -129,8 +129,6 @@ async function handleTransactionCompleted(data: any, env: PaddleEnv) {
     if (creditErr) console.error("Paddle webhook: failed to add WhatsApp credits", creditErr);
     return;
   }
-
-
 
   if (priceId === "placement_once") {
     const batchId = data?.customData?.batchId;
@@ -165,7 +163,8 @@ async function handleTransactionCompleted(data: any, env: PaddleEnv) {
       paddle_customer_id: data.customerId ?? null,
       price_id: priceId,
       product_id: item?.price?.productId ?? null,
-      amount_cents: Number(data?.details?.totals?.total ?? item?.price?.unitPrice?.amount ?? 0) || null,
+      amount_cents:
+        Number(data?.details?.totals?.total ?? item?.price?.unitPrice?.amount ?? 0) || null,
       currency: data?.currencyCode ?? item?.price?.unitPrice?.currencyCode ?? null,
       status: "completed",
       environment: env,
@@ -211,7 +210,9 @@ async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
   // End-of-period access: the provider keeps platform access until the paid
   // period they already covered runs out, then access lapses automatically.
   const periodEnd =
-    data?.currentBillingPeriod?.endsAt ?? data?.scheduledChange?.effectiveAt ?? new Date().toISOString();
+    data?.currentBillingPeriod?.endsAt ??
+    data?.scheduledChange?.effectiveAt ??
+    new Date().toISOString();
   const { error } = await supabaseAdmin
     .from("subscriptions")
     .update({
@@ -225,7 +226,14 @@ async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
   if (error) console.error("Paddle webhook: failed to cancel subscription", error);
 }
 
-const REVERSAL_ACTIONS = ["refund", "chargeback", "chargeback_warning", "credit", "credit_reverse", "chargeback_reverse"];
+const REVERSAL_ACTIONS = [
+  "refund",
+  "chargeback",
+  "chargeback_warning",
+  "credit",
+  "credit_reverse",
+  "chargeback_reverse",
+];
 
 // Refunds / chargebacks: reverse the payment status, re-lock any assessment the
 // provider has not used yet, and flag the ones they already consumed.
@@ -243,7 +251,11 @@ async function handleAdjustment(data: any, env: PaddleEnv) {
   const pending = data?.status === "pending_approval";
   if (pending) return; // wait for the approved/reversed outcome
 
-  const status = reversed ? "completed" : action === "chargeback" || action === "chargeback_warning" ? "chargeback" : "refunded";
+  const status = reversed
+    ? "completed"
+    : action === "chargeback" || action === "chargeback_warning"
+      ? "chargeback"
+      : "refunded";
   const reason = data?.reason ?? null;
   const amount = Number(data?.totals?.total ?? 0) || null;
   const now = new Date().toISOString();
@@ -283,7 +295,11 @@ async function handleAdjustment(data: any, env: PaddleEnv) {
     })
     .eq("paddle_transaction_id", transactionId)
     .eq("environment", env);
-  if (placementErr) console.error("Paddle webhook: failed to update placement charges after adjustment", placementErr);
+  if (placementErr)
+    console.error(
+      "Paddle webhook: failed to update placement charges after adjustment",
+      placementErr,
+    );
 }
 
 async function handleWebhook(req: Request, env: PaddleEnv) {

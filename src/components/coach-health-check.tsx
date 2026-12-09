@@ -25,9 +25,15 @@ export function CoachHealthCheck() {
   const set = (key: string, state: CheckState, detail?: string) =>
     setChecks((prev) => prev.map((c) => (c.key === key ? { ...c, state, detail } : c)));
 
-  const fail = (key: string, error: unknown, stage: "load_conversation" | "load_messages" | "send_message") => {
+  const fail = (
+    key: string,
+    error: unknown,
+    stage: "load_conversation" | "load_messages" | "send_message",
+  ) => {
     const info = describeCoachError(error);
-    const detail = [info.message, info.code ? `(code ${info.code})` : null, info.hint].filter(Boolean).join(" ");
+    const detail = [info.message, info.code ? `(code ${info.code})` : null, info.hint]
+      .filter(Boolean)
+      .join(" ");
     set(key, "fail", detail || "Unknown error");
     void logCoachError({ stage, error, context: { healthCheck: key } });
     return false;
@@ -44,7 +50,11 @@ export function CoachHealthCheck() {
       set("session", "running");
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError || !auth.user) {
-        fail("session", authError ?? new Error("You are not signed in. Sign in again and retry."), "load_conversation");
+        fail(
+          "session",
+          authError ?? new Error("You are not signed in. Sign in again and retry."),
+          "load_conversation",
+        );
         return;
       }
       set("session", "pass", auth.user.email ?? auth.user.id);
@@ -89,12 +99,20 @@ export function CoachHealthCheck() {
         .eq("id", msg.id)
         .maybeSingle();
       if (readBackError) return void fail("message", readBackError, "load_messages");
-      if (!readBack) return void fail("message", new Error("The message saved but could not be read back."), "load_messages");
+      if (!readBack)
+        return void fail(
+          "message",
+          new Error("The message saved but could not be read back."),
+          "load_messages",
+        );
       set("message", "pass", "Message saved and read back");
     } finally {
       if (conversationId) {
         set("cleanup", "running");
-        const { error: delError } = await supabase.from("coach_conversations").delete().eq("id", conversationId);
+        const { error: delError } = await supabase
+          .from("coach_conversations")
+          .delete()
+          .eq("id", conversationId);
         if (delError) fail("cleanup", delError, "load_conversation");
         else set("cleanup", "pass", "Test data removed");
       }
@@ -103,7 +121,8 @@ export function CoachHealthCheck() {
   };
 
   const failures = checks.filter((c) => c.state === "fail");
-  const allPass = hasRun && !running && failures.length === 0 && checks.every((c) => c.state === "pass");
+  const allPass =
+    hasRun && !running && failures.length === 0 && checks.every((c) => c.state === "pass");
 
   return (
     <Card>
@@ -114,7 +133,8 @@ export function CoachHealthCheck() {
               <Stethoscope className="h-4 w-4 text-primary" /> Coach health check
             </p>
             <p className="text-xs text-muted-foreground">
-              Verifies that your account can read and write coach chat data, and shows any API error in plain text.
+              Verifies that your account can read and write coach chat data, and shows any API error
+              in plain text.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -141,7 +161,9 @@ export function CoachHealthCheck() {
                   <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-muted-foreground/40" />
                 )}
                 <span className="space-y-0.5">
-                  <span className={c.state === "fail" ? "font-medium text-destructive" : ""}>{c.label}</span>
+                  <span className={c.state === "fail" ? "font-medium text-destructive" : ""}>
+                    {c.label}
+                  </span>
                   {c.detail && (
                     <span
                       className={`block break-words text-xs ${c.state === "fail" ? "text-destructive/90" : "text-muted-foreground"}`}
@@ -157,11 +179,10 @@ export function CoachHealthCheck() {
 
         {failures.length > 0 && (
           <p className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">
-            An alert with this error excerpt was sent to the admin team. They can review the full details in the coach
-            error log.
+            An alert with this error excerpt was sent to the admin team. They can review the full
+            details in the coach error log.
           </p>
         )}
-
       </CardContent>
     </Card>
   );

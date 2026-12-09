@@ -11,9 +11,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Download, RefreshCw } from "lucide-react";
 import { saveBlob } from "@/lib/download";
 
@@ -21,16 +32,25 @@ export const Route = createFileRoute("/admin/housing-audit")({
   head: () => ({
     meta: [
       { title: "Student Housing audit trail — Grow-Link Admin" },
-      { name: "description", content: "Every application status change and room allocation with timestamp and admin user." },
+      {
+        name: "description",
+        content:
+          "Every application status change and room allocation with timestamp and admin user.",
+      },
       { property: "og:title", content: "Student Housing audit trail — Grow-Link Admin" },
-      { property: "og:description", content: "Application status changes and room allocations with timestamp and admin user." },
+      {
+        property: "og:description",
+        content: "Application status changes and room allocations with timestamp and admin user.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: () => (
-    <RequireAudit surface="housing"><Page /></RequireAudit>
+    <RequireAudit surface="housing">
+      <Page />
+    </RequireAudit>
   ),
 });
 
@@ -65,23 +85,30 @@ function Page() {
       const [apps, allocs] = await Promise.all([
         supabase
           .from("application_events")
-          .select("id, application_id, from_status, to_status, note, reason_code, actor_email, created_at, applications!application_events_application_id_fkey(student_id, students(first_name, last_name))")
+          .select(
+            "id, application_id, from_status, to_status, note, reason_code, actor_email, created_at, applications!application_events_application_id_fkey(student_id, students(first_name, last_name))",
+          )
           .order("created_at", { ascending: false })
           .limit(500),
         supabase
           .from("allocation_events")
-          .select("id, allocation_id, action, summary, from_status, to_status, actor_email, created_at, students(first_name, last_name)")
+          .select(
+            "id, allocation_id, action, summary, from_status, to_status, actor_email, created_at, students(first_name, last_name)",
+          )
           .order("created_at", { ascending: false })
           .limit(500),
       ]);
       if (apps.error) throw apps.error;
       if (allocs.error) throw allocs.error;
 
-      const nameOf = (s: { first_name?: string | null; last_name?: string | null } | null | undefined) =>
-        s ? [s.first_name, s.last_name].filter(Boolean).join(" ") : "";
+      const nameOf = (
+        s: { first_name?: string | null; last_name?: string | null } | null | undefined,
+      ) => (s ? [s.first_name, s.last_name].filter(Boolean).join(" ") : "");
 
       const appRows: Entry[] = (apps.data ?? []).map((r) => {
-        const app = r.applications as unknown as { students?: { first_name: string; last_name: string } | null } | null;
+        const app = r.applications as unknown as {
+          students?: { first_name: string; last_name: string } | null;
+        } | null;
         return {
           id: `app-${r.id}`,
           kind: "application" as const,
@@ -105,7 +132,8 @@ function Page() {
         created_at: r.created_at,
         action: r.action,
         summary: r.summary ?? labelStatus(r.to_status),
-        student: nameOf(r.students as unknown as { first_name: string; last_name: string } | null) || "—",
+        student:
+          nameOf(r.students as unknown as { first_name: string; last_name: string } | null) || "—",
         actor: r.actor_email,
         refId: r.allocation_id,
       }));
@@ -152,7 +180,10 @@ function Page() {
     const csv = [header, ...lines]
       .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
       .join("\n");
-    saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `housing-audit-${new Date().toISOString().slice(0, 10)}.csv`);
+    saveBlob(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+      `housing-audit-${new Date().toISOString().slice(0, 10)}.csv`,
+    );
   }
 
   return (
@@ -174,7 +205,9 @@ function Page() {
               className="max-w-sm"
             />
             <Select value={kind} onValueChange={(v) => setKind(v as typeof kind)}>
-              <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-52">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All activity</SelectItem>
                 <SelectItem value="application">Application status</SelectItem>
@@ -199,7 +232,9 @@ function Page() {
       <Card className="shadow-soft">
         {q.isLoading ? (
           <div className="space-y-2 p-4">
-            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
           </div>
         ) : rows.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted-foreground">
@@ -229,7 +264,9 @@ function Page() {
                         {KIND_LABEL[r.kind]}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm capitalize">{r.action.replace(/_/g, " ")}</TableCell>
+                    <TableCell className="text-sm capitalize">
+                      {r.action.replace(/_/g, " ")}
+                    </TableCell>
                     <TableCell className="text-sm">{r.student}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.summary}</TableCell>
                     <TableCell className="text-sm">

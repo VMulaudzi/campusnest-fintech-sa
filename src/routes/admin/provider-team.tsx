@@ -14,7 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   ACCESS_LEVELS,
   ACCESS_LEVEL_HINTS,
@@ -91,7 +97,9 @@ function Page() {
 
   const inviteM = useMutation({
     mutationFn: () =>
-      invite({ data: { email, fullName: fullName || null, accessLevel: level, note: note || null } }),
+      invite({
+        data: { email, fullName: fullName || null, accessLevel: level, note: note || null },
+      }),
     onSuccess: (r) => {
       toast.success(
         r.linkedExistingAccount
@@ -225,7 +233,11 @@ function Page() {
                   onChange={(e) => setPassword(e.target.value)}
                   maxLength={72}
                 />
-                <Button type="button" variant="outline" onClick={() => setPassword(suggestTempPassword())}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setPassword(suggestTempPassword())}
+                >
                   New
                 </Button>
               </div>
@@ -277,7 +289,9 @@ function Page() {
           <CardTitle className="flex items-center gap-2 text-base">
             <Users className="h-4 w-4" /> Your team
           </CardTitle>
-          <CardDescription>Change someone's level or revoke their access at any time.</CardDescription>
+          <CardDescription>
+            Change someone's level or revoke their access at any time.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {teamQ.isLoading ? (
@@ -294,8 +308,20 @@ function Page() {
                   <p className="truncate text-sm font-medium">{m.full_name || m.email}</p>
                   <p className="truncate text-xs text-muted-foreground">{m.email}</p>
                 </div>
-                <Badge variant={m.status === "active" ? "default" : m.status === "invited" ? "secondary" : "outline"}>
-                  {m.status === "active" ? "Active" : m.status === "invited" ? "Invited" : "Revoked"}
+                <Badge
+                  variant={
+                    m.status === "active"
+                      ? "default"
+                      : m.status === "invited"
+                        ? "secondary"
+                        : "outline"
+                  }
+                >
+                  {m.status === "active"
+                    ? "Active"
+                    : m.status === "invited"
+                      ? "Invited"
+                      : "Revoked"}
                 </Badge>
                 {m.status !== "revoked" && !isSubAccount ? (
                   <>

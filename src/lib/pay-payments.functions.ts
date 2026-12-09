@@ -32,14 +32,14 @@ export const getPaymentsWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .handler(async ({ context }): Promise<PaymentsWorkspace> => {
     const { loadPaymentsWorkspace } = await import("@/lib/pay-payments.server");
-    return loadPaymentsWorkspace(context as any);
+    return loadPaymentsWorkspace(context);
   });
 
 export const getFeeWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .handler(async ({ context }): Promise<FeeWorkspace> => {
     const { loadFeeWorkspace } = await import("@/lib/pay-payments.server");
-    return loadFeeWorkspace(context as any);
+    return loadFeeWorkspace(context);
   });
 
 export const savePayFeeRule = createServerFn({ method: "POST" })
@@ -47,7 +47,7 @@ export const savePayFeeRule = createServerFn({ method: "POST" })
   .inputValidator((data: FeeRuleInput) => data)
   .handler(async ({ data, context }) => {
     const { saveFeeRule } = await import("@/lib/pay-payments.server");
-    return saveFeeRule(context as any, data);
+    return saveFeeRule(context, data);
   });
 
 export const setPayFeeRuleActive = createServerFn({ method: "POST" })
@@ -55,7 +55,7 @@ export const setPayFeeRuleActive = createServerFn({ method: "POST" })
   .inputValidator((data: { ruleId: string; active: boolean; reason: string }) => data)
   .handler(async ({ data, context }) => {
     const { setFeeRuleActive } = await import("@/lib/pay-payments.server");
-    return setFeeRuleActive(context as any, data);
+    return setFeeRuleActive(context, data);
   });
 
 export const saveStudentBank = createServerFn({ method: "POST" })
@@ -63,15 +63,18 @@ export const saveStudentBank = createServerFn({ method: "POST" })
   .inputValidator((data: BankAccountInput) => data)
   .handler(async ({ data, context }) => {
     const { saveStudentBankAccount } = await import("@/lib/pay-payments.server");
-    return saveStudentBankAccount(context as any, data);
+    return saveStudentBankAccount(context, data);
   });
 
 export const decideStudentBank = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: { accountId: string; decision: "verify" | "fail" | "hold"; reason?: string | null }) => data)
+  .inputValidator(
+    (data: { accountId: string; decision: "verify" | "fail" | "hold"; reason?: string | null }) =>
+      data,
+  )
   .handler(async ({ data, context }) => {
     const { decideStudentBankAccount } = await import("@/lib/pay-payments.server");
-    return decideStudentBankAccount(context as any, data);
+    return decideStudentBankAccount(context, data);
   });
 
 export const generateBatchPayouts = createServerFn({ method: "POST" })
@@ -79,7 +82,7 @@ export const generateBatchPayouts = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string }) => data)
   .handler(async ({ data, context }) => {
     const { generatePayoutsForBatch } = await import("@/lib/pay-payments.server");
-    return generatePayoutsForBatch(context as any, data.batchId);
+    return generatePayoutsForBatch(context, data.batchId);
   });
 
 export const reserveStudentPayout = createServerFn({ method: "POST" })
@@ -87,7 +90,7 @@ export const reserveStudentPayout = createServerFn({ method: "POST" })
   .inputValidator((data: { payoutId: string }) => data)
   .handler(async ({ data, context }) => {
     const { reservePayout } = await import("@/lib/pay-payments.server");
-    return reservePayout(context as any, data.payoutId);
+    return reservePayout(context, data.payoutId);
   });
 
 export const releaseStudentPayout = createServerFn({ method: "POST" })
@@ -95,7 +98,7 @@ export const releaseStudentPayout = createServerFn({ method: "POST" })
   .inputValidator((data: { payoutId: string; reference: string }) => data)
   .handler(async ({ data, context }) => {
     const { releasePayout } = await import("@/lib/pay-payments.server");
-    return releasePayout(context as any, data);
+    return releasePayout(context, data);
   });
 
 export const settleStudentPayout = createServerFn({ method: "POST" })
@@ -103,7 +106,7 @@ export const settleStudentPayout = createServerFn({ method: "POST" })
   .inputValidator((data: { payoutId: string; reference?: string | null }) => data)
   .handler(async ({ data, context }) => {
     const { settlePayout } = await import("@/lib/pay-payments.server");
-    return settlePayout(context as any, data);
+    return settlePayout(context, data);
   });
 
 export const failStudentPayout = createServerFn({ method: "POST" })
@@ -111,7 +114,7 @@ export const failStudentPayout = createServerFn({ method: "POST" })
   .inputValidator((data: { payoutId: string; reason: string; returned?: boolean }) => data)
   .handler(async ({ data, context }) => {
     const { failPayout } = await import("@/lib/pay-payments.server");
-    return failPayout(context as any, data);
+    return failPayout(context, data);
   });
 
 export const reverseStudentPayout = createServerFn({ method: "POST" })
@@ -119,7 +122,7 @@ export const reverseStudentPayout = createServerFn({ method: "POST" })
   .inputValidator((data: { payoutId: string; reason: string }) => data)
   .handler(async ({ data, context }) => {
     const { reversePayout } = await import("@/lib/pay-payments.server");
-    return reversePayout(context as any, data);
+    return reversePayout(context, data);
   });
 
 export const resolvePayException = createServerFn({ method: "POST" })
@@ -127,7 +130,7 @@ export const resolvePayException = createServerFn({ method: "POST" })
   .inputValidator((data: { exceptionId: string }) => data)
   .handler(async ({ data, context }) => {
     const { resolveException } = await import("@/lib/pay-payments.server");
-    return resolveException(context as any, data.exceptionId);
+    return resolveException(context, data.exceptionId);
   });
 
 export const getPayStatements = createServerFn({ method: "POST" })
@@ -135,12 +138,12 @@ export const getPayStatements = createServerFn({ method: "POST" })
   .inputValidator((data: StatementFilters) => data ?? {})
   .handler(async ({ data, context }): Promise<StatementReport> => {
     const { loadStatements } = await import("@/lib/pay-payments.server");
-    return loadStatements(context as any, data ?? {});
+    return loadStatements(context, data ?? {});
   });
 
 export const getMyPaymentStatement = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .handler(async ({ context }) => {
     const { loadMyStatement } = await import("@/lib/pay-payments.server");
-    return loadMyStatement(context as any);
+    return loadMyStatement(context);
   });

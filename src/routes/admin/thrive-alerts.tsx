@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Clock, ShieldAlert, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  ShieldAlert,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -41,7 +48,6 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThriveNotificationSettingsCard } from "@/components/thrive-notification-settings-card";
 
-
 export const Route = createFileRoute("/admin/thrive-alerts")({
   head: () => ({
     meta: [
@@ -57,10 +63,7 @@ export const Route = createFileRoute("/admin/thrive-alerts")({
   component: ThriveAlertsPage,
 });
 
-const BAND_META: Record<
-  string,
-  { label: string; tone: string; sla: string; response: string }
-> = {
+const BAND_META: Record<string, { label: string; tone: string; sla: string; response: string }> = {
   red: {
     label: "Red — intervene now",
     tone: "bg-destructive/15 text-destructive",
@@ -71,7 +74,8 @@ const BAND_META: Record<
     label: "Amber — watch closely",
     tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
     sla: "7 days",
-    response: "Advisor contact, term performance review, two corrective actions, tutoring referral.",
+    response:
+      "Advisor contact, term performance review, two corrective actions, tutoring referral.",
   },
   green: {
     label: "Green — on track",
@@ -142,7 +146,6 @@ type AuditRow = {
 
 type AdvisorOption = { id: string; name: string; email: string | null };
 
-
 const studentName = (a: AlertRow) => {
   const s = a.support_programmes?.students;
   return s ? `${s.first_name} ${s.last_name}`.trim() : "Funded student";
@@ -188,13 +191,14 @@ function ThriveAlertsPage() {
     },
   });
 
-
   const followups = useQuery({
     queryKey: ["thrive-alert-followups"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("thrive_alert_followups")
-        .select("id,alert_id,action_type,occurred_on,summary,student_present,next_step,evidence_url,created_at")
+        .select(
+          "id,alert_id,action_type,occurred_on,summary,student_present,next_step,evidence_url,created_at",
+        )
         .order("occurred_on", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as FollowupRow[];
@@ -245,7 +249,6 @@ function ThriveAlertsPage() {
   const toggleOne = (id: string, on: boolean) =>
     setSelected((prev) => (on ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)));
 
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -254,10 +257,30 @@ function ThriveAlertsPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat icon={ShieldAlert} label="Open Red alerts" value={totals.red} hint="Respond within 48 hours" />
-        <Stat icon={AlertTriangle} label="Open Amber alerts" value={totals.amber} hint="Respond within 7 days" />
-        <Stat icon={CheckCircle2} label="Open Green alerts" value={totals.green} hint="Affirm within 30 days" />
-        <Stat icon={Clock} label="Overdue / escalated" value={totals.overdue} hint="Past the response deadline" />
+        <Stat
+          icon={ShieldAlert}
+          label="Open Red alerts"
+          value={totals.red}
+          hint="Respond within 48 hours"
+        />
+        <Stat
+          icon={AlertTriangle}
+          label="Open Amber alerts"
+          value={totals.amber}
+          hint="Respond within 7 days"
+        />
+        <Stat
+          icon={CheckCircle2}
+          label="Open Green alerts"
+          value={totals.green}
+          hint="Affirm within 30 days"
+        />
+        <Stat
+          icon={Clock}
+          label="Overdue / escalated"
+          value={totals.overdue}
+          hint="Past the response deadline"
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -296,12 +319,9 @@ function ThriveAlertsPage() {
         />
       ) : null}
 
-
-
       {view === "notifications" ? (
         <ThriveNotificationSettingsCard />
       ) : alerts.isLoading ? (
-
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-28 w-full" />
@@ -333,12 +353,12 @@ function ThriveAlertsPage() {
                         />
                       ) : null}
                       <div>
-                      <CardTitle className="text-base">{studentName(a)}</CardTitle>
-                      <CardDescription>
-                        {a.support_programmes?.qualification ?? "Qualification not captured"} ·{" "}
-                        {a.support_programmes?.academic_year ?? "—"} · Advisor:{" "}
-                        {a.advisor ?? a.support_programmes?.support_officer ?? "Unassigned"}
-                      </CardDescription>
+                        <CardTitle className="text-base">{studentName(a)}</CardTitle>
+                        <CardDescription>
+                          {a.support_programmes?.qualification ?? "Qualification not captured"} ·{" "}
+                          {a.support_programmes?.academic_year ?? "—"} · Advisor:{" "}
+                          {a.advisor ?? a.support_programmes?.support_officer ?? "Unassigned"}
+                        </CardDescription>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -416,9 +436,12 @@ function BulkReassignBar({
   const reassign = useMutation({
     mutationFn: async () => {
       const target = advisors.find((a) => a.id === advisorId);
-      if (!target) throw new Error("Choose the Student Success Advisor who takes these alerts over.");
+      if (!target)
+        throw new Error("Choose the Student Success Advisor who takes these alerts over.");
       if (reason.trim().length < 10) {
-        throw new Error("Give a reason of at least 10 characters so the audit trail is meaningful.");
+        throw new Error(
+          "Give a reason of at least 10 characters so the audit trail is meaningful.",
+        );
       }
       const { data: auth } = await supabase.auth.getUser();
       const ids = selectedRows.map((a) => a.id);
@@ -524,7 +547,6 @@ function BulkReassignBar({
 }
 
 function Stat({
-
   icon: Icon,
   label,
   value,
@@ -588,11 +610,12 @@ function AlertDialog({
     },
   });
 
-
   const logFollowup = useMutation({
     mutationFn: async () => {
       if (summary.trim().length < 20) {
-        throw new Error("Describe the follow-up in at least 20 characters so the record stands up to audit.");
+        throw new Error(
+          "Describe the follow-up in at least 20 characters so the record stands up to audit.",
+        );
       }
       const { data: auth } = await supabase.auth.getUser();
       const { data: inserted, error } = await supabase
@@ -625,7 +648,6 @@ function AlertDialog({
     },
     onError: (e: Error) => toast.error(e.message),
   });
-
 
   const closeAlert = useMutation({
     mutationFn: async () => {
@@ -686,7 +708,12 @@ function AlertDialog({
                   ) : null}
                   {f.evidence_url ? (
                     <p className="mt-1 text-xs">
-                      <a className="underline" href={f.evidence_url} target="_blank" rel="noreferrer">
+                      <a
+                        className="underline"
+                        href={f.evidence_url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         Evidence link
                       </a>
                     </p>
@@ -698,7 +725,6 @@ function AlertDialog({
                     attachments={(attachments.data ?? []).filter((a) => a.followup_id === f.id)}
                   />
                 </li>
-
               ))}
             </ul>
           )}
@@ -729,8 +755,6 @@ function AlertDialog({
             </ul>
           )}
         </section>
-
-
 
         {alert.status !== "closed" ? (
           <>
@@ -776,7 +800,11 @@ function AlertDialog({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="fu-next">Next step</Label>
-                  <Input id="fu-next" value={nextStep} onChange={(e) => setNextStep(e.target.value)} />
+                  <Input
+                    id="fu-next"
+                    value={nextStep}
+                    onChange={(e) => setNextStep(e.target.value)}
+                  />
                 </div>
                 <div>
                   <Label htmlFor="fu-evidence">Evidence link (optional)</Label>

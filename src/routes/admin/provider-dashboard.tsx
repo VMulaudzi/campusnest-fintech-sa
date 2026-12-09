@@ -2,13 +2,23 @@ import { ResidenceLocationCard } from "@/components/residence-location-card";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, ClipboardCheck, DoorOpen, FileSpreadsheet, KeyRound, Loader2, ReceiptText, Search as SearchIcon, Users, Wrench } from "lucide-react";
+import {
+  Building2,
+  ClipboardCheck,
+  DoorOpen,
+  FileSpreadsheet,
+  KeyRound,
+  Loader2,
+  ReceiptText,
+  Search as SearchIcon,
+  Users,
+  Wrench,
+} from "lucide-react";
 
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyBuildings } from "@/lib/my-buildings";
 import { useAccessChangeListener } from "@/lib/access-events";
-
 
 import { PageHeader } from "@/components/page-header";
 import { ProviderCompanyHeader } from "@/components/provider-company-header";
@@ -18,7 +28,6 @@ import { LandlordPayoutReadinessCard } from "@/components/landlord-payout-readin
 import { ProviderDocumentChecklist } from "@/components/provider-document-checklist";
 import { ProviderServiceCoverage } from "@/components/provider-service-coverage";
 import { ProviderActivityTimeline } from "@/components/provider-activity-timeline";
-
 
 import { DownloadsCenter } from "@/components/downloads-center";
 import { BuildingProviderDetails } from "@/components/building-provider-details";
@@ -46,41 +55,74 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatDateSA } from "@/lib/dates";
 import { companyDocUploaderIds } from "@/lib/compliance-doc-scope";
-
 
 type Search = { b?: string };
 
 export const Route = createFileRoute("/admin/provider-dashboard")({
   validateSearch: (search: Record<string, unknown>): Search => ({
-    b: typeof search['b'] === "string" && search['b'] ? String(search['b']) : undefined,
+    b: typeof search["b"] === "string" && search["b"] ? String(search["b"]) : undefined,
   }),
   head: () => ({
     meta: [
       { title: "Residence dashboard — Grow-Link provider portal" },
-      { name: "description", content: "Pooled view of students, allocations, maintenance, assets and invoices for your residences." },
+      {
+        name: "description",
+        content:
+          "Pooled view of students, allocations, maintenance, assets and invoices for your residences.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: Page,
 });
 
-
-type Acc = { id: string; name: string; campus?: string | null; address?: string | null; accreditation?: string | null };
+type Acc = {
+  id: string;
+  name: string;
+  campus?: string | null;
+  address?: string | null;
+  accreditation?: string | null;
+};
 
 const money = (n: number | null | undefined) =>
   `R${Number(n ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2 })}`;
 const dateZA = (v: string | null | undefined) => formatDateSA(v);
 
-function Kpi({ icon: Icon, label, value, hint }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string | number; hint?: string }) {
+function Kpi({
+  icon: Icon,
+  label,
+  value,
+  hint,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string | number;
+  hint?: string;
+}) {
   return (
     <Card>
       <CardContent className="flex items-center gap-3 p-4">
-        <div className="rounded-md bg-primary/10 p-2 text-primary"><Icon className="h-5 w-5" /></div>
+        <div className="rounded-md bg-primary/10 p-2 text-primary">
+          <Icon className="h-5 w-5" />
+        </div>
         <div>
           <div className="text-xs text-muted-foreground">{label}</div>
           <div className="text-xl font-semibold">{value}</div>
@@ -100,7 +142,6 @@ function Page() {
     queryKey: ["provider-dashboard", "me"],
     queryFn: async () => (await supabase.auth.getUser()).data.user?.id ?? null,
   });
-
 
   const myB = useMyBuildings();
   const { b: selectedId } = Route.useSearch();
@@ -133,7 +174,10 @@ function Page() {
     [myBuildings],
   );
   const statusOptions = useMemo(
-    () => Array.from(new Set(myBuildings.map((b) => b.accreditation).filter(Boolean) as string[])).sort(),
+    () =>
+      Array.from(
+        new Set(myBuildings.map((b) => b.accreditation).filter(Boolean) as string[]),
+      ).sort(),
     [myBuildings],
   );
   const visibleBuildings = useMemo(() => {
@@ -152,7 +196,10 @@ function Page() {
   const effectiveId = selectedId ?? myB.data?.defaultBuildingId ?? null;
   const selected = myBuildings.find((x) => x.id === effectiveId) ?? null;
   // Scope every panel below to the active sub-portal when one building is picked.
-  const scoped = useMemo<Acc[]>(() => (selected ? [selected] : myBuildings), [selected, myBuildings]);
+  const scoped = useMemo<Acc[]>(
+    () => (selected ? [selected] : myBuildings),
+    [selected, myBuildings],
+  );
   // Buildings every summary panel works on: just the opened building, otherwise
   // the search/filter result (falling back to all of this account's buildings).
   const panelBuildings = useMemo<Acc[]>(
@@ -165,8 +212,18 @@ function Page() {
     const ids = new Set(panelBuildings.map((b) => b.id));
     return (myB.data?.buildings ?? []).filter((b) => ids.has(b.id));
   }, [panelBuildings, myB.data]);
-  const panelOwnersKey = [...new Set(panelSourceBuildings.map((b) => b.owner_user_id).filter(Boolean))].sort().join(",");
-  const panelEmailsKey = [...new Set(panelSourceBuildings.map((b) => b.contact_email?.trim().toLowerCase()).filter(Boolean))].sort().join(",");
+  const panelOwnersKey = [
+    ...new Set(panelSourceBuildings.map((b) => b.owner_user_id).filter(Boolean)),
+  ]
+    .sort()
+    .join(",");
+  const panelEmailsKey = [
+    ...new Set(
+      panelSourceBuildings.map((b) => b.contact_email?.trim().toLowerCase()).filter(Boolean),
+    ),
+  ]
+    .sort()
+    .join(",");
   const docLinksQ = useQuery({
     queryKey: ["provider-dashboard", "doc-uploaders", panelOwnersKey, panelEmailsKey],
     enabled: !!myB.data,
@@ -175,8 +232,14 @@ function Page() {
       const emails = panelEmailsKey ? panelEmailsKey.split(",") : [];
       const [team, accounts] = await Promise.all([
         owners.length
-          ? supabase.from("provider_team_members").select("owner_user_id, member_user_id").in("owner_user_id", owners).eq("status", "active")
-          : Promise.resolve({ data: [] as { owner_user_id: string; member_user_id: string | null }[] }),
+          ? supabase
+              .from("provider_team_members")
+              .select("owner_user_id, member_user_id")
+              .in("owner_user_id", owners)
+              .eq("status", "active")
+          : Promise.resolve({
+              data: [] as { owner_user_id: string; member_user_id: string | null }[],
+            }),
         emails.length
           ? supabase.from("profiles").select("id, email").in("email", emails)
           : Promise.resolve({ data: [] as { id: string; email: string | null }[] }),
@@ -198,12 +261,8 @@ function Page() {
   const accQ = { isLoading: myB.isLoading, data: scoped };
 
   const accIds = useMemo(() => scoped.map((a) => a.id), [scoped]);
-  const accName = useMemo(
-    () => Object.fromEntries(scoped.map((a) => [a.id, a.name])),
-    [scoped],
-  );
+  const accName = useMemo(() => Object.fromEntries(scoped.map((a) => [a.id, a.name])), [scoped]);
   const ready = accIds.length > 0;
-
 
   const allocQ = useQuery({
     enabled: ready,
@@ -235,7 +294,6 @@ function Page() {
       return data ?? [];
     },
   });
-
 
   const appsQ = useQuery({
     enabled: ready,
@@ -297,7 +355,9 @@ function Page() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("invoices")
-        .select("id, reference, period_month, due_date, amount, amount_paid, status, accommodation_id, students(first_name, last_name)")
+        .select(
+          "id, reference, period_month, due_date, amount, amount_paid, status, accommodation_id, students(first_name, last_name)",
+        )
         .in("accommodation_id", accIds)
         .order("period_month", { ascending: false })
         .limit(100);
@@ -321,7 +381,6 @@ function Page() {
     },
   });
 
-
   const decide = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: "approved" | "rejected" }) => {
       const now = new Date().toISOString();
@@ -342,9 +401,19 @@ function Page() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const allocations = allocQ.data ?? [];
+  const allocations = useMemo(() => allocQ.data ?? [], [allocQ.data]);
   const students = useMemo(() => {
-    const map = new Map<string, { name: string; number: string; email: string; residence: string; room: string; status: string }>();
+    const map = new Map<
+      string,
+      {
+        name: string;
+        number: string;
+        email: string;
+        residence: string;
+        room: string;
+        status: string;
+      }
+    >();
     for (const a of allocations) {
       const s = a.students;
       if (!s) continue;
@@ -360,6 +429,11 @@ function Page() {
     }
     return [...map.values()];
   }, [allocations, accName]);
+  type StudentExportRow = (typeof students)[number];
+  type AllocationExportRow = (typeof allocations)[number];
+  type MaintenanceExportRow = NonNullable<typeof maintQ.data>[number];
+  type InvoiceExportRow = NonNullable<typeof invoicesQ.data>[number];
+  type AssetExportRow = NonNullable<typeof assetsQ.data>[number];
 
   const recipients = useMemo<MessageRecipient[]>(() => {
     const map = new Map<string, MessageRecipient>();
@@ -369,7 +443,8 @@ function Page() {
       if (!s || !accId) continue;
       map.set(s.id, {
         id: s.id,
-        name: `${s.first_name ?? ""} ${s.last_name ?? ""}`.trim() || (s.student_number ?? "Student"),
+        name:
+          `${s.first_name ?? ""} ${s.last_name ?? ""}`.trim() || (s.student_number ?? "Student"),
         accommodationId: accId,
         room: `${a.rooms?.room_number ?? ""}${a.bed_label ?? ""}`,
       });
@@ -377,10 +452,12 @@ function Page() {
     return [...map.values()].sort((x, y) => x.name.localeCompare(y.name));
   }, [allocations]);
 
-
-
-  const pendingApps = (appsQ.data ?? []).filter((a) => ["submitted", "under_review", "waitlisted"].includes(a.status));
-  const openMaint = (maintQ.data ?? []).filter((m) => !["completed", "cancelled", "paid"].includes(m.status));
+  const pendingApps = (appsQ.data ?? []).filter((a) =>
+    ["submitted", "under_review", "waitlisted"].includes(a.status),
+  );
+  const openMaint = (maintQ.data ?? []).filter(
+    (m) => !["completed", "cancelled", "paid"].includes(m.status),
+  );
 
   // Room-level occupancy per building: beds come from room capacity, occupied
   // beds from active allocations on those rooms.
@@ -416,10 +493,17 @@ function Page() {
     });
   }, [roomsQ.data, allocations, scoped]);
 
-  const outstanding = (invoicesQ.data ?? []).reduce((sum, i) => sum + (Number(i.amount) - Number(i.amount_paid ?? 0)), 0);
+  const outstanding = (invoicesQ.data ?? []).reduce(
+    (sum, i) => sum + (Number(i.amount) - Number(i.amount_paid ?? 0)),
+    0,
+  );
 
   if (accQ.isLoading) {
-    return <div className="flex justify-center p-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+    return (
+      <div className="flex justify-center p-12">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   return (
@@ -435,17 +519,27 @@ function Page() {
           <>
             {selected ? (
               <Button asChild variant="outline">
-                <Link to="/admin/transport" search={{ b: selected.id }}>Bus schedule &amp; student reps</Link>
+                <Link to="/admin/transport" search={{ b: selected.id }}>
+                  Bus schedule &amp; student reps
+                </Link>
               </Button>
             ) : null}
             {selected ? (
               <Button asChild variant="outline">
-                <Link to="/admin/cleaning" search={{ b: selected.id }}>Cleaning</Link>
+                <Link to="/admin/cleaning" search={{ b: selected.id }}>
+                  Cleaning
+                </Link>
               </Button>
             ) : null}
-            <Button asChild variant="outline"><Link to="/admin/maintenance">Log maintenance</Link></Button>
-            <Button asChild variant="outline"><Link to="/admin/bulk-import">Bulk upload</Link></Button>
-            <Button asChild><Link to="/admin/invoices">Invoices</Link></Button>
+            <Button asChild variant="outline">
+              <Link to="/admin/maintenance">Log maintenance</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/admin/bulk-import">Bulk upload</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/admin/invoices">Invoices</Link>
+            </Button>
           </>
         }
       />
@@ -470,7 +564,9 @@ function Page() {
               <SelectContent>
                 <SelectItem value="all">All campuses</SelectItem>
                 {campusOptions.map((c) => (
-                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -481,7 +577,9 @@ function Page() {
               <SelectContent>
                 <SelectItem value="all">All accreditation</SelectItem>
                 {statusOptions.map((s) => (
-                  <SelectItem key={s} value={s}>{s.replace(/_/g, " ")}</SelectItem>
+                  <SelectItem key={s} value={s}>
+                    {s.replace(/_/g, " ")}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -489,7 +587,11 @@ function Page() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => { setQ(""); setCampusFilter("all"); setStatusFilter("all"); }}
+                onClick={() => {
+                  setQ("");
+                  setCampusFilter("all");
+                  setStatusFilter("all");
+                }}
               >
                 Clear
               </Button>
@@ -520,9 +622,10 @@ function Page() {
               </Button>
             ))}
             {visibleBuildings.length === 0 ? (
-              <span className="text-xs text-muted-foreground">No buildings match these filters.</span>
+              <span className="text-xs text-muted-foreground">
+                No buildings match these filters.
+              </span>
             ) : null}
-
           </div>
         </div>
       ) : null}
@@ -532,7 +635,9 @@ function Page() {
         <div className="mb-4 space-y-2">
           {panelBuildings.map((b) => (
             <div key={b.id}>
-              {panelBuildings.length > 1 && <p className="mb-1 text-xs font-medium text-muted-foreground">{b.name}</p>}
+              {panelBuildings.length > 1 && (
+                <p className="mb-1 text-xs font-medium text-muted-foreground">{b.name}</p>
+              )}
               <ResidenceLocationCard accommodationId={b.id} compact />
             </div>
           ))}
@@ -543,21 +648,27 @@ function Page() {
         {...(selected ? { defaultAccommodationId: selected.id } : {})}
         onMessageResidents={() => {
           setTab("messages");
-          document.getElementById("provider-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          document
+            .getElementById("provider-tabs")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
       />
       <ProviderComplianceBox
         buildings={panelBuildings.map((b) => ({ id: b.id, name: b.name }))}
         ownerIds={panelOwnerIds}
       />
-      <LandlordPayoutReadinessCard buildings={panelBuildings.map((b) => ({ id: b.id, name: b.name }))} />
+      <LandlordPayoutReadinessCard
+        buildings={panelBuildings.map((b) => ({ id: b.id, name: b.name }))}
+      />
       <ProviderDocumentChecklist
         buildingIds={panelBuildings.map((b) => b.id)}
         ownerIds={panelOwnerIds}
       />
       <ProviderServiceCoverage
         buildings={panelBuildings.map((b) => ({
-          id: b.id, name: b.name, campus: b.campus ?? null,
+          id: b.id,
+          name: b.name,
+          campus: b.campus ?? null,
         }))}
       />
       <ProviderActivityTimeline
@@ -580,7 +691,6 @@ function Page() {
         buildings={panelBuildings.map((b) => ({ id: b.id, name: b.name }))}
       />
 
-
       {myB.isLoading ? (
         <Card>
           <CardHeader>
@@ -597,7 +707,9 @@ function Page() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" onClick={() => myB.refetch()}>Retry</Button>
+            <Button variant="outline" onClick={() => myB.refetch()}>
+              Retry
+            </Button>
           </CardContent>
         </Card>
       ) : !ready ? (
@@ -612,12 +724,20 @@ function Page() {
           </CardHeader>
         </Card>
       ) : (
-
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <Kpi icon={Building2} label="Residences" value={accIds.length} />
-            <Kpi icon={Users} label="Resident students" value={students.length} hint={`${pendingApps.length} awaiting approval`} />
-            <Kpi icon={KeyRound} label="Active allocations" value={allocations.filter((a) => a.status === "active").length} />
+            <Kpi
+              icon={Users}
+              label="Resident students"
+              value={students.length}
+              hint={`${pendingApps.length} awaiting approval`}
+            />
+            <Kpi
+              icon={KeyRound}
+              label="Active allocations"
+              value={allocations.filter((a) => a.status === "active").length}
+            />
             <Kpi icon={Wrench} label="Open maintenance" value={openMaint.length} />
             <Kpi icon={ReceiptText} label="Outstanding rent" value={money(outstanding)} />
           </div>
@@ -625,7 +745,9 @@ function Page() {
           <Card className="mt-6">
             <CardHeader>
               <CardTitle className="text-base">Rooms &amp; occupancy</CardTitle>
-              <CardDescription>Total, occupied and available rooms for each of your buildings.</CardDescription>
+              <CardDescription>
+                Total, occupied and available rooms for each of your buildings.
+              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {roomsQ.isLoading ? (
@@ -639,7 +761,9 @@ function Page() {
               ) : (
                 roomStats.map((s) => (
                   <div key={s.id} className="rounded-lg border p-4 transition hover:border-primary">
-                    <div className="mb-3"><ResidencePhotoStrip accommodationId={s.id} name={s.name} /></div>
+                    <div className="mb-3">
+                      <ResidencePhotoStrip accommodationId={s.id} name={s.name} />
+                    </div>
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         to="/admin/provider-dashboard"
@@ -676,18 +800,23 @@ function Page() {
             </CardContent>
           </Card>
 
-
           {!selected && myBuildings.length > 1 ? (
             <Card className="mt-6">
               <CardHeader>
                 <CardTitle className="text-base">Your building portals</CardTitle>
-                <CardDescription>Open a building to manage only its residents, maintenance and invoices.</CardDescription>
+                <CardDescription>
+                  Open a building to manage only its residents, maintenance and invoices.
+                </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {myBuildings.map((b) => {
-                  const beds = allocations.filter((a) => a.rooms?.accommodation_id === b.id && a.status === "active").length;
+                  const beds = allocations.filter(
+                    (a) => a.rooms?.accommodation_id === b.id && a.status === "active",
+                  ).length;
                   const open = (maintQ.data ?? []).filter(
-                    (m) => m.accommodation_id === b.id && !["completed", "cancelled", "paid"].includes(m.status),
+                    (m) =>
+                      m.accommodation_id === b.id &&
+                      !["completed", "cancelled", "paid"].includes(m.status),
                   ).length;
                   const due = (invoicesQ.data ?? [])
                     .filter((i) => i.accommodation_id === b.id)
@@ -710,7 +839,11 @@ function Page() {
                         {beds} active leases · {open} open maintenance · {money(due)} outstanding
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" onClick={() => navigate({ search: { b: b.id } })}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => navigate({ search: { b: b.id } })}
+                        >
                           Focus dashboard
                         </Button>
                         <Button asChild size="sm" variant="ghost">
@@ -721,13 +854,10 @@ function Page() {
                       </div>
                     </div>
                   );
-
                 })}
               </CardContent>
             </Card>
           ) : null}
-
-
 
           <Tabs value={tab} onValueChange={setTab} className="mt-6" id="provider-tabs">
             <TabsList className="flex-wrap">
@@ -743,34 +873,48 @@ function Page() {
               <TabsTrigger value="messages">Messages</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
               <TabsTrigger value="downloads">Reports &amp; templates</TabsTrigger>
-
             </TabsList>
-
 
             <TabsContent value="students">
               <Card>
-                <CardHeader><CardTitle className="text-base">Students assigned to your residences</CardTitle></CardHeader>
+                <CardHeader>
+                  <CardTitle className="text-base">Students assigned to your residences</CardTitle>
+                </CardHeader>
                 <CardContent className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Student</TableHead><TableHead>Student no.</TableHead><TableHead>Email</TableHead>
-                        <TableHead>Residence</TableHead><TableHead>Room</TableHead><TableHead>Lease status</TableHead>
+                        <TableHead>Student</TableHead>
+                        <TableHead>Student no.</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Residence</TableHead>
+                        <TableHead>Room</TableHead>
+                        <TableHead>Lease status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {students.length === 0 ? (
-                        <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No residents yet.</TableCell></TableRow>
-                      ) : students.map((s) => (
-                        <TableRow key={`${s.number}-${s.room}`}>
-                          <TableCell className="font-medium">{s.name}</TableCell>
-                          <TableCell>{s.number}</TableCell>
-                          <TableCell>{s.email}</TableCell>
-                          <TableCell>{s.residence}</TableCell>
-                          <TableCell>{s.room}</TableCell>
-                          <TableCell><Badge variant="outline" className="capitalize">{s.status}</Badge></TableCell>
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center text-muted-foreground">
+                            No residents yet.
+                          </TableCell>
                         </TableRow>
-                      ))}
+                      ) : (
+                        students.map((s) => (
+                          <TableRow key={`${s.number}-${s.room}`}>
+                            <TableCell className="font-medium">{s.name}</TableCell>
+                            <TableCell>{s.number}</TableCell>
+                            <TableCell>{s.email}</TableCell>
+                            <TableCell>{s.residence}</TableCell>
+                            <TableCell>{s.room}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {s.status}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </CardContent>
@@ -780,38 +924,74 @@ function Page() {
             <TabsContent value="applications">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Student Housing applications for your buildings</CardTitle>
-                  <CardDescription>Approve or decline applicants. Room allocation happens on the Allocations page.</CardDescription>
+                  <CardTitle className="text-base">
+                    Student Housing applications for your buildings
+                  </CardTitle>
+                  <CardDescription>
+                    Approve or decline applicants. Room allocation happens on the Allocations page.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Applicant</TableHead><TableHead>Student no.</TableHead><TableHead>Year</TableHead>
-                        <TableHead>Room type</TableHead><TableHead>Submitted</TableHead><TableHead>Status</TableHead><TableHead>Decision</TableHead>
+                        <TableHead>Applicant</TableHead>
+                        <TableHead>Student no.</TableHead>
+                        <TableHead>Year</TableHead>
+                        <TableHead>Room type</TableHead>
+                        <TableHead>Submitted</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Decision</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {(appsQ.data ?? []).length === 0 ? (
-                        <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">No applications yet.</TableCell></TableRow>
-                      ) : (appsQ.data ?? []).map((a) => (
-                        <TableRow key={a.id}>
-                          <TableCell className="font-medium">
-                            {a.students ? `${a.students.first_name} ${a.students.last_name}` : (a.applicant_full_name ?? "—")}
-                          </TableCell>
-                          <TableCell>{a.students?.student_number ?? "—"}</TableCell>
-                          <TableCell>{a.academic_year}</TableCell>
-                          <TableCell className="capitalize">{(a.preferred_room_type ?? "—").toString().replaceAll("_", " ")}</TableCell>
-                          <TableCell>{dateZA(a.submitted_at)}</TableCell>
-                          <TableCell><Badge variant="outline" className="capitalize">{a.status.replaceAll("_", " ")}</Badge></TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                              <Button size="sm" disabled={a.status === "approved" || decide.isPending} onClick={() => decide.mutate({ id: a.id, status: "approved" })}>Approve</Button>
-                              <Button size="sm" variant="outline" disabled={a.status === "rejected" || decide.isPending} onClick={() => decide.mutate({ id: a.id, status: "rejected" })}>Decline</Button>
-                            </div>
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground">
+                            No applications yet.
                           </TableCell>
                         </TableRow>
-                      ))}
+                      ) : (
+                        (appsQ.data ?? []).map((a) => (
+                          <TableRow key={a.id}>
+                            <TableCell className="font-medium">
+                              {a.students
+                                ? `${a.students.first_name} ${a.students.last_name}`
+                                : (a.applicant_full_name ?? "—")}
+                            </TableCell>
+                            <TableCell>{a.students?.student_number ?? "—"}</TableCell>
+                            <TableCell>{a.academic_year}</TableCell>
+                            <TableCell className="capitalize">
+                              {(a.preferred_room_type ?? "—").toString().replaceAll("_", " ")}
+                            </TableCell>
+                            <TableCell>{dateZA(a.submitted_at)}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {a.status.replaceAll("_", " ")}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex gap-2">
+                                <Button
+                                  size="sm"
+                                  disabled={a.status === "approved" || decide.isPending}
+                                  onClick={() => decide.mutate({ id: a.id, status: "approved" })}
+                                >
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={a.status === "rejected" || decide.isPending}
+                                  onClick={() => decide.mutate({ id: a.id, status: "rejected" })}
+                                >
+                                  Decline
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </CardContent>
@@ -823,31 +1003,54 @@ function Page() {
                 <CardHeader>
                   <CardTitle className="text-base">Room allocations</CardTitle>
                   <CardDescription>
-                    Manage leases in full on the <Link to="/admin/allocations" className="underline">Allocations</Link> page.
+                    Manage leases in full on the{" "}
+                    <Link to="/admin/allocations" className="underline">
+                      Allocations
+                    </Link>{" "}
+                    page.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Student</TableHead><TableHead>Residence</TableHead><TableHead>Room</TableHead>
-                        <TableHead>Lease start</TableHead><TableHead>Lease end</TableHead><TableHead>Rate</TableHead><TableHead>Status</TableHead>
+                        <TableHead>Student</TableHead>
+                        <TableHead>Residence</TableHead>
+                        <TableHead>Room</TableHead>
+                        <TableHead>Lease start</TableHead>
+                        <TableHead>Lease end</TableHead>
+                        <TableHead>Rate</TableHead>
+                        <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {allocations.length === 0 ? (
-                        <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">No allocations yet.</TableCell></TableRow>
-                      ) : allocations.map((a) => (
-                        <TableRow key={a.id}>
-                          <TableCell className="font-medium">{a.students ? `${a.students.first_name} ${a.students.last_name}` : "—"}</TableCell>
-                          <TableCell>{accName[a.rooms?.accommodation_id ?? ""] ?? "—"}</TableCell>
-                          <TableCell>{`${a.rooms?.room_number ?? "—"}${a.bed_label ?? ""}`}</TableCell>
-                          <TableCell>{dateZA(a.lease_start)}</TableCell>
-                          <TableCell>{dateZA(a.lease_end)}</TableCell>
-                          <TableCell>{money(a.monthly_rate)}</TableCell>
-                          <TableCell><Badge variant="outline" className="capitalize">{a.status}</Badge></TableCell>
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground">
+                            No allocations yet.
+                          </TableCell>
                         </TableRow>
-                      ))}
+                      ) : (
+                        allocations.map((a) => (
+                          <TableRow key={a.id}>
+                            <TableCell className="font-medium">
+                              {a.students
+                                ? `${a.students.first_name} ${a.students.last_name}`
+                                : "—"}
+                            </TableCell>
+                            <TableCell>{accName[a.rooms?.accommodation_id ?? ""] ?? "—"}</TableCell>
+                            <TableCell>{`${a.rooms?.room_number ?? "—"}${a.bed_label ?? ""}`}</TableCell>
+                            <TableCell>{dateZA(a.lease_start)}</TableCell>
+                            <TableCell>{dateZA(a.lease_end)}</TableCell>
+                            <TableCell>{money(a.monthly_rate)}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {a.status}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </CardContent>
@@ -860,8 +1063,8 @@ function Page() {
                   <div>
                     <CardTitle className="text-base">Maintenance</CardTitle>
                     <CardDescription>
-                      Submit issues per building, attach photos and track status. Open a job to record completion
-                      notes, who did the work and the final cost.
+                      Submit issues per building, attach photos and track status. Open a job to
+                      record completion notes, who did the work and the final cost.
                     </CardDescription>
                   </div>
                   <ProviderMaintenanceRequestDialog
@@ -873,53 +1076,84 @@ function Page() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Job</TableHead><TableHead>Residence</TableHead><TableHead>Category</TableHead>
-                        <TableHead>Priority</TableHead><TableHead>Reported by</TableHead><TableHead>Logged</TableHead>
-                        <TableHead>Status</TableHead><TableHead>Photos</TableHead><TableHead>Close</TableHead>
+                        <TableHead>Job</TableHead>
+                        <TableHead>Residence</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Priority</TableHead>
+                        <TableHead>Reported by</TableHead>
+                        <TableHead>Logged</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Photos</TableHead>
+                        <TableHead>Close</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {(maintQ.data ?? []).length === 0 ? (
-                        <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">No maintenance requests yet.</TableCell></TableRow>
-                      ) : (maintQ.data ?? []).map((m) => (
-                        <TableRow key={m.id}>
-                          <TableCell className="font-medium">{m.title}</TableCell>
-                          <TableCell>{accName[m.accommodation_id ?? ""] ?? "—"}</TableCell>
-                          <TableCell className="capitalize">{(m.category ?? "—").replaceAll("_", " ")}</TableCell>
-                          <TableCell className="capitalize">{m.priority}</TableCell>
-                          <TableCell>{m.reporter_name ?? "—"}</TableCell>
-                          <TableCell>{dateZA(m.created_at)}</TableCell>
-                          <TableCell><Badge variant="outline" className="capitalize">{m.status.replaceAll("_", " ")}</Badge></TableCell>
-                          <TableCell>
-                            <MaintenancePhotosDialog
-                              requestId={m.id}
-                              requestTitle={m.title}
-                              trigger={<Button size="sm" variant="ghost">Photos</Button>}
-                            />
-                            <JobDocumentsDialog
-                              requestId={m.id}
-                              requestTitle={m.title}
-                              side="landlord"
-                              trigger={<Button size="sm" variant="ghost">Quotes &amp; invoices</Button>}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <MaintenanceWorkflowDialog
-                              requestId={m.id}
-                              requestTitle={m.title}
-                              status={m.status}
-                              dueAt={m.due_at}
-                              completedAt={m.completed_at}
-                              completionApprovedAt={m.completion_approved_at}
-                              completionApprovalNotes={m.completion_approval_notes}
-                              providerNotes={m.provider_notes}
-                              completedByName={m.completed_by_name}
-                              finalCost={m.final_cost}
-                              trigger={<Button size="sm" variant="outline"><ClipboardCheck className="mr-1 h-4 w-4" />Manage</Button>}
-                            />
+                        <TableRow>
+                          <TableCell colSpan={9} className="text-center text-muted-foreground">
+                            No maintenance requests yet.
                           </TableCell>
                         </TableRow>
-                      ))}
+                      ) : (
+                        (maintQ.data ?? []).map((m) => (
+                          <TableRow key={m.id}>
+                            <TableCell className="font-medium">{m.title}</TableCell>
+                            <TableCell>{accName[m.accommodation_id ?? ""] ?? "—"}</TableCell>
+                            <TableCell className="capitalize">
+                              {(m.category ?? "—").replaceAll("_", " ")}
+                            </TableCell>
+                            <TableCell className="capitalize">{m.priority}</TableCell>
+                            <TableCell>{m.reporter_name ?? "—"}</TableCell>
+                            <TableCell>{dateZA(m.created_at)}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {m.status.replaceAll("_", " ")}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <MaintenancePhotosDialog
+                                requestId={m.id}
+                                requestTitle={m.title}
+                                trigger={
+                                  <Button size="sm" variant="ghost">
+                                    Photos
+                                  </Button>
+                                }
+                              />
+                              <JobDocumentsDialog
+                                requestId={m.id}
+                                requestTitle={m.title}
+                                side="landlord"
+                                trigger={
+                                  <Button size="sm" variant="ghost">
+                                    Quotes &amp; invoices
+                                  </Button>
+                                }
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <MaintenanceWorkflowDialog
+                                requestId={m.id}
+                                requestTitle={m.title}
+                                status={m.status}
+                                dueAt={m.due_at}
+                                completedAt={m.completed_at}
+                                completionApprovedAt={m.completion_approved_at}
+                                completionApprovalNotes={m.completion_approval_notes}
+                                providerNotes={m.provider_notes}
+                                completedByName={m.completed_by_name}
+                                finalCost={m.final_cost}
+                                trigger={
+                                  <Button size="sm" variant="outline">
+                                    <ClipboardCheck className="mr-1 h-4 w-4" />
+                                    Manage
+                                  </Button>
+                                }
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </CardContent>
@@ -931,33 +1165,55 @@ function Page() {
                 <CardHeader>
                   <CardTitle className="text-base">Intake & exit asset verifications</CardTitle>
                   <CardDescription>
-                    Record per-asset condition on the <Link to="/admin/assets" className="underline">Asset verification</Link> page.
+                    Record per-asset condition on the{" "}
+                    <Link to="/admin/assets" className="underline">
+                      Asset verification
+                    </Link>{" "}
+                    page.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Type</TableHead><TableHead>Student</TableHead><TableHead>Student no.</TableHead>
-                        <TableHead>Residence</TableHead><TableHead>Room</TableHead><TableHead>Performed</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Student</TableHead>
+                        <TableHead>Student no.</TableHead>
+                        <TableHead>Residence</TableHead>
+                        <TableHead>Room</TableHead>
+                        <TableHead>Performed</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {(assetsQ.data ?? []).length === 0 ? (
-                        <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No verifications recorded yet.</TableCell></TableRow>
-                      ) : (assetsQ.data ?? []).map((v) => {
-                        const s = v.allocations?.students;
-                        return (
-                          <TableRow key={v.id}>
-                            <TableCell><Badge variant="outline" className="capitalize">{v.verification_type}</Badge></TableCell>
-                            <TableCell className="font-medium">{s ? `${s.first_name ?? ""} ${s.last_name ?? ""}`.trim() : "—"}</TableCell>
-                            <TableCell>{s?.student_number ?? "—"}</TableCell>
-                            <TableCell>{v.allocations?.rooms?.accommodations?.name ?? "—"}</TableCell>
-                            <TableCell>{`${v.allocations?.rooms?.room_number ?? "—"}${v.allocations?.bed_label ?? ""}`}</TableCell>
-                            <TableCell>{dateZA(v.performed_at)}</TableCell>
-                          </TableRow>
-                        );
-                      })}
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center text-muted-foreground">
+                            No verifications recorded yet.
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        (assetsQ.data ?? []).map((v) => {
+                          const s = v.allocations?.students;
+                          return (
+                            <TableRow key={v.id}>
+                              <TableCell>
+                                <Badge variant="outline" className="capitalize">
+                                  {v.verification_type}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="font-medium">
+                                {s ? `${s.first_name ?? ""} ${s.last_name ?? ""}`.trim() : "—"}
+                              </TableCell>
+                              <TableCell>{s?.student_number ?? "—"}</TableCell>
+                              <TableCell>
+                                {v.allocations?.rooms?.accommodations?.name ?? "—"}
+                              </TableCell>
+                              <TableCell>{`${v.allocations?.rooms?.room_number ?? "—"}${v.allocations?.bed_label ?? ""}`}</TableCell>
+                              <TableCell>{dateZA(v.performed_at)}</TableCell>
+                            </TableRow>
+                          );
+                        })
+                      )}
                     </TableBody>
                   </Table>
                 </CardContent>
@@ -969,32 +1225,64 @@ function Page() {
                 <CardHeader>
                   <CardTitle className="text-base">Rent invoices</CardTitle>
                   <CardDescription>
-                    Invoices are raised on the 1st of each month and unpaid invoices get an automatic daily reminder. Create or edit invoices on the{" "}
-                    <Link to="/admin/invoices" className="underline">Rental invoices</Link> page.
+                    Invoices are raised on the 1st of each month and unpaid invoices get an
+                    automatic daily reminder. Create or edit invoices on the{" "}
+                    <Link to="/admin/invoices" className="underline">
+                      Rental invoices
+                    </Link>{" "}
+                    page.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Reference</TableHead><TableHead>Student</TableHead><TableHead>Period</TableHead>
-                        <TableHead>Due</TableHead><TableHead>Amount</TableHead><TableHead>Outstanding</TableHead><TableHead>Status</TableHead>
+                        <TableHead>Reference</TableHead>
+                        <TableHead>Student</TableHead>
+                        <TableHead>Period</TableHead>
+                        <TableHead>Due</TableHead>
+                        <TableHead>Amount</TableHead>
+                        <TableHead>Outstanding</TableHead>
+                        <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {(invoicesQ.data ?? []).length === 0 ? (
-                        <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">No invoices yet.</TableCell></TableRow>
-                      ) : (invoicesQ.data ?? []).map((i) => (
-                        <TableRow key={i.id}>
-                          <TableCell className="font-medium">{i.reference ?? i.id.slice(0, 8)}</TableCell>
-                          <TableCell>{i.students ? `${i.students.first_name} ${i.students.last_name}` : "—"}</TableCell>
-                          <TableCell>{new Date(i.period_month).toLocaleDateString("en-ZA", { month: "short", year: "numeric" })}</TableCell>
-                          <TableCell>{dateZA(i.due_date)}</TableCell>
-                          <TableCell>{money(i.amount)}</TableCell>
-                          <TableCell>{money(Number(i.amount) - Number(i.amount_paid ?? 0))}</TableCell>
-                          <TableCell><Badge variant="outline" className="capitalize">{i.status.replaceAll("_", " ")}</Badge></TableCell>
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground">
+                            No invoices yet.
+                          </TableCell>
                         </TableRow>
-                      ))}
+                      ) : (
+                        (invoicesQ.data ?? []).map((i) => (
+                          <TableRow key={i.id}>
+                            <TableCell className="font-medium">
+                              {i.reference ?? i.id.slice(0, 8)}
+                            </TableCell>
+                            <TableCell>
+                              {i.students
+                                ? `${i.students.first_name} ${i.students.last_name}`
+                                : "—"}
+                            </TableCell>
+                            <TableCell>
+                              {new Date(i.period_month).toLocaleDateString("en-ZA", {
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </TableCell>
+                            <TableCell>{dateZA(i.due_date)}</TableCell>
+                            <TableCell>{money(i.amount)}</TableCell>
+                            <TableCell>
+                              {money(Number(i.amount) - Number(i.amount_paid ?? 0))}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {i.status.replaceAll("_", " ")}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </CardContent>
@@ -1007,12 +1295,24 @@ function Page() {
                   <FileSpreadsheet className="h-4 w-4 text-primary" />
                   <div>
                     <CardTitle className="text-base">Bulk uploads</CardTitle>
-                    <CardDescription>Upload students, applications, allocations and rooms in one spreadsheet.</CardDescription>
+                    <CardDescription>
+                      Upload students, applications, allocations and rooms in one spreadsheet.
+                    </CardDescription>
                   </div>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
-                  <Button asChild variant="outline"><Link to="/admin/bulk-import"><FileSpreadsheet className="mr-1 h-4 w-4" />Bulk import (Excel)</Link></Button>
-                  <Button asChild variant="outline"><Link to="/admin/rooms"><DoorOpen className="mr-1 h-4 w-4" />Rooms</Link></Button>
+                  <Button asChild variant="outline">
+                    <Link to="/admin/bulk-import">
+                      <FileSpreadsheet className="mr-1 h-4 w-4" />
+                      Bulk import (Excel)
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link to="/admin/rooms">
+                      <DoorOpen className="mr-1 h-4 w-4" />
+                      Rooms
+                    </Link>
+                  </Button>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -1025,8 +1325,6 @@ function Page() {
               <ProviderBuildingPhotos accIds={accIds} />
             </TabsContent>
 
-
-
             <TabsContent value="insights" className="space-y-4">
               <ResidenceInsightsCard />
               <NotificationSlaCard />
@@ -1036,13 +1334,14 @@ function Page() {
               <ProviderNotificationSettingsCard userId={meQ.data ?? null} />
             </TabsContent>
 
-
             <TabsContent value="messages" className="space-y-4">
               <Card>
                 <CardHeader className="flex flex-row items-start justify-between gap-3">
                   <div>
                     <CardTitle className="text-base">Resident communication</CardTitle>
-                    <CardDescription>Send a notice to a whole building or message one resident directly.</CardDescription>
+                    <CardDescription>
+                      Send a notice to a whole building or message one resident directly.
+                    </CardDescription>
                   </div>
                   <ResidentMessageDialog accommodations={accQ.data ?? []} recipients={recipients} />
                 </CardHeader>
@@ -1050,22 +1349,35 @@ function Page() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Sent</TableHead><TableHead>Residence</TableHead><TableHead>Audience</TableHead>
-                        <TableHead>Subject</TableHead><TableHead>Recipients</TableHead>
+                        <TableHead>Sent</TableHead>
+                        <TableHead>Residence</TableHead>
+                        <TableHead>Audience</TableHead>
+                        <TableHead>Subject</TableHead>
+                        <TableHead>Recipients</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {(messagesQ.data ?? []).length === 0 ? (
-                        <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">No messages sent yet.</TableCell></TableRow>
-                      ) : (messagesQ.data ?? []).map((m) => (
-                        <TableRow key={m.id}>
-                          <TableCell>{dateZA(m.created_at)}</TableCell>
-                          <TableCell>{accName[m.accommodation_id] ?? "—"}</TableCell>
-                          <TableCell><Badge variant="outline" className="capitalize">{m.audience}</Badge></TableCell>
-                          <TableCell className="font-medium">{m.subject}</TableCell>
-                          <TableCell>{m.recipient_count ?? 0}</TableCell>
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center text-muted-foreground">
+                            No messages sent yet.
+                          </TableCell>
                         </TableRow>
-                      ))}
+                      ) : (
+                        (messagesQ.data ?? []).map((m) => (
+                          <TableRow key={m.id}>
+                            <TableCell>{dateZA(m.created_at)}</TableCell>
+                            <TableCell>{accName[m.accommodation_id] ?? "—"}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {m.audience}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="font-medium">{m.subject}</TableCell>
+                            <TableCell>{m.recipient_count ?? 0}</TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </CardContent>
@@ -1081,12 +1393,12 @@ function Page() {
                     filename: "grow-link-residents",
                     rows: students,
                     cols: [
-                      { header: "Student", value: (r: any) => r.name },
-                      { header: "Student no.", value: (r: any) => r.number },
-                      { header: "Email", value: (r: any) => r.email },
-                      { header: "Residence", value: (r: any) => r.residence },
-                      { header: "Room", value: (r: any) => r.room },
-                      { header: "Lease status", value: (r: any) => r.status },
+                      { header: "Student", value: (r: StudentExportRow) => r.name },
+                      { header: "Student no.", value: (r: StudentExportRow) => r.number },
+                      { header: "Email", value: (r: StudentExportRow) => r.email },
+                      { header: "Residence", value: (r: StudentExportRow) => r.residence },
+                      { header: "Room", value: (r: StudentExportRow) => r.room },
+                      { header: "Lease status", value: (r: StudentExportRow) => r.status },
                     ],
                   },
                   {
@@ -1095,13 +1407,28 @@ function Page() {
                     filename: "grow-link-allocations",
                     rows: allocations,
                     cols: [
-                      { header: "Student", value: (r: any) => `${r.students?.first_name ?? ""} ${r.students?.last_name ?? ""}`.trim() },
-                      { header: "Residence", value: (r: any) => accName[r.rooms?.accommodation_id ?? ""] ?? "" },
-                      { header: "Room", value: (r: any) => `${r.rooms?.room_number ?? ""}${r.bed_label ?? ""}` },
-                      { header: "Lease start", value: (r: any) => r.lease_start },
-                      { header: "Lease end", value: (r: any) => r.lease_end },
-                      { header: "Monthly rate", value: (r: any) => Number(r.monthly_rate ?? 0) },
-                      { header: "Status", value: (r: any) => r.status },
+                      {
+                        header: "Student",
+                        value: (r: AllocationExportRow) =>
+                          `${r.students?.first_name ?? ""} ${r.students?.last_name ?? ""}`.trim(),
+                      },
+                      {
+                        header: "Residence",
+                        value: (r: AllocationExportRow) =>
+                          accName[r.rooms?.accommodation_id ?? ""] ?? "",
+                      },
+                      {
+                        header: "Room",
+                        value: (r: AllocationExportRow) =>
+                          `${r.rooms?.room_number ?? ""}${r.bed_label ?? ""}`,
+                      },
+                      { header: "Lease start", value: (r: AllocationExportRow) => r.lease_start },
+                      { header: "Lease end", value: (r: AllocationExportRow) => r.lease_end },
+                      {
+                        header: "Monthly rate",
+                        value: (r: AllocationExportRow) => Number(r.monthly_rate ?? 0),
+                      },
+                      { header: "Status", value: (r: AllocationExportRow) => r.status },
                     ],
                   },
                   {
@@ -1110,13 +1437,22 @@ function Page() {
                     filename: "grow-link-maintenance",
                     rows: maintQ.data ?? [],
                     cols: [
-                      { header: "Logged", value: (r: any) => dateZA(r.created_at) },
-                      { header: "Residence", value: (r: any) => accName[r.accommodation_id ?? ""] ?? "" },
-                      { header: "Title", value: (r: any) => r.title },
-                      { header: "Category", value: (r: any) => r.category },
-                      { header: "Priority", value: (r: any) => r.priority },
-                      { header: "Status", value: (r: any) => r.status },
-                      { header: "Reported by", value: (r: any) => r.reporter_name ?? "" },
+                      {
+                        header: "Logged",
+                        value: (r: MaintenanceExportRow) => dateZA(r.created_at),
+                      },
+                      {
+                        header: "Residence",
+                        value: (r: MaintenanceExportRow) => accName[r.accommodation_id ?? ""] ?? "",
+                      },
+                      { header: "Title", value: (r: MaintenanceExportRow) => r.title },
+                      { header: "Category", value: (r: MaintenanceExportRow) => r.category },
+                      { header: "Priority", value: (r: MaintenanceExportRow) => r.priority },
+                      { header: "Status", value: (r: MaintenanceExportRow) => r.status },
+                      {
+                        header: "Reported by",
+                        value: (r: MaintenanceExportRow) => r.reporter_name ?? "",
+                      },
                     ],
                   },
                   {
@@ -1125,14 +1461,24 @@ function Page() {
                     filename: "grow-link-invoices",
                     rows: invoicesQ.data ?? [],
                     cols: [
-                      { header: "Reference", value: (r: any) => r.reference ?? "" },
-                      { header: "Residence", value: (r: any) => accName[r.accommodation_id ?? ""] ?? "" },
-                      { header: "Student", value: (r: any) => `${r.students?.first_name ?? ""} ${r.students?.last_name ?? ""}`.trim() },
-                      { header: "Period", value: (r: any) => r.period_month },
-                      { header: "Due", value: (r: any) => r.due_date },
-                      { header: "Amount", value: (r: any) => Number(r.amount ?? 0) },
-                      { header: "Paid", value: (r: any) => Number(r.amount_paid ?? 0) },
-                      { header: "Status", value: (r: any) => r.status },
+                      { header: "Reference", value: (r: InvoiceExportRow) => r.reference ?? "" },
+                      {
+                        header: "Residence",
+                        value: (r: InvoiceExportRow) => accName[r.accommodation_id ?? ""] ?? "",
+                      },
+                      {
+                        header: "Student",
+                        value: (r: InvoiceExportRow) =>
+                          `${r.students?.first_name ?? ""} ${r.students?.last_name ?? ""}`.trim(),
+                      },
+                      { header: "Period", value: (r: InvoiceExportRow) => r.period_month },
+                      { header: "Due", value: (r: InvoiceExportRow) => r.due_date },
+                      { header: "Amount", value: (r: InvoiceExportRow) => Number(r.amount ?? 0) },
+                      {
+                        header: "Paid",
+                        value: (r: InvoiceExportRow) => Number(r.amount_paid ?? 0),
+                      },
+                      { header: "Status", value: (r: InvoiceExportRow) => r.status },
                     ],
                   },
                   {
@@ -1141,12 +1487,24 @@ function Page() {
                     filename: "grow-link-asset-verifications",
                     rows: assetsQ.data ?? [],
                     cols: [
-                      { header: "Date", value: (r: any) => dateZA(r.performed_at) },
-                      { header: "Type", value: (r: any) => r.verification_type },
-                      { header: "Student", value: (r: any) => `${r.allocations?.students?.first_name ?? ""} ${r.allocations?.students?.last_name ?? ""}`.trim() },
-                      { header: "Residence", value: (r: any) => r.allocations?.rooms?.accommodations?.name ?? "" },
-                      { header: "Room", value: (r: any) => `${r.allocations?.rooms?.room_number ?? ""}${r.allocations?.bed_label ?? ""}` },
-                      { header: "Notes", value: (r: any) => r.notes ?? "" },
+                      { header: "Date", value: (r: AssetExportRow) => dateZA(r.performed_at) },
+                      { header: "Type", value: (r: AssetExportRow) => r.verification_type },
+                      {
+                        header: "Student",
+                        value: (r: AssetExportRow) =>
+                          `${r.allocations?.students?.first_name ?? ""} ${r.allocations?.students?.last_name ?? ""}`.trim(),
+                      },
+                      {
+                        header: "Residence",
+                        value: (r: AssetExportRow) =>
+                          r.allocations?.rooms?.accommodations?.name ?? "",
+                      },
+                      {
+                        header: "Room",
+                        value: (r: AssetExportRow) =>
+                          `${r.allocations?.rooms?.room_number ?? ""}${r.allocations?.bed_label ?? ""}`,
+                      },
+                      { header: "Notes", value: (r: AssetExportRow) => r.notes ?? "" },
                     ],
                   },
                 ]}
@@ -1156,7 +1514,14 @@ function Page() {
                     label: "Rooms template",
                     description: "Room inventory per building, including shared beds (A/B).",
                     filename: "grow-link-rooms-template",
-                    headers: ["accommodation_name", "room_number", "bed_label", "capacity", "monthly_rate", "room_type"],
+                    headers: [
+                      "accommodation_name",
+                      "room_number",
+                      "bed_label",
+                      "capacity",
+                      "monthly_rate",
+                      "room_type",
+                    ],
                     sample: [["Fulo 45 P", "101", "A", 2, 3500, "sharing"]],
                   },
                   {
@@ -1164,16 +1529,44 @@ function Page() {
                     label: "Students template",
                     description: "Resident intake for bulk upload.",
                     filename: "grow-link-students-template",
-                    headers: ["first_name", "last_name", "student_number", "email", "phone", "institution", "campus"],
-                    sample: [["Thabo", "Mokoena", "20231234", "thabo@example.ac.za", "0821234567", "University", "Main campus"]],
+                    headers: [
+                      "first_name",
+                      "last_name",
+                      "student_number",
+                      "email",
+                      "phone",
+                      "institution",
+                      "campus",
+                    ],
+                    sample: [
+                      [
+                        "Thabo",
+                        "Mokoena",
+                        "20231234",
+                        "thabo@example.ac.za",
+                        "0821234567",
+                        "University",
+                        "Main campus",
+                      ],
+                    ],
                   },
                   {
                     key: "allocations",
                     label: "Allocations template",
                     description: "Existing leases to import against rooms.",
                     filename: "grow-link-allocations-template",
-                    headers: ["student_number", "accommodation_name", "room_number", "bed_label", "lease_start", "lease_end", "monthly_rate"],
-                    sample: [["20231234", "Fulo 45 P", "101", "A", "2026-02-01", "2026-11-30", 3500]],
+                    headers: [
+                      "student_number",
+                      "accommodation_name",
+                      "room_number",
+                      "bed_label",
+                      "lease_start",
+                      "lease_end",
+                      "monthly_rate",
+                    ],
+                    sample: [
+                      ["20231234", "Fulo 45 P", "101", "A", "2026-02-01", "2026-11-30", 3500],
+                    ],
                   },
                   {
                     key: "payments",
@@ -1187,7 +1580,6 @@ function Page() {
               />
             </TabsContent>
           </Tabs>
-
         </>
       )}
     </div>

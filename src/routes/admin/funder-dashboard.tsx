@@ -7,17 +7,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Wallet, HandCoins, Clock, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/admin/funder-dashboard")({
   head: () => ({
-    meta: [
-      { title: "Funder dashboard — Grow-Link Admin" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Funder dashboard — Grow-Link Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: FunderDashboard,
 });
@@ -193,7 +203,14 @@ function FunderDashboard() {
         Number(r.living_allowance_amount || 0),
       0,
     );
-    return { committed, paid, pending, failed, approvedValue, remaining: Math.max(0, committed - paid) };
+    return {
+      committed,
+      paid,
+      pending,
+      failed,
+      approvedValue,
+      remaining: Math.max(0, committed - paid),
+    };
   }, [scopedBursaries, scopedDisbursements, approvedRequests]);
 
   const byCategory = useMemo(() => {
@@ -203,8 +220,12 @@ function FunderDashboard() {
       ) as keyof BursaryRow;
       const budget = scopedBursaries.reduce((s, b) => s + Number((b[budgetKey] as number) || 0), 0);
       const rows = scopedDisbursements.filter((d) => d.category === cat);
-      const paid = rows.filter((d) => d.status === "paid").reduce((s, d) => s + Number(d.amount || 0), 0);
-      const pending = rows.filter((d) => d.status === "pending").reduce((s, d) => s + Number(d.amount || 0), 0);
+      const paid = rows
+        .filter((d) => d.status === "paid")
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
+      const pending = rows
+        .filter((d) => d.status === "pending")
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
       return { cat, budget, paid, pending };
     });
   }, [scopedBursaries, scopedDisbursements]);
@@ -214,8 +235,12 @@ function FunderDashboard() {
     return scopedBursaries
       .map((b) => {
         const rows = scopedDisbursements.filter((d) => d.bursary_id === b.id);
-        const paid = rows.filter((d) => d.status === "paid").reduce((s, d) => s + Number(d.amount || 0), 0);
-        const pending = rows.filter((d) => d.status === "pending").reduce((s, d) => s + Number(d.amount || 0), 0);
+        const paid = rows
+          .filter((d) => d.status === "paid")
+          .reduce((s, d) => s + Number(d.amount || 0), 0);
+        const pending = rows
+          .filter((d) => d.status === "pending")
+          .reduce((s, d) => s + Number(d.amount || 0), 0);
         const approved = approvedRequests.filter((r) => r.bursary_id === b.id).length;
         const student = b.students
           ? `${b.students.first_name} ${b.students.last_name}`
@@ -297,7 +322,9 @@ function FunderDashboard() {
           <Kpi
             label="Scheduled / pending"
             value={money(totals.pending)}
-            hint={totals.failed > 0 ? `${money(totals.failed)} failed or reversed` : "No failed payouts"}
+            hint={
+              totals.failed > 0 ? `${money(totals.failed)} failed or reversed` : "No failed payouts"
+            }
             icon={Clock}
           />
           <Kpi
@@ -318,7 +345,8 @@ function FunderDashboard() {
             <div className="mb-1 flex items-center justify-between text-sm">
               <span className="font-medium">Overall</span>
               <span className="text-muted-foreground">
-                {money(totals.paid)} of {money(totals.committed)} · {money(totals.remaining)} remaining
+                {money(totals.paid)} of {money(totals.committed)} · {money(totals.remaining)}{" "}
+                remaining
               </span>
             </div>
             <Progress value={pct(totals.paid, totals.committed)} />
@@ -381,7 +409,9 @@ function FunderDashboard() {
                   <TableCell className="text-right">
                     {money(r.paid)}
                     {r.pending > 0 && (
-                      <span className="block text-xs text-muted-foreground">{money(r.pending)} pending</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {money(r.pending)} pending
+                      </span>
                     )}
                   </TableCell>
                   <TableCell>
@@ -422,7 +452,9 @@ function FunderDashboard() {
               {approvedRequests.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                    {loading ? "Loading approved requests…" : "No approved funding requests for this period."}
+                    {loading
+                      ? "Loading approved requests…"
+                      : "No approved funding requests for this period."}
                   </TableCell>
                 </TableRow>
               )}

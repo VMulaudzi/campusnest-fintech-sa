@@ -32,7 +32,12 @@ export function opportunityTypeLabel(value: string): string {
 export type CareerField = {
   id: string;
   label: string;
-  group: "Professions" | "Business & technology" | "Science & health" | "Technical & vocational" | "Creative & services";
+  group:
+    | "Professions"
+    | "Business & technology"
+    | "Science & health"
+    | "Technical & vocational"
+    | "Creative & services";
   /** Lower-case words matched against an opportunity's title, sector and description. */
   keywords: string[];
   /** Broad words trusted only in the sector box ("Education" as a sector is a
@@ -42,40 +47,441 @@ export type CareerField = {
 
 export const CAREER_FIELDS: CareerField[] = [
   // Professions
-  { id: "education", label: "Teaching & Education", group: "Professions", sectorKeywords: ["education"], keywords: ["teach", "teacher education", "bachelor of education", "educator", "foundation phase", "ecd", "early childhood", "lecturer", "tutor", "b.ed", "pgce", "funza lushaka", "school principal"] },
-  { id: "social_work", label: "Social Work & Community Development", group: "Professions", keywords: ["social work", "community development", "child and youth care", "welfare", "social development", "ngo", "counsell", "social auxiliary"] },
-  { id: "law", label: "Law & Legal Services", group: "Professions", keywords: ["law", "legal", "llb", "attorney", "advocate", "paralegal", "articles of clerkship", "magistrate", "justice", "conveyanc", "compliance officer", "litigation"] },
-  { id: "public_service", label: "Public Service & Government", group: "Professions", keywords: ["public service", "government", "municipal", "public administration", "public policy", "dpsa", "local government", "public sector"] },
-  { id: "psychology", label: "Psychology & Counselling", group: "Professions", keywords: ["psycholog", "counsell", "mental health", "therapist"] },
-  { id: "safety_security", label: "Policing, Safety & Defence", group: "Professions", keywords: ["police", "saps", "defence", "sandf", "security officer", "correctional", "traffic officer", "emergency services", "firefight", "occupational health and safety"] },
+  {
+    id: "education",
+    label: "Teaching & Education",
+    group: "Professions",
+    sectorKeywords: ["education"],
+    keywords: [
+      "teach",
+      "teacher education",
+      "bachelor of education",
+      "educator",
+      "foundation phase",
+      "ecd",
+      "early childhood",
+      "lecturer",
+      "tutor",
+      "b.ed",
+      "pgce",
+      "funza lushaka",
+      "school principal",
+    ],
+  },
+  {
+    id: "social_work",
+    label: "Social Work & Community Development",
+    group: "Professions",
+    keywords: [
+      "social work",
+      "community development",
+      "child and youth care",
+      "welfare",
+      "social development",
+      "ngo",
+      "counsell",
+      "social auxiliary",
+    ],
+  },
+  {
+    id: "law",
+    label: "Law & Legal Services",
+    group: "Professions",
+    keywords: [
+      "law",
+      "legal",
+      "llb",
+      "attorney",
+      "advocate",
+      "paralegal",
+      "articles of clerkship",
+      "magistrate",
+      "justice",
+      "conveyanc",
+      "compliance officer",
+      "litigation",
+    ],
+  },
+  {
+    id: "public_service",
+    label: "Public Service & Government",
+    group: "Professions",
+    keywords: [
+      "public service",
+      "government",
+      "municipal",
+      "public administration",
+      "public policy",
+      "dpsa",
+      "local government",
+      "public sector",
+    ],
+  },
+  {
+    id: "psychology",
+    label: "Psychology & Counselling",
+    group: "Professions",
+    keywords: ["psycholog", "counsell", "mental health", "therapist"],
+  },
+  {
+    id: "safety_security",
+    label: "Policing, Safety & Defence",
+    group: "Professions",
+    keywords: [
+      "police",
+      "saps",
+      "defence",
+      "sandf",
+      "security officer",
+      "correctional",
+      "traffic officer",
+      "emergency services",
+      "firefight",
+      "occupational health and safety",
+    ],
+  },
 
   // Business & technology
-  { id: "finance", label: "Accounting, Finance & Banking", group: "Business & technology", keywords: ["accountant", "accounting", "finance", "financial", "audit", "banking", "taxation", "tax practitioner", "actuar", "investment", "ca(sa)", "saica", "bookkeep", "insurance"] },
-  { id: "business", label: "Business, Management & HR", group: "Business & technology", keywords: ["business administration", "business management", "business studies", "commerce", "bcom", "management trainee", "human resource", "hr", "office administration", "project manage", "supply chain", "logistics", "procurement"] },
-  { id: "marketing", label: "Marketing, Sales & Communications", group: "Business & technology", keywords: ["marketing", "sales", "corporate communications", "communication science", "public relations", "brand", "advertis"] },
-  { id: "ict", label: "ICT, Software & Data", group: "Business & technology", keywords: ["ict", "software", "developer", "programm", "data", "information technology", "it support", "it technician", "computer science", "cyber", "network engineer", "network admin", "cloud", "information systems"] },
-  { id: "entrepreneurship", label: "Entrepreneurship & Small Business", group: "Business & technology", keywords: ["entrepreneur", "startup", "start-up", "small business", "sme", "enterprise development", "nyda", "seda"] },
+  {
+    id: "finance",
+    label: "Accounting, Finance & Banking",
+    group: "Business & technology",
+    keywords: [
+      "accountant",
+      "accounting",
+      "finance",
+      "financial",
+      "audit",
+      "banking",
+      "taxation",
+      "tax practitioner",
+      "actuar",
+      "investment",
+      "ca(sa)",
+      "saica",
+      "bookkeep",
+      "insurance",
+    ],
+  },
+  {
+    id: "business",
+    label: "Business, Management & HR",
+    group: "Business & technology",
+    keywords: [
+      "business administration",
+      "business management",
+      "business studies",
+      "commerce",
+      "bcom",
+      "management trainee",
+      "human resource",
+      "hr",
+      "office administration",
+      "project manage",
+      "supply chain",
+      "logistics",
+      "procurement",
+    ],
+  },
+  {
+    id: "marketing",
+    label: "Marketing, Sales & Communications",
+    group: "Business & technology",
+    keywords: [
+      "marketing",
+      "sales",
+      "corporate communications",
+      "communication science",
+      "public relations",
+      "brand",
+      "advertis",
+    ],
+  },
+  {
+    id: "ict",
+    label: "ICT, Software & Data",
+    group: "Business & technology",
+    keywords: [
+      "ict",
+      "software",
+      "developer",
+      "programm",
+      "data",
+      "information technology",
+      "it support",
+      "it technician",
+      "computer science",
+      "cyber",
+      "network engineer",
+      "network admin",
+      "cloud",
+      "information systems",
+    ],
+  },
+  {
+    id: "entrepreneurship",
+    label: "Entrepreneurship & Small Business",
+    group: "Business & technology",
+    keywords: [
+      "entrepreneur",
+      "startup",
+      "start-up",
+      "small business",
+      "sme",
+      "enterprise development",
+      "nyda",
+      "seda",
+    ],
+  },
 
   // Science & health
-  { id: "engineering", label: "Engineering", group: "Science & health", keywords: ["engineer", "civil engineer", "mechanical engineer", "electrical engineer", "chemical engineer", "mechatronic", "industrial engineer"] },
-  { id: "health", label: "Health Sciences, Nursing & Medicine", group: "Science & health", sectorKeywords: ["health"], keywords: ["health science", "nurs", "medicine", "mbchb", "medical practitioner", "medical doctor", "pharmac", "clinical", "hospital", "radiograph", "physiotherap", "dental", "emergency care", "paramedic", "occupational therap", "dietetic"] },
-  { id: "science", label: "Natural Sciences & Research", group: "Science & health", keywords: ["natural science", "research", "biolog", "chemistry", "physics", "mathematic", "statistic", "laboratory", "bsc"] },
-  { id: "agriculture", label: "Agriculture, Environment & Forestry", group: "Science & health", keywords: ["agricultur", "farm", "environmental", "forestry", "conservation", "agri", "veterinar", "animal", "horticultur", "fisheries"] },
-  { id: "mining", label: "Mining, Energy & Built Environment", group: "Science & health", keywords: ["mining", "mine", "energy", "renewable", "solar", "architect", "quantity survey", "construction", "property", "town planning", "geolog", "built environment"] },
+  {
+    id: "engineering",
+    label: "Engineering",
+    group: "Science & health",
+    keywords: [
+      "engineer",
+      "civil engineer",
+      "mechanical engineer",
+      "electrical engineer",
+      "chemical engineer",
+      "mechatronic",
+      "industrial engineer",
+    ],
+  },
+  {
+    id: "health",
+    label: "Health Sciences, Nursing & Medicine",
+    group: "Science & health",
+    sectorKeywords: ["health"],
+    keywords: [
+      "health science",
+      "nurs",
+      "medicine",
+      "mbchb",
+      "medical practitioner",
+      "medical doctor",
+      "pharmac",
+      "clinical",
+      "hospital",
+      "radiograph",
+      "physiotherap",
+      "dental",
+      "emergency care",
+      "paramedic",
+      "occupational therap",
+      "dietetic",
+    ],
+  },
+  {
+    id: "science",
+    label: "Natural Sciences & Research",
+    group: "Science & health",
+    keywords: [
+      "natural science",
+      "research",
+      "biolog",
+      "chemistry",
+      "physics",
+      "mathematic",
+      "statistic",
+      "laboratory",
+      "bsc",
+    ],
+  },
+  {
+    id: "agriculture",
+    label: "Agriculture, Environment & Forestry",
+    group: "Science & health",
+    keywords: [
+      "agricultur",
+      "farm",
+      "environmental",
+      "forestry",
+      "conservation",
+      "agri",
+      "veterinar",
+      "animal",
+      "horticultur",
+      "fisheries",
+    ],
+  },
+  {
+    id: "mining",
+    label: "Mining, Energy & Built Environment",
+    group: "Science & health",
+    keywords: [
+      "mining",
+      "mine",
+      "energy",
+      "renewable",
+      "solar",
+      "architect",
+      "quantity survey",
+      "construction",
+      "property",
+      "town planning",
+      "geolog",
+      "built environment",
+    ],
+  },
 
   // Technical & vocational
-  { id: "trades_electrical", label: "Electrical & Electronics Trades", group: "Technical & vocational", keywords: ["electrician", "electrical", "electronics", "solar install", "instrumentation"] },
-  { id: "trades_mechanical", label: "Mechanical, Motor & Welding Trades", group: "Technical & vocational", keywords: ["fitter", "turner", "boilermaker", "weld", "motor mechanic", "diesel mechanic", "millwright", "automotive", "panel beat", "rigger", "mechanic"] },
-  { id: "trades_building", label: "Building, Plumbing & Carpentry", group: "Technical & vocational", keywords: ["plumb", "carpent", "joiner", "bricklay", "tiling", "painter", "artisan", "construction worker"] },
-  { id: "tvet", label: "TVET, NCV & Artisan Programmes", group: "Technical & vocational", keywords: ["tvet", "ncv", "n1", "n2", "n3", "n4", "n5", "n6", "nated", "artisan", "trade test", "seta", "apprentice", "vocational", "occupational certificate", "qcto"] },
-  { id: "transport", label: "Transport, Aviation & Maritime", group: "Technical & vocational", keywords: ["transport and logistics", "transport management", "aviation", "pilot", "maritime", "rail", "freight", "airport", "cabin crew", "code 10", "code 14"] },
-  { id: "manufacturing", label: "Manufacturing & Production", group: "Technical & vocational", keywords: ["manufactur", "production", "factory", "machine operator", "quality control", "process technician"] },
+  {
+    id: "trades_electrical",
+    label: "Electrical & Electronics Trades",
+    group: "Technical & vocational",
+    keywords: ["electrician", "electrical", "electronics", "solar install", "instrumentation"],
+  },
+  {
+    id: "trades_mechanical",
+    label: "Mechanical, Motor & Welding Trades",
+    group: "Technical & vocational",
+    keywords: [
+      "fitter",
+      "turner",
+      "boilermaker",
+      "weld",
+      "motor mechanic",
+      "diesel mechanic",
+      "millwright",
+      "automotive",
+      "panel beat",
+      "rigger",
+      "mechanic",
+    ],
+  },
+  {
+    id: "trades_building",
+    label: "Building, Plumbing & Carpentry",
+    group: "Technical & vocational",
+    keywords: [
+      "plumb",
+      "carpent",
+      "joiner",
+      "bricklay",
+      "tiling",
+      "painter",
+      "artisan",
+      "construction worker",
+    ],
+  },
+  {
+    id: "tvet",
+    label: "TVET, NCV & Artisan Programmes",
+    group: "Technical & vocational",
+    keywords: [
+      "tvet",
+      "ncv",
+      "n1",
+      "n2",
+      "n3",
+      "n4",
+      "n5",
+      "n6",
+      "nated",
+      "artisan",
+      "trade test",
+      "seta",
+      "apprentice",
+      "vocational",
+      "occupational certificate",
+      "qcto",
+    ],
+  },
+  {
+    id: "transport",
+    label: "Transport, Aviation & Maritime",
+    group: "Technical & vocational",
+    keywords: [
+      "transport and logistics",
+      "transport management",
+      "aviation",
+      "pilot",
+      "maritime",
+      "rail",
+      "freight",
+      "airport",
+      "cabin crew",
+      "code 10",
+      "code 14",
+    ],
+  },
+  {
+    id: "manufacturing",
+    label: "Manufacturing & Production",
+    group: "Technical & vocational",
+    keywords: [
+      "manufactur",
+      "production",
+      "factory",
+      "machine operator",
+      "quality control",
+      "process technician",
+    ],
+  },
 
   // Creative & services
-  { id: "hospitality", label: "Hospitality, Tourism & Culinary", group: "Creative & services", keywords: ["hospitality", "tourism", "hotel", "chef", "culinary", "cook", "food and beverage", "events"] },
-  { id: "creative", label: "Creative Arts, Media & Design", group: "Creative & services", keywords: ["fine art", "visual art", "arts", "graphic design", "designer", "interior design", "media", "journalism", "film", "music", "photograph", "fashion", "content creat", "broadcast", "animation"] },
-  { id: "beauty_wellness", label: "Hair, Beauty & Wellness", group: "Creative & services", keywords: ["hair", "beauty", "cosmetolog", "nail", "salon", "fitness", "sport"] },
-  { id: "languages", label: "Languages, Humanities & Social Sciences", group: "Creative & services", keywords: ["languages", "translat", "interpreter", "humanities", "historian", "sociolog", "political", "anthropolog", "linguist", "social science"] },
+  {
+    id: "hospitality",
+    label: "Hospitality, Tourism & Culinary",
+    group: "Creative & services",
+    keywords: [
+      "hospitality",
+      "tourism",
+      "hotel",
+      "chef",
+      "culinary",
+      "cook",
+      "food and beverage",
+      "events",
+    ],
+  },
+  {
+    id: "creative",
+    label: "Creative Arts, Media & Design",
+    group: "Creative & services",
+    keywords: [
+      "fine art",
+      "visual art",
+      "arts",
+      "graphic design",
+      "designer",
+      "interior design",
+      "media",
+      "journalism",
+      "film",
+      "music",
+      "photograph",
+      "fashion",
+      "content creat",
+      "broadcast",
+      "animation",
+    ],
+  },
+  {
+    id: "beauty_wellness",
+    label: "Hair, Beauty & Wellness",
+    group: "Creative & services",
+    keywords: ["hair", "beauty", "cosmetolog", "nail", "salon", "fitness", "sport"],
+  },
+  {
+    id: "languages",
+    label: "Languages, Humanities & Social Sciences",
+    group: "Creative & services",
+    keywords: [
+      "languages",
+      "translat",
+      "interpreter",
+      "humanities",
+      "historian",
+      "sociolog",
+      "political",
+      "anthropolog",
+      "linguist",
+      "social science",
+    ],
+  },
 ];
 
 export const CAREER_FIELD_GROUPS = Array.from(new Set(CAREER_FIELDS.map((f) => f.group)));
@@ -112,7 +518,8 @@ export function opportunityInField(o: OpportunityText, fieldId: string): boolean
   // An admin-chosen field label is an exact, reliable signal.
   if (sector && sector === field.label.toLowerCase()) return true;
   if (sector && field.sectorKeywords?.some((k) => keywordPattern(k).test(sector))) return true;
-  const hay = `${o.title ?? ""} ${o.sector ?? ""} ${o.description ?? ""} ${o.provider_org ?? ""}`.toLowerCase();
+  const hay =
+    `${o.title ?? ""} ${o.sector ?? ""} ${o.description ?? ""} ${o.provider_org ?? ""}`.toLowerCase();
   return field.keywords.some((k) => keywordPattern(k).test(hay));
 }
 
@@ -140,8 +547,10 @@ export function validateDisciplineChoices(choices: string[]): string | null {
   for (let i = 0; i < MIN_DISCIPLINE_CHOICES; i++) {
     if (!choices[i]?.trim()) return `Please pick your ${choiceOrdinal(i)} discipline.`;
   }
-  if (picked.length > MAX_DISCIPLINE_CHOICES) return `You can rank up to ${MAX_DISCIPLINE_CHOICES} disciplines.`;
-  if (picked.some((c) => !CAREER_FIELDS.some((f) => f.id === c))) return "One of your disciplines is not recognised.";
+  if (picked.length > MAX_DISCIPLINE_CHOICES)
+    return `You can rank up to ${MAX_DISCIPLINE_CHOICES} disciplines.`;
+  if (picked.some((c) => !CAREER_FIELDS.some((f) => f.id === c)))
+    return "One of your disciplines is not recognised.";
   if (new Set(picked).size !== picked.length) return "Each choice must be a different discipline.";
   return null;
 }
@@ -157,15 +566,50 @@ export function disciplineChoiceBoost(o: OpportunityText, choices: string[]): nu
  * Kinds of help a student can ask Nexus for. A student picks one or more, and
  * matches are produced separately for each so no chosen category comes back empty.
  */
-export type AssistanceCategory = { id: string; label: string; description: string; types: string[] };
+export type AssistanceCategory = {
+  id: string;
+  label: string;
+  description: string;
+  types: string[];
+};
 
 export const ASSISTANCE_CATEGORIES: AssistanceCategory[] = [
-  { id: "bursary", label: "Bursaries", description: "Bursaries and scholarships to pay for study", types: ["bursary", "scholarship"] },
-  { id: "internship", label: "Internships", description: "Internships, vacation work and work placements", types: ["internship", "vacation_work", "work_placement"] },
-  { id: "graduate_programme", label: "Graduate programmes", description: "Graduate and trainee programmes after you qualify", types: ["graduate_programme"] },
-  { id: "job", label: "Jobs", description: "Full-time, part-time and contract jobs", types: ["job", "part_time"] },
-  { id: "learnership", label: "Learnerships", description: "Paid learnerships and skills programmes", types: ["learnership", "skills_programme"] },
-  { id: "apprenticeship", label: "Apprenticeships", description: "Artisan and trade apprenticeships", types: ["apprenticeship"] },
+  {
+    id: "bursary",
+    label: "Bursaries",
+    description: "Bursaries and scholarships to pay for study",
+    types: ["bursary", "scholarship"],
+  },
+  {
+    id: "internship",
+    label: "Internships",
+    description: "Internships, vacation work and work placements",
+    types: ["internship", "vacation_work", "work_placement"],
+  },
+  {
+    id: "graduate_programme",
+    label: "Graduate programmes",
+    description: "Graduate and trainee programmes after you qualify",
+    types: ["graduate_programme"],
+  },
+  {
+    id: "job",
+    label: "Jobs",
+    description: "Full-time, part-time and contract jobs",
+    types: ["job", "part_time"],
+  },
+  {
+    id: "learnership",
+    label: "Learnerships",
+    description: "Paid learnerships and skills programmes",
+    types: ["learnership", "skills_programme"],
+  },
+  {
+    id: "apprenticeship",
+    label: "Apprenticeships",
+    description: "Artisan and trade apprenticeships",
+    types: ["apprenticeship"],
+  },
 ];
 
 export function assistanceLabel(id: string): string {
@@ -180,7 +624,9 @@ export function cleanAssistanceChoices(ids: string[]): string[] {
 
 /** Problem with the chosen help categories, or null when at least one is picked. */
 export function validateAssistanceChoices(ids: string[]): string | null {
-  return cleanAssistanceChoices(ids).length ? null : "Pick at least one thing you want help with, for example Bursaries or Jobs.";
+  return cleanAssistanceChoices(ids).length
+    ? null
+    : "Pick at least one thing you want help with, for example Bursaries or Jobs.";
 }
 
 /** The assistance category an opportunity type belongs to, if any. */
@@ -205,7 +651,8 @@ export function pickListingsPerCategory<T extends { id: string; type: string }>(
   const picked = new Map<string, T>();
   for (const cat of cleanAssistanceChoices(categories)) {
     const types = typesForAssistance([cat]);
-    for (const o of listings.filter((l) => types.includes(l.type)).slice(0, perCategory)) picked.set(o.id, o);
+    for (const o of listings.filter((l) => types.includes(l.type)).slice(0, perCategory))
+      picked.set(o.id, o);
   }
   return [...picked.values()];
 }

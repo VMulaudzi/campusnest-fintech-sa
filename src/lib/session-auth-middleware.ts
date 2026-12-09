@@ -21,8 +21,8 @@ async function getBrowserSessionToken() {
 }
 
 function createAuthenticatedClient(token: string) {
-  const url = process.env['SUPABASE_URL'];
-  const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("The service is not configured. Please try again later.");
 
   return createClient<Database>(url, key, {
@@ -36,12 +36,14 @@ function createAuthenticatedClient(token: string) {
  * server middleware handoff. Use this for long-running functions on runtimes
  * where an awaited middleware `next()` can lose the Start request context.
  */
-export const carrySessionToken = createMiddleware({ type: "function" }).client(
-  async ({ next }) => next({ sendContext: { sessionToken: await getBrowserSessionToken() } }),
+export const carrySessionToken = createMiddleware({ type: "function" }).client(async ({ next }) =>
+  next({ sendContext: { sessionToken: await getBrowserSessionToken() } }),
 );
 
 /** Validate a token already carried into a server-function handler. */
-export async function authenticateSessionContext(context: unknown): Promise<AuthenticatedSessionContext> {
+export async function authenticateSessionContext(
+  context: unknown,
+): Promise<AuthenticatedSessionContext> {
   const token = (context as SessionTokenContext | undefined)?.sessionToken;
   if (typeof token !== "string" || token.split(".").length !== 3) {
     throw new Error("Please sign in again to continue.");

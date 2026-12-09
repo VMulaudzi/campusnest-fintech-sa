@@ -7,8 +7,12 @@
  */
 import { assertAnyRole } from "@/lib/authz";
 import type { AppRole } from "@/lib/rbac";
+import type { Tables } from "@/integrations/supabase/types";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 export const BANK_PARTNER_ROLES: AppRole[] = ["finance_officer", "manager", "campus_admin"];
 
@@ -51,11 +55,27 @@ export type BankPartnerOverview = {
   settledThisMonth: number;
 };
 
-const map = (r: any): BankPartner => ({
+function parseBankPartnerMode(value: string): BankPartnerMode {
+  if (value === "simulated" || value === "live") return value;
+  throw new Error(`Unexpected banking partner mode: ${value}`);
+}
+
+function parseBankPartnerStatus(value: string): BankPartnerStatus {
+  if (
+    value === "not_connected" ||
+    value === "pending" ||
+    value === "connected" ||
+    value === "suspended"
+  )
+    return value;
+  throw new Error(`Unexpected banking partner status: ${value}`);
+}
+
+const map = (r: Tables<"pay_bank_partners">): BankPartner => ({
   id: r.id,
   partnerName: r.partner_name,
-  mode: r.mode,
-  status: r.status,
+  mode: parseBankPartnerMode(r.mode),
+  status: parseBankPartnerStatus(r.status),
   contactName: r.contact_name ?? null,
   contactEmail: r.contact_email ?? null,
   apiBaseUrl: r.api_base_url ?? null,
@@ -95,6 +115,8 @@ export async function loadBankPartners(ctx: Ctx): Promise<BankPartnerOverview> {
       .eq("status", "settled")
       .gte("updated_at", monthStart.toISOString()),
   ]);
+  if (pending.error) throw new Error(pending.error.message);
+  if (settled.error) throw new Error(settled.error.message);
 
   return {
     partners,
@@ -111,11 +133,14 @@ export async function saveBankPartner(ctx: Ctx, input: BankPartnerInput): Promis
   const name = (input.partnerName ?? "").trim();
   if (!name) throw new Error("Give the banking partner a name.");
   const email = (input.contactEmail ?? "").trim();
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Enter a valid contact email address.");
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    throw new Error("Enter a valid contact email address.");
   const url = (input.apiBaseUrl ?? "").trim();
-  if (url && !/^https:\/\//i.test(url)) throw new Error("The service address must start with https://");
+  if (url && !/^https:\/\//i.test(url))
+    throw new Error("The service address must start with https://");
   const last4 = (input.settlementAccountLast4 ?? "").trim();
-  if (last4 && !/^\d{4}$/.test(last4)) throw new Error("Enter the last four digits of the settlement account.");
+  if (last4 && !/^\d{4}$/.test(last4))
+    throw new Error("Enter the last four digits of the settlement account.");
   if (input.mode === "live" && input.status === "connected" && !url) {
     throw new Error("A live connection needs the partner's secure service address.");
   }
@@ -133,7 +158,11 @@ export async function saveBankPartner(ctx: Ctx, input: BankPartnerInput): Promis
 
   const q = input.id
     ? ctx.supabase.from("pay_bank_partners").update(row).eq("id", input.id).select("*").single()
-    : ctx.supabase.from("pay_bank_partners").insert({ ...row, created_by: ctx.userId }).select("*").single();
+    : ctx.supabase
+        .from("pay_bank_partners")
+        .insert({ ...row, created_by: ctx.userId })
+        .select("*")
+        .single();
 
   const { data, error } = await q;
   if (error) throw new Error(error.message);
@@ -145,16 +174,26 @@ export async function activateBankPartner(ctx: Ctx, partnerId: string): Promise<
   await assertAnyRole(ctx.supabase, ctx.userId, BANK_PARTNER_ROLES);
 
   const { data: partner, error: readErr } = await ctx.supabase
-    .from("pay_bank_partners").select("*").eq("id", partnerId).single();
+    .from("pay_bank_partners")
+    .select("*")
+    .eq("id", partnerId)
+    .single();
   if (readErr) throw new Error(readErr.message);
-  if (partner.status !== "connected") throw new Error("Connect the partner before making it the settlement route.");
+  if (partner.status !== "connected")
+    throw new Error("Connect the partner before making it the settlement route.");
 
   const { error: clearErr } = await ctx.supabase
-    .from("pay_bank_partners").update({ is_active: false }).neq("id", partnerId);
+    .from("pay_bank_partners")
+    .update({ is_active: false })
+    .neq("id", partnerId);
   if (clearErr) throw new Error(clearErr.message);
 
   const { data, error } = await ctx.supabase
-    .from("pay_bank_partners").update({ is_active: true }).eq("id", partnerId).select("*").single();
+    .from("pay_bank_partners")
+    .update({ is_active: true })
+    .eq("id", partnerId)
+    .select("*")
+    .single();
   if (error) throw new Error(error.message);
   return map(data);
 }
@@ -167,7 +206,10 @@ export async function testBankPartner(ctx: Ctx, partnerId: string): Promise<Bank
   await assertAnyRole(ctx.supabase, ctx.userId, BANK_PARTNER_ROLES);
 
   const { data: partner, error: readErr } = await ctx.supabase
-    .from("pay_bank_partners").select("*").eq("id", partnerId).single();
+    .from("pay_bank_partners")
+    .select("*")
+    .eq("id", partnerId)
+    .single();
   if (readErr) throw new Error(readErr.message);
 
   let result: string;
@@ -181,8 +223,10 @@ export async function testBankPartner(ctx: Ctx, partnerId: string): Promise<Bank
       result = res.ok
         ? `Reached the partner service (status ${res.status}).`
         : `The partner service answered with status ${res.status}.`;
-    } catch (e: any) {
-      result = `Could not reach the partner service: ${e?.message ?? "no response"}.`;
+    } catch (error: unknown) {
+      result = `Could not reach the partner service: ${
+        error instanceof Error ? error.message : "no response"
+      }.`;
     }
   }
 

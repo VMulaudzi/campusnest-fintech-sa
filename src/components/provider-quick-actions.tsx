@@ -8,9 +8,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ProviderMaintenanceRequestDialog } from "@/components/provider-maintenance-request-dialog";
 
 /** Format a local date + time into the compact UTC stamp Google Calendar expects. */
@@ -57,8 +69,8 @@ function ScheduleCallDialog({ buildings }: { buildings: { id: string; name: stri
         <DialogHeader>
           <DialogTitle>Schedule a call</DialogTitle>
           <DialogDescription>
-            Set up a call with your residence team, a funder or a housing official. We open a pre-filled
-            calendar invite you can send from your own account.
+            Set up a call with your residence team, a funder or a housing official. We open a
+            pre-filled calendar invite you can send from your own account.
           </DialogDescription>
         </DialogHeader>
 
@@ -67,9 +79,15 @@ function ScheduleCallDialog({ buildings }: { buildings: { id: string; name: stri
             <div className="space-y-1.5">
               <Label htmlFor="qa-call-building">Residence</Label>
               <Select value={buildingId} onValueChange={setBuildingId}>
-                <SelectTrigger id="qa-call-building"><SelectValue placeholder="Select a residence" /></SelectTrigger>
+                <SelectTrigger id="qa-call-building">
+                  <SelectValue placeholder="Select a residence" />
+                </SelectTrigger>
                 <SelectContent>
-                  {buildings.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                  {buildings.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -83,15 +101,32 @@ function ScheduleCallDialog({ buildings }: { buildings: { id: string; name: stri
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="qa-call-date">Date</Label>
-              <Input id="qa-call-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input
+                id="qa-call-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="qa-call-time">Time</Label>
-              <Input id="qa-call-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+              <Input
+                id="qa-call-time"
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="qa-call-mins">Minutes</Label>
-              <Input id="qa-call-mins" type="number" min={15} step={15} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+              <Input
+                id="qa-call-mins"
+                type="number"
+                min={15}
+                step={15}
+                value={minutes}
+                onChange={(e) => setMinutes(e.target.value)}
+              />
             </div>
           </div>
 
@@ -107,7 +142,12 @@ function ScheduleCallDialog({ buildings }: { buildings: { id: string; name: stri
 
           <div className="space-y-1.5">
             <Label htmlFor="qa-call-notes">Agenda</Label>
-            <Textarea id="qa-call-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea
+              id="qa-call-notes"
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </div>
         </div>
 
@@ -159,7 +199,9 @@ export function ProviderQuickActions({
   return (
     <Card className="mb-6">
       <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground sm:mr-1">Quick actions</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground sm:mr-1">
+          Quick actions
+        </p>
         <Button onClick={onMessageResidents} className="justify-start gap-2">
           <MessageSquare className="h-4 w-4" aria-hidden />
           Message residents

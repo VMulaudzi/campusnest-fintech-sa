@@ -31,9 +31,12 @@ async function assertMainProvider(context: Ctx) {
     supabase.rpc("partner_is_verified", { _user_id: userId }),
   ]);
   if (isSuper === true) return;
-  if (isProvider !== true) throw new Error("Only accommodation providers can manage a provider team.");
+  if (isProvider !== true)
+    throw new Error("Only accommodation providers can manage a provider team.");
   if (verified !== true) {
-    throw new Error("Your provider account must be approved by Grow-Link before you can add users.");
+    throw new Error(
+      "Your provider account must be approved by Grow-Link before you can add users.",
+    );
   }
 }
 
@@ -46,7 +49,11 @@ function siteUrl(): string {
 }
 
 /** Best-effort branded email. Never throws — a failed email must not undo the invite. */
-async function sendTeamEmail(args: { to: string; subject: string; html: string }): Promise<boolean> {
+async function sendTeamEmail(args: {
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<boolean> {
   const from = process.env.APPLICATION_FROM_EMAIL || process.env.REPORT_FROM_EMAIL;
   try {
     if (from) {
@@ -80,7 +87,8 @@ export const inviteProviderTeamMember = createServerFn({ method: "POST" })
     const { userId } = context;
     const email = data.email.trim().toLowerCase();
     {
-      const { enforceRateLimit, PROVIDER_TEAM_RATE_LIMIT } = await import("@/lib/rate-limit.server");
+      const { enforceRateLimit, PROVIDER_TEAM_RATE_LIMIT } =
+        await import("@/lib/rate-limit.server");
       await enforceRateLimit({
         scope: "provider_team_invite",
         actorUserId: userId,
@@ -125,7 +133,10 @@ export const inviteProviderTeamMember = createServerFn({ method: "POST" })
     if (memberUserId) {
       await supabaseAdmin
         .from("user_roles")
-        .upsert({ user_id: memberUserId, role: "accommodation_provider" }, { onConflict: "user_id,role" });
+        .upsert(
+          { user_id: memberUserId, role: "accommodation_provider" },
+          { onConflict: "user_id,role" },
+        );
     }
 
     let actionLink: string | null = null;
@@ -171,7 +182,8 @@ export const createProviderTeamMember = createServerFn({ method: "POST" })
     const { userId } = context;
     const email = data.email.trim().toLowerCase();
     {
-      const { enforceRateLimit, PROVIDER_TEAM_RATE_LIMIT } = await import("@/lib/rate-limit.server");
+      const { enforceRateLimit, PROVIDER_TEAM_RATE_LIMIT } =
+        await import("@/lib/rate-limit.server");
       await enforceRateLimit({
         scope: "provider_team_create",
         actorUserId: userId,
@@ -216,7 +228,10 @@ export const createProviderTeamMember = createServerFn({ method: "POST" })
 
     await supabaseAdmin
       .from("user_roles")
-      .upsert({ user_id: memberUserId, role: "accommodation_provider" }, { onConflict: "user_id,role" });
+      .upsert(
+        { user_id: memberUserId, role: "accommodation_provider" },
+        { onConflict: "user_id,role" },
+      );
 
     await supabaseAdmin
       .from("provider_team_members")

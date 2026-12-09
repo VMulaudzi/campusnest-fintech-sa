@@ -13,12 +13,20 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2, Mail, Save, Send } from "lucide-react";
 import { toast } from "sonner";
 
 const fmt = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en-ZA", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+  iso
+    ? new Date(iso).toLocaleDateString("en-ZA", { day: "2-digit", month: "short", year: "numeric" })
+    : "—";
 
 /**
  * Schedule an email / in-app digest of maintenance insights and top projected
@@ -31,8 +39,14 @@ export function MaintenanceDigestCard() {
   const sendNow = useServerFn(sendDigestNow);
   const loadRuns = useServerFn(listDigestRuns);
 
-  const settings = useQuery({ queryKey: ["maintenance-digest-settings"], queryFn: () => load({ data: undefined }) });
-  const runs = useQuery({ queryKey: ["maintenance-digest-runs"], queryFn: () => loadRuns({ data: undefined }) });
+  const settings = useQuery({
+    queryKey: ["maintenance-digest-settings"],
+    queryFn: () => load({ data: undefined }),
+  });
+  const runs = useQuery({
+    queryKey: ["maintenance-digest-runs"],
+    queryFn: () => loadRuns({ data: undefined }),
+  });
 
   const [frequency, setFrequency] = useState("off");
   const [windowMonths, setWindowMonths] = useState("6");
@@ -89,7 +103,8 @@ export function MaintenanceDigestCard() {
       <CardHeader>
         <CardTitle className="text-base">Scheduled digest reports</CardTitle>
         <CardDescription>
-          Email and in-app summaries of maintenance demand and the top projected issues for each of your buildings.
+          Email and in-app summaries of maintenance demand and the top projected issues for each of
+          your buildings.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -154,15 +169,24 @@ export function MaintenanceDigestCard() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => persist.mutate()} disabled={persist.isPending}>
-            {persist.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {persist.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" aria-hidden="true" />
+            )}
             Save schedule
           </Button>
           <Button variant="outline" onClick={() => sendTest.mutate()} disabled={sendTest.isPending}>
-            {sendTest.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {sendTest.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="mr-2 h-4 w-4" aria-hidden="true" />
+            )}
             Send now
           </Button>
           <p className="text-xs text-muted-foreground">
-            Last sent {fmt(settings.data?.lastSentAt ?? null)} · Next {fmt(settings.data?.nextDueAt ?? null)}
+            Last sent {fmt(settings.data?.lastSentAt ?? null)} · Next{" "}
+            {fmt(settings.data?.nextDueAt ?? null)}
           </p>
         </div>
 
@@ -181,12 +205,24 @@ export function MaintenanceDigestCard() {
                 <caption className="sr-only">Recent maintenance digest deliveries</caption>
                 <thead>
                   <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                    <th scope="col" className="py-2 pr-3">Sent</th>
-                    <th scope="col" className="py-2 pr-3">Buildings</th>
-                    <th scope="col" className="py-2 pr-3">Open issues</th>
-                    <th scope="col" className="py-2 pr-3">Channel</th>
-                    <th scope="col" className="py-2 pr-3">Recipients</th>
-                    <th scope="col" className="py-2">Status</th>
+                    <th scope="col" className="py-2 pr-3">
+                      Sent
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Buildings
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Open issues
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Channel
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Recipients
+                    </th>
+                    <th scope="col" className="py-2">
+                      Status
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -195,12 +231,16 @@ export function MaintenanceDigestCard() {
                       <td className="py-2 pr-3">{fmt(r.created_at)}</td>
                       <td className="py-2 pr-3">{r.buildings_covered}</td>
                       <td className="py-2 pr-3">{r.open_issues}</td>
-                      <td className="py-2 pr-3 text-muted-foreground">{r.channel.replace("_", "-")}</td>
+                      <td className="py-2 pr-3 text-muted-foreground">
+                        {r.channel.replace("_", "-")}
+                      </td>
                       <td className="py-2 pr-3 text-muted-foreground">
                         {r.recipients.length ? r.recipients.join(", ") : "—"}
                       </td>
                       <td className="py-2">
-                        <Badge variant={r.status === "sent" ? "secondary" : "destructive"}>{r.status}</Badge>
+                        <Badge variant={r.status === "sent" ? "secondary" : "destructive"}>
+                          {r.status}
+                        </Badge>
                       </td>
                     </tr>
                   ))}

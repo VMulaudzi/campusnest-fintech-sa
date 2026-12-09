@@ -13,26 +13,28 @@ export const getAllowanceWorkspace = createServerFn({ method: "POST" })
   .inputValidator((data: { funderId?: string | null; academicYear?: number | null }) => data)
   .handler(async ({ data, context }) => {
     const { loadAllowanceWorkspace } = await import("@/lib/pay-funding.server");
-    return loadAllowanceWorkspace(context as any, data);
+    return loadAllowanceWorkspace(context, data);
   });
 
 export const saveFunderAllowance = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: {
-    id?: string | null;
-    funderId: string;
-    universityId: string | null;
-    academicYear: number;
-    category: string;
-    appliesTo: "all" | "resident" | "non_resident";
-    monthlyAmount: number;
-    months: number;
-    annualCap: number | null;
-    notes: string | null;
-  }) => data)
+  .inputValidator(
+    (data: {
+      id?: string | null;
+      funderId: string;
+      universityId: string | null;
+      academicYear: number;
+      category: string;
+      appliesTo: "all" | "resident" | "non_resident";
+      monthlyAmount: number;
+      months: number;
+      annualCap: number | null;
+      notes: string | null;
+    }) => data,
+  )
   .handler(async ({ data, context }) => {
     const { saveAllowanceRule } = await import("@/lib/pay-funding.server");
-    return saveAllowanceRule(context as any, data);
+    return saveAllowanceRule(context, data);
   });
 
 export const setFunderAllowanceLock = createServerFn({ method: "POST" })
@@ -40,7 +42,7 @@ export const setFunderAllowanceLock = createServerFn({ method: "POST" })
   .inputValidator((data: { id: string; locked: boolean }) => data)
   .handler(async ({ data, context }) => {
     const { setAllowanceRuleLock } = await import("@/lib/pay-funding.server");
-    return setAllowanceRuleLock(context as any, data);
+    return setAllowanceRuleLock(context, data);
   });
 
 export const deleteFunderAllowance = createServerFn({ method: "POST" })
@@ -48,7 +50,7 @@ export const deleteFunderAllowance = createServerFn({ method: "POST" })
   .inputValidator((data: { id: string }) => data)
   .handler(async ({ data, context }) => {
     const { deleteAllowanceRule } = await import("@/lib/pay-funding.server");
-    return deleteAllowanceRule(context as any, data.id);
+    return deleteAllowanceRule(context, data.id);
   });
 
 export const previewFundedAllowances = createServerFn({ method: "POST" })
@@ -56,20 +58,18 @@ export const previewFundedAllowances = createServerFn({ method: "POST" })
   .inputValidator((data: { funderId: string; academicYear: number; periodMonth: string }) => data)
   .handler(async ({ data, context }) => {
     const { previewFundedStudents } = await import("@/lib/pay-funding.server");
-    return previewFundedStudents(context as any, data);
+    return previewFundedStudents(context, data);
   });
 
 export const loadFundedAllowancesFn = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: {
-    funderId: string;
-    academicYear: number;
-    periodMonth: string;
-    studentIds: string[];
-  }) => data)
+  .inputValidator(
+    (data: { funderId: string; academicYear: number; periodMonth: string; studentIds: string[] }) =>
+      data,
+  )
   .handler(async ({ data, context }) => {
     const { loadFundedAllowances } = await import("@/lib/pay-funding.server");
-    return loadFundedAllowances(context as any, data);
+    return loadFundedAllowances(context, data);
   });
 
 export const listTransportApplicationsFn = createServerFn({ method: "POST" })
@@ -77,39 +77,43 @@ export const listTransportApplicationsFn = createServerFn({ method: "POST" })
   .inputValidator((data: { funderId?: string | null; status?: string | null }) => data)
   .handler(async ({ data, context }) => {
     const { listTransportApplications } = await import("@/lib/pay-funding.server");
-    return listTransportApplications(context as any, data);
+    return listTransportApplications(context, data);
   });
 
 export const decideTransportApplicationFn = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: {
-    id: string;
-    decision: "approve" | "reject";
-    amount: number | null;
-    reason: string | null;
-  }) => data)
+  .inputValidator(
+    (data: {
+      id: string;
+      decision: "approve" | "reject";
+      amount: number | null;
+      reason: string | null;
+    }) => data,
+  )
   .handler(async ({ data, context }) => {
     const { decideTransportApplication } = await import("@/lib/pay-funding.server");
-    return decideTransportApplication(context as any, data);
+    return decideTransportApplication(context, data);
   });
 
 export const applyForTransportFn = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((data: {
-    academicYear: number;
-    homeAddress: string;
-    distanceKm: number | null;
-    reason: string;
-    requestedAmount: number | null;
-  }) => data)
+  .inputValidator(
+    (data: {
+      academicYear: number;
+      homeAddress: string;
+      distanceKm: number | null;
+      reason: string;
+      requestedAmount: number | null;
+    }) => data,
+  )
   .handler(async ({ data, context }) => {
     const { applyForTransport } = await import("@/lib/pay-funding.server");
-    return applyForTransport(context as any, data);
+    return applyForTransport(context, data);
   });
 
 export const getMyTransportApplications = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .handler(async ({ context }) => {
     const { myTransportApplications } = await import("@/lib/pay-funding.server");
-    return myTransportApplications(context as any);
+    return myTransportApplications(context);
   });

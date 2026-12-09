@@ -83,19 +83,32 @@ type Agg = {
 };
 
 function emptyAgg(label: string, building: string): Agg {
-  return { label, building, total: 0, open: 0, cost: 0, closeDays: [], categories: new Map(), lastReported: 0 };
+  return {
+    label,
+    building,
+    total: 0,
+    open: 0,
+    cost: 0,
+    closeDays: [],
+    categories: new Map(),
+    lastReported: 0,
+  };
 }
 
 function toHotspot(key: string, a: Agg, now: number): Hotspot {
   const repeats = [...a.categories.values()].reduce((s, n) => s + Math.max(0, n - 1), 0);
-  const avg = a.closeDays.length ? round1(a.closeDays.reduce((s, d) => s + d, 0) / a.closeDays.length) : null;
+  const avg = a.closeDays.length
+    ? round1(a.closeDays.reduce((s, d) => s + d, 0) / a.closeDays.length)
+    : null;
   const lastDays = a.lastReported ? round1((now - a.lastReported) / DAY) : null;
   const recency = lastDays === null ? 0 : Math.max(0, 1 - lastDays / 90);
   const riskScore = Math.round(
-    Math.min(100, a.total * 8 + a.open * 12 + repeats * 10 + recency * 20 + (avg && avg > 14 ? 10 : 0)),
+    Math.min(
+      100,
+      a.total * 8 + a.open * 12 + repeats * 10 + recency * 20 + (avg && avg > 14 ? 10 : 0),
+    ),
   );
-  const topCategory =
-    [...a.categories.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+  const topCategory = [...a.categories.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
   return {
     key,
     label: a.label,
@@ -119,7 +132,8 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .inputValidator((data: { months?: number; accommodationId?: string } | undefined) => ({
     months: Math.min(36, Math.max(1, Number(data?.months ?? 12))),
-    accommodationId: data?.accommodationId && data.accommodationId !== "all" ? data.accommodationId : undefined,
+    accommodationId:
+      data?.accommodationId && data.accommodationId !== "all" ? data.accommodationId : undefined,
   }))
   .handler(async ({ context, data }): Promise<{ intel: MaintenanceIntel; analysis: string }> => {
     const supabase = context.supabase;
@@ -140,7 +154,9 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
 
     const accIds = [...new Set(requests.map((r) => r.accommodation_id))];
     const roomIds = [...new Set(requests.map((r) => r.room_id).filter(Boolean))] as string[];
-    const providerIds = [...new Set(requests.map((r) => r.assigned_provider_id).filter(Boolean))] as string[];
+    const providerIds = [
+      ...new Set(requests.map((r) => r.assigned_provider_id).filter(Boolean)),
+    ] as string[];
 
     const [accsRes, roomsRes, provRes] = await Promise.all([
       accIds.length
@@ -148,10 +164,14 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
         : Promise.resolve({ data: [] as Array<{ id: string; name: string }> }),
       roomIds.length
         ? supabase.from("rooms").select("id, room_number, accommodation_id").in("id", roomIds)
-        : Promise.resolve({ data: [] as Array<{ id: string; room_number: string; accommodation_id: string }> }),
+        : Promise.resolve({
+            data: [] as Array<{ id: string; room_number: string; accommodation_id: string }>,
+          }),
       providerIds.length
         ? supabase.from("service_providers").select("id, name, trade").in("id", providerIds)
-        : Promise.resolve({ data: [] as Array<{ id: string; name: string; trade: string | null }> }),
+        : Promise.resolve({
+            data: [] as Array<{ id: string; name: string; trade: string | null }>,
+          }),
     ]);
 
     const accName = new Map((accsRes.data ?? []).map((a) => [a.id, a.name]));
@@ -161,13 +181,22 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
     const nowIso = new Date().toISOString();
     const now = Date.now();
     const isOpen = (r: { status: string | null; completed_at: string | null }) =>
-      !r.completed_at && r.status !== "completed" && r.status !== "cancelled" && r.status !== "paid";
+      !r.completed_at &&
+      r.status !== "completed" &&
+      r.status !== "cancelled" &&
+      r.status !== "paid";
 
     const roomAgg = new Map<string, Agg>();
     const buildingAgg = new Map<string, Agg & { urgent: number }>();
     const areaAgg = new Map<string, Agg>();
-    const catAgg = new Map<string, { total: number; open: number; cost: number; closeDays: number[]; urgent: number }>();
-    const provAgg = new Map<string, { jobs: number; open: number; cost: number; closeDays: number[] }>();
+    const catAgg = new Map<
+      string,
+      { total: number; open: number; cost: number; closeDays: number[]; urgent: number }
+    >();
+    const provAgg = new Map<
+      string,
+      { jobs: number; open: number; cost: number; closeDays: number[] }
+    >();
     const trendMap = new Map<string, { total: number; completed: number }>();
 
     let totalCost = 0;
@@ -188,7 +217,10 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
       if (r.priority === "urgent") urgentTotal += 1;
       if (closed !== null) allCloseDays.push(closed);
 
-      const b = buildingAgg.get(r.accommodation_id) ?? { ...emptyAgg(building, building), urgent: 0 };
+      const b = buildingAgg.get(r.accommodation_id) ?? {
+        ...emptyAgg(building, building),
+        urgent: 0,
+      };
       b.total += 1;
       if (open) b.open += 1;
       if (r.priority === "urgent") b.urgent += 1;
@@ -207,7 +239,8 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
       const target =
         r.area_type === "common_area" || !r.room_id
           ? (() => {
-              const label = r.common_area?.trim() || (r.room_id ? "Room (unnamed)" : "Unspecified common area");
+              const label =
+                r.common_area?.trim() || (r.room_id ? "Room (unnamed)" : "Unspecified common area");
               const key = `${r.accommodation_id}:${label.toLowerCase()}`;
               const agg = areaAgg.get(key) ?? emptyAgg(label, building);
               areaAgg.set(key, agg);
@@ -238,7 +271,12 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
       catAgg.set(category, c);
 
       if (r.assigned_provider_id) {
-        const p = provAgg.get(r.assigned_provider_id) ?? { jobs: 0, open: 0, cost: 0, closeDays: [] };
+        const p = provAgg.get(r.assigned_provider_id) ?? {
+          jobs: 0,
+          open: 0,
+          cost: 0,
+          closeDays: [],
+        };
         p.jobs += 1;
         if (open) p.open += 1;
         p.cost += cost;
@@ -247,7 +285,8 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
       }
     }
 
-    const avgOf = (arr: number[]) => (arr.length ? round1(arr.reduce((s, d) => s + d, 0) / arr.length) : null);
+    const avgOf = (arr: number[]) =>
+      arr.length ? round1(arr.reduce((s, d) => s + d, 0) / arr.length) : null;
 
     const intel: MaintenanceIntel = {
       window: { months: data.months, from: from.slice(0, 10) },
@@ -312,11 +351,19 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
     };
 
     if (requests.length === 0) {
-      return { intel, analysis: "No maintenance requests were logged in this period, so there is nothing to analyse yet." };
+      return {
+        intel,
+        analysis:
+          "No maintenance requests were logged in this period, so there is nothing to analyse yet.",
+      };
     }
 
     const key = process.env["LOVABLE_API_KEY"];
-    if (!key) return { intel, analysis: "The analysis service is not configured, so only the metrics are shown." };
+    if (!key)
+      return {
+        intel,
+        analysis: "The analysis service is not configured, so only the metrics are shown.",
+      };
 
     const compact = {
       window: intel.window,
@@ -360,9 +407,18 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
           reasoning: { effort: "low", summary: "auto" },
         }),
       });
-      if (res.status === 429) return { intel, analysis: "The analysis is rate limited right now — please try again shortly." };
-      if (res.status === 402) return { intel, analysis: "Analysis credits are exhausted. Top up credits to run the analysis." };
-      if (!res.ok || !res.body) return { intel, analysis: `The analysis could not be generated (${res.status}).` };
+      if (res.status === 429)
+        return {
+          intel,
+          analysis: "The analysis is rate limited right now — please try again shortly.",
+        };
+      if (res.status === 402)
+        return {
+          intel,
+          analysis: "Analysis credits are exhausted. Top up credits to run the analysis.",
+        };
+      if (!res.ok || !res.body)
+        return { intel, analysis: `The analysis could not be generated (${res.status}).` };
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -380,13 +436,17 @@ export const getMaintenanceIntel = createServerFn({ method: "POST" })
           if (!payload || payload === "[DONE]") continue;
           try {
             const evt = JSON.parse(payload);
-            if (evt.type === "response.output_text.delta" && typeof evt.delta === "string") text += evt.delta;
+            if (evt.type === "response.output_text.delta" && typeof evt.delta === "string")
+              text += evt.delta;
           } catch {
             /* partial SSE event */
           }
         }
       }
-      return { intel, analysis: text.trim() || "The service returned no analysis text. Try again." };
+      return {
+        intel,
+        analysis: text.trim() || "The service returned no analysis text. Try again.",
+      };
     } catch (e) {
       return { intel, analysis: `The analysis could not be generated: ${(e as Error).message}` };
     }

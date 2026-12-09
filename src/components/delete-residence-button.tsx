@@ -71,8 +71,9 @@ export function DeleteResidenceButton({
         <DialogHeader>
           <DialogTitle>Delete {accommodationName}?</DialogTitle>
           <DialogDescription>
-            This permanently removes the building, its rooms, assets, maintenance history and documents.
-            Applications, invoices and payment records are kept but no longer linked to it. This cannot be undone.
+            This permanently removes the building, its rooms, assets, maintenance history and
+            documents. Applications, invoices and payment records are kept but no longer linked to
+            it. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
@@ -91,7 +92,11 @@ export function DeleteResidenceButton({
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" disabled={busy || confirm.trim().toUpperCase() !== "DELETE"} onClick={() => void remove()}>
+          <Button
+            variant="destructive"
+            disabled={busy || confirm.trim().toUpperCase() !== "DELETE"}
+            onClick={() => void remove()}
+          >
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
             Delete residence
           </Button>

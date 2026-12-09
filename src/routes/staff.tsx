@@ -99,10 +99,10 @@ function StaffLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
+    <div className="gl-app-shell min-h-screen bg-background">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-white/75 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2 sm:py-3">
-          <img src={BRAND_LOGO_URL} alt="Grow-Link" className="h-10 w-auto shrink-0 object-contain sm:h-14" />
+          <img src={BRAND_LOGO_URL} alt="Grow-Link" className="h-9 w-9 shrink-0 object-contain sm:h-11 sm:w-11" />
           <div className="min-w-0 flex-1">
             <div className="truncate font-serif text-base font-semibold leading-tight sm:text-lg">Staff Portal</div>
             <span className="hidden truncate text-xs text-muted-foreground sm:block">{email}</span>

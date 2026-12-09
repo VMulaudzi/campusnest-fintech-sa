@@ -63,7 +63,9 @@ function Page() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const applyUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/providers/register` : "/providers/register";
+    typeof window !== "undefined"
+      ? `${window.location.origin}/providers/register`
+      : "/providers/register";
 
   const apps = useQuery({
     queryKey: ["service-provider-applications"],
@@ -81,7 +83,13 @@ function Page() {
   });
 
   const decide = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: "pending" | "approved" | "declined" }) => {
+    mutationFn: async ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: "pending" | "approved" | "declined";
+    }) => {
       const { error } = await supabase
         .from("service_providers")
         .update({
@@ -107,7 +115,7 @@ function Page() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const rows = apps.data ?? [];
+  const rows = useMemo(() => apps.data ?? [], [apps.data]);
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle) return rows;
@@ -120,7 +128,8 @@ function Page() {
     );
   }, [rows, q]);
 
-  const byStatus = (status: string) => filtered.filter((r) => (r.registration_status ?? "pending") === status);
+  const byStatus = (status: string) =>
+    filtered.filter((r) => (r.registration_status ?? "pending") === status);
 
   const list = (items: Row[], empty: string) =>
     apps.isLoading ? (
@@ -153,7 +162,9 @@ function Page() {
                   .filter(Boolean)
                   .join(" · ")}
               </p>
-              {p.about ? <p className="mt-1 max-w-2xl text-xs text-muted-foreground">{p.about}</p> : null}
+              {p.about ? (
+                <p className="mt-1 max-w-2xl text-xs text-muted-foreground">{p.about}</p>
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
               {p.registration_status !== "approved" ? (
@@ -206,8 +217,9 @@ function Page() {
           <CardHeader>
             <CardTitle className="text-base">How onboarding works</CardTitle>
             <CardDescription>
-              1. They apply through the link below. 2. You check their documents. 3. You approve them. 4. You set up
-              their sign-in. 5. You assign them to the residences they may work on.
+              1. They apply through the link below. 2. You check their documents. 3. You approve
+              them. 4. You set up their sign-in. 5. You assign them to the residences they may work
+              on.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -218,11 +230,17 @@ function Page() {
               <UserPlus className="h-4 w-4 text-primary" aria-hidden /> Invite a contractor to apply
             </CardTitle>
             <CardDescription>
-              Share this link. They fill in their business details, choose a password, and land here for review.
+              Share this link. They fill in their business details, choose a password, and land here
+              for review.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-2">
-            <Input readOnly value={applyUrl} className="max-w-md" onFocus={(e) => e.currentTarget.select()} />
+            <Input
+              readOnly
+              value={applyUrl}
+              className="max-w-md"
+              onFocus={(e) => e.currentTarget.select()}
+            />
             <Button
               variant="outline"
               onClick={() => {
@@ -246,10 +264,15 @@ function Page() {
           <CardHeader className="gap-3">
             <div>
               <CardTitle className="text-base">Applications</CardTitle>
-              <CardDescription>Waiting for review first, then everyone you have already decided on.</CardDescription>
+              <CardDescription>
+                Waiting for review first, then everyone you have already decided on.
+              </CardDescription>
             </div>
             <div className="relative max-w-sm">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
+              <Search
+                className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground"
+                aria-hidden
+              />
               <Input
                 className="pl-8"
                 placeholder="Search name, trade, contact or area…"

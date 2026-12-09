@@ -9,24 +9,47 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { RefreshCw, ShieldAlert } from "lucide-react";
 
 export const Route = createFileRoute("/admin/coach-errors")({
   head: () => ({
     meta: [
       { title: "Career Coach error log — Grow-Link Admin" },
-      { name: "description", content: "Track Career Coach conversation failures and permission errors with timestamps, affected users and error codes." },
+      {
+        name: "description",
+        content:
+          "Track Career Coach conversation failures and permission errors with timestamps, affected users and error codes.",
+      },
       { property: "og:title", content: "Career Coach error log — Grow-Link Admin" },
-      { property: "og:description", content: "Monitor coach conversation failures and permission errors across Grow-Link Nexus." },
+      {
+        property: "og:description",
+        content:
+          "Monitor coach conversation failures and permission errors across Grow-Link Nexus.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: () => (
-    <RequireModule module="audit_log"><Page /></RequireModule>
+    <RequireModule module="audit_log">
+      <Page />
+    </RequireModule>
   ),
 });
 
@@ -92,7 +115,9 @@ function Page() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Select value={stage} onValueChange={setStage}>
-          <SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[190px]">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All stages</SelectItem>
             <SelectItem value="load_conversation">Load conversation</SelectItem>
@@ -101,7 +126,9 @@ function Page() {
           </SelectContent>
         </Select>
         <Select value={kind} onValueChange={setKind}>
-          <SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[190px]">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All errors</SelectItem>
             <SelectItem value="permission">Permission errors</SelectItem>
@@ -114,12 +141,17 @@ function Page() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <Button variant="outline" size="sm" onClick={() => qc.invalidateQueries({ queryKey: ["coach_error_log"] })}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => qc.invalidateQueries({ queryKey: ["coach_error_log"] })}
+        >
           <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Refresh
         </Button>
         {permissionCount > 0 && (
           <Badge variant="destructive" className="gap-1">
-            <ShieldAlert className="h-3.5 w-3.5" /> {permissionCount} permission {permissionCount === 1 ? "error" : "errors"}
+            <ShieldAlert className="h-3.5 w-3.5" /> {permissionCount} permission{" "}
+            {permissionCount === 1 ? "error" : "errors"}
           </Badge>
         )}
       </div>
@@ -127,7 +159,9 @@ function Page() {
       <Card className="p-0 overflow-x-auto">
         {q.isLoading ? (
           <div className="space-y-2 p-4">
-            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-9 w-full" />
+            ))}
           </div>
         ) : q.error ? (
           <p className="p-4 text-sm text-destructive">{(q.error as Error).message}</p>
@@ -151,14 +185,18 @@ function Page() {
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                     {new Date(r.created_at).toLocaleString()}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-sm">{STAGE_LABEL[r.stage] ?? r.stage}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">
+                    {STAGE_LABEL[r.stage] ?? r.stage}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={r.is_permission_error ? "destructive" : "secondary"}>
                       {r.is_permission_error ? "Permission" : "Failure"}
                     </Badge>
                   </TableCell>
                   <TableCell className="max-w-[420px] text-sm">{r.error_message}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{r.error_code ?? "—"}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {r.error_code ?? "—"}
+                  </TableCell>
                   <TableCell className="font-mono text-[11px] text-muted-foreground">
                     {r.user_id ? `${r.user_id.slice(0, 8)}…` : "anonymous"}
                   </TableCell>

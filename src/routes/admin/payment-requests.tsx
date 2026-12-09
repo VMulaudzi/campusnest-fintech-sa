@@ -15,11 +15,27 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Download, FileUp, Loader2, Plus, ReceiptText } from "lucide-react";
@@ -121,7 +137,13 @@ function Page() {
       if (status !== "all" && r.status !== status) return false;
       if (category !== "all" && r.category !== category) return false;
       if (!term) return true;
-      return [r.reference, r.title, r.accommodations?.name, r.service_providers?.name, r.requester_name]
+      return [
+        r.reference,
+        r.title,
+        r.accommodations?.name,
+        r.service_providers?.name,
+        r.requester_name,
+      ]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(term));
     });
@@ -152,9 +174,23 @@ function Page() {
       { header: "Amount", value: (r) => Number(r.amount ?? 0).toFixed(2) },
       { header: "VAT", value: (r) => Number(r.vat_amount ?? 0).toFixed(2) },
       { header: "Total", value: (r) => Number(r.total ?? 0).toFixed(2) },
-      { header: "Grow-Link fee %", value: (r) => r.platform_fee_percent != null ? `${(Number(r.platform_fee_percent) * 100).toFixed(1)}%` : "" },
-      { header: "Grow-Link fee", value: (r) => r.platform_fee_amount != null ? Number(r.platform_fee_amount).toFixed(2) : "" },
-      { header: "Net to provider", value: (r) => r.provider_net_amount != null ? Number(r.provider_net_amount).toFixed(2) : "" },
+      {
+        header: "Grow-Link fee %",
+        value: (r) =>
+          r.platform_fee_percent != null
+            ? `${(Number(r.platform_fee_percent) * 100).toFixed(1)}%`
+            : "",
+      },
+      {
+        header: "Grow-Link fee",
+        value: (r) =>
+          r.platform_fee_amount != null ? Number(r.platform_fee_amount).toFixed(2) : "",
+      },
+      {
+        header: "Net to provider",
+        value: (r) =>
+          r.provider_net_amount != null ? Number(r.provider_net_amount).toFixed(2) : "",
+      },
       { header: "Status", value: (r) => r.status },
       { header: "Requested", value: (r) => r.requested_at ?? "" },
       { header: "Approved", value: (r) => r.approved_at ?? "" },
@@ -200,20 +236,28 @@ function Page() {
               aria-label="Search payment requests"
             />
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger aria-label="Filter by status"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by status">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
                 {STATUSES.map((s) => (
-                  <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+                  <SelectItem key={s} value={s} className="capitalize">
+                    {s}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger aria-label="Filter by category"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by category">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All categories</SelectItem>
                 {CATEGORIES.map((c) => (
-                  <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>
+                  <SelectItem key={c} value={c} className="capitalize">
+                    {c}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -221,7 +265,9 @@ function Page() {
 
           {list.isLoading ? (
             <div className="space-y-2">
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
             </div>
           ) : rows.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
@@ -250,10 +296,14 @@ function Page() {
                       <TableCell className="capitalize">{r.category}</TableCell>
                       <TableCell className="text-right">{money(r.total)}</TableCell>
                       <TableCell>
-                        <Badge className={statusTone[r.status] ?? ""} variant="secondary">{r.status}</Badge>
+                        <Badge className={statusTone[r.status] ?? ""} variant="secondary">
+                          {r.status}
+                        </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button size="sm" variant="outline" onClick={() => setOpenId(r.id)}>View</Button>
+                        <Button size="sm" variant="outline" onClick={() => setOpenId(r.id)}>
+                          View
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -308,8 +358,14 @@ function useOptions() {
 }
 
 function CreateDialog({
-  open, onOpenChange, onCreated,
-}: { open: boolean; onOpenChange: (v: boolean) => void; onCreated: () => void }) {
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onCreated: () => void;
+}) {
   const { accommodations, providers } = useOptions();
   const [form, setForm] = useState({
     category: "maintenance",
@@ -331,7 +387,8 @@ function CreateDialog({
       if (!form.title.trim()) throw new Error("Give the request a title.");
       const amount = Number(form.amount || 0);
       if (!(amount > 0)) throw new Error("Enter an amount greater than zero.");
-      if (submitAfterSave && !signature) throw new Error("Sign as the requester before submitting.");
+      if (submitAfterSave && !signature)
+        throw new Error("Sign as the requester before submitting.");
       const { data: u } = await supabase.auth.getUser();
       const { error } = await supabase.from("payment_requests").insert({
         category: form.category,
@@ -357,9 +414,16 @@ function CreateDialog({
       onCreated();
       onOpenChange(false);
       setForm({
-        category: "maintenance", title: "", description: "", accommodation_id: "",
-        service_provider_id: "", amount: "", vat_amount: "", payment_due_date: "",
-        requester_name: "", requester_role: "",
+        category: "maintenance",
+        title: "",
+        description: "",
+        accommodation_id: "",
+        service_provider_id: "",
+        amount: "",
+        vat_amount: "",
+        payment_due_date: "",
+        requester_name: "",
+        requester_role: "",
       });
       setSignature(null);
     },
@@ -383,11 +447,18 @@ function CreateDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label>Category</Label>
-              <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Select
+                value={form.category}
+                onValueChange={(v) => setForm({ ...form, category: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>
+                    <SelectItem key={c} value={c} className="capitalize">
+                      {c}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -395,7 +466,9 @@ function CreateDialog({
             <div>
               <Label htmlFor="pr-due">Payment due date</Label>
               <Input
-                id="pr-due" type="date" value={form.payment_due_date}
+                id="pr-due"
+                type="date"
+                value={form.payment_due_date}
                 onChange={(e) => setForm({ ...form, payment_due_date: e.target.value })}
               />
             </div>
@@ -404,7 +477,8 @@ function CreateDialog({
           <div>
             <Label htmlFor="pr-title">Title</Label>
             <Input
-              id="pr-title" value={form.title}
+              id="pr-title"
+              value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="Geyser replacement — Block B"
             />
@@ -413,7 +487,9 @@ function CreateDialog({
           <div>
             <Label htmlFor="pr-desc">Description / motivation</Label>
             <Textarea
-              id="pr-desc" rows={3} value={form.description}
+              id="pr-desc"
+              rows={3}
+              value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </div>
@@ -425,11 +501,15 @@ function CreateDialog({
                 value={form.accommodation_id || "none"}
                 onValueChange={(v) => setForm({ ...form, accommodation_id: v === "none" ? "" : v })}
               >
-                <SelectTrigger><SelectValue placeholder="Select residence" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select residence" />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Not residence specific</SelectItem>
                   {accommodations.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -438,13 +518,19 @@ function CreateDialog({
               <Label>Service provider</Label>
               <Select
                 value={form.service_provider_id || "none"}
-                onValueChange={(v) => setForm({ ...form, service_provider_id: v === "none" ? "" : v })}
+                onValueChange={(v) =>
+                  setForm({ ...form, service_provider_id: v === "none" ? "" : v })
+                }
               >
-                <SelectTrigger><SelectValue placeholder="Select provider" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select provider" />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">None</SelectItem>
                   {providers.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -455,14 +541,22 @@ function CreateDialog({
             <div>
               <Label htmlFor="pr-amount">Amount (excl. VAT)</Label>
               <Input
-                id="pr-amount" type="number" min="0" step="0.01" value={form.amount}
+                id="pr-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
               />
             </div>
             <div>
               <Label htmlFor="pr-vat">VAT</Label>
               <Input
-                id="pr-vat" type="number" min="0" step="0.01" value={form.vat_amount}
+                id="pr-vat"
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.vat_amount}
                 onChange={(e) => setForm({ ...form, vat_amount: e.target.value })}
               />
             </div>
@@ -476,14 +570,16 @@ function CreateDialog({
             <div>
               <Label htmlFor="pr-req-name">Requester name</Label>
               <Input
-                id="pr-req-name" value={form.requester_name}
+                id="pr-req-name"
+                value={form.requester_name}
                 onChange={(e) => setForm({ ...form, requester_name: e.target.value })}
               />
             </div>
             <div>
               <Label htmlFor="pr-req-role">Requester role</Label>
               <Input
-                id="pr-req-role" value={form.requester_role}
+                id="pr-req-role"
+                value={form.requester_role}
                 placeholder="Building manager"
                 onChange={(e) => setForm({ ...form, requester_role: e.target.value })}
               />
@@ -508,9 +604,13 @@ function CreateDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
           <Button onClick={() => create.mutate()} disabled={create.isPending}>
-            {create.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+            {create.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            ) : null}
             Save request
           </Button>
         </DialogFooter>
@@ -520,8 +620,14 @@ function CreateDialog({
 }
 
 function DetailDialog({
-  row, onClose, onChanged,
-}: { row: Row | null; onClose: () => void; onChanged: () => void }) {
+  row,
+  onClose,
+  onChanged,
+}: {
+  row: Row | null;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
   const { has } = useCan();
   const canApprove = has("payment_approver") || has("super_admin");
   const [approverName, setApproverName] = useState("");
@@ -549,7 +655,10 @@ function DetailDialog({
 
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Payment request updated."); onChanged(); },
+    onSuccess: () => {
+      toast.success("Payment request updated.");
+      onChanged();
+    },
     onError: (e: unknown) =>
       toast.error(e instanceof Error ? e.message : "Could not update the request."),
   });
@@ -559,7 +668,7 @@ function DetailDialog({
     if (file.size > 10 * 1024 * 1024) return toast.error("File must be under 10 MB.");
     setUploading(true);
     try {
-      const safe = file.name.replace(/[^\w.\-]+/g, "_").slice(-80);
+      const safe = file.name.replace(/[^\w.-]+/g, "_").slice(-80);
       const path = `${row.id}/${Date.now()}-${safe}`;
       const { error: upErr } = await supabase.storage
         .from("payment-request-documents")
@@ -596,12 +705,19 @@ function DetailDialog({
   if (!row) return null;
 
   return (
-    <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
+    <Dialog
+      open
+      onOpenChange={(v) => {
+        if (!v) onClose();
+      }}
+    >
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-sm">{row.reference}</span>
-            <Badge className={statusTone[row.status] ?? ""} variant="secondary">{row.status}</Badge>
+            <Badge className={statusTone[row.status] ?? ""} variant="secondary">
+              {row.status}
+            </Badge>
           </DialogTitle>
           <DialogDescription>{row.title}</DialogDescription>
         </DialogHeader>
@@ -620,7 +736,9 @@ function DetailDialog({
 
           {row.platform_fee_amount != null ? (
             <div className="rounded-lg border bg-muted/40 p-3">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Grow-Link facility fee</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                Grow-Link facility fee
+              </p>
               <div className="mt-2 grid gap-3 sm:grid-cols-3">
                 <Detail
                   label={`Fee (${((Number(row.platform_fee_percent) || 0) * 100).toFixed(1)}%)`}
@@ -630,7 +748,8 @@ function DetailDialog({
                 <Detail label="Invoice total" value={money(row.total)} />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                Charged to the service provider only once the job is completed, verified and approved for payment.
+                Charged to the service provider only once the job is completed, verified and
+                approved for payment.
               </p>
             </div>
           ) : null}
@@ -650,19 +769,34 @@ function DetailDialog({
             <CardContent className="space-y-3">
               <div className="flex items-center gap-2">
                 <DocumentOrPhotoPicker
-                  disabled={uploading} context="Payment request invoice" documentLabel="Upload PDF invoice"
-                  accept="application/pdf,.pdf" onPick={(f) => { if (f) void upload(f); }}
+                  disabled={uploading}
+                  context="Payment request invoice"
+                  documentLabel="Upload PDF invoice"
+                  accept="application/pdf,.pdf"
+                  onPick={(f) => {
+                    if (f) void upload(f);
+                  }}
                 />
-                {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="h-4 w-4 text-muted-foreground" aria-hidden />}
+                {uploading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                ) : (
+                  <FileUp className="h-4 w-4 text-muted-foreground" aria-hidden />
+                )}
               </div>
               {(docs.data ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">No documents attached yet.</p>
               ) : (
                 <ul className="space-y-2">
                   {(docs.data ?? []).map((d) => (
-                    <li key={d.id} className="flex items-center justify-between gap-3 rounded-md border p-2">
+                    <li
+                      key={d.id}
+                      className="flex items-center justify-between gap-3 rounded-md border p-2"
+                    >
                       <span className="flex min-w-0 items-center gap-2 text-sm">
-                        <ReceiptText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                        <ReceiptText
+                          className="h-4 w-4 shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
                         <span className="truncate">{d.file_name}</span>
                       </span>
                       <Button size="sm" variant="outline" onClick={() => void openDoc(d.file_path)}>
@@ -679,9 +813,15 @@ function DetailDialog({
             <div className="space-y-2 rounded-lg border p-3">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Requester</p>
               <p className="text-sm font-medium">{row.requester_name ?? "—"}</p>
-              <p className="text-xs text-muted-foreground">{row.requester_role ?? "—"} · {fmt(row.requested_at)}</p>
+              <p className="text-xs text-muted-foreground">
+                {row.requester_role ?? "—"} · {fmt(row.requested_at)}
+              </p>
               {row.requester_signature ? (
-                <img src={row.requester_signature} alt="Requester signature" className="h-20 w-full object-contain" />
+                <img
+                  src={row.requester_signature}
+                  alt="Requester signature"
+                  className="h-20 w-full object-contain"
+                />
               ) : (
                 <p className="text-xs text-muted-foreground">Not signed.</p>
               )}
@@ -692,12 +832,20 @@ function DetailDialog({
                 <>
                   <p className="text-sm font-medium">{row.approver_name ?? "—"}</p>
                   <p className="text-xs text-muted-foreground">{fmt(row.approved_at)}</p>
-                  <img src={row.approver_signature} alt="Approver signature" className="h-20 w-full object-contain" />
+                  <img
+                    src={row.approver_signature}
+                    alt="Approver signature"
+                    className="h-20 w-full object-contain"
+                  />
                 </>
               ) : (
                 <>
                   <Label htmlFor="pr-approver">Approver name</Label>
-                  <Input id="pr-approver" value={approverName} onChange={(e) => setApproverName(e.target.value)} />
+                  <Input
+                    id="pr-approver"
+                    value={approverName}
+                    onChange={(e) => setApproverName(e.target.value)}
+                  />
                   <SignaturePad
                     label="Approver signature"
                     value={approverSignature}
@@ -711,7 +859,8 @@ function DetailDialog({
           <div>
             <Label htmlFor="pr-notes">Decision notes</Label>
             <Textarea
-              id="pr-notes" rows={2}
+              id="pr-notes"
+              rows={2}
               value={notes || row.decision_notes || ""}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -769,13 +918,17 @@ function DetailDialog({
           ) : null}
           {row.status === "approved" ? (
             <Button
-              onClick={() => setStatus.mutate({ status: "paid", paid_at: new Date().toISOString() })}
+              onClick={() =>
+                setStatus.mutate({ status: "paid", paid_at: new Date().toISOString() })
+              }
               disabled={setStatus.isPending}
             >
               Mark paid
             </Button>
           ) : null}
-          <Button variant="ghost" onClick={onClose}>Close</Button>
+          <Button variant="ghost" onClick={onClose}>
+            Close
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

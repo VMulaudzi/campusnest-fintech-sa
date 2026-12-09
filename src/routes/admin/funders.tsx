@@ -4,23 +4,38 @@ import { CrudTable, type FieldDef } from "@/components/crud-table";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/admin/funders")({
-  head: () => ({ meta: [{ title: "Funders — Grow-Link Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Funders — Grow-Link Admin" }, { name: "robots", content: "noindex" }],
+  }),
   component: Page,
 });
 
 type Row = {
-  id: string; name: string; contact_person: string | null; email: string | null;
-  phone: string | null; funder_type: string | null;
-  thrive_opt_in: boolean | null; thrive_notes: string | null;
+  id: string;
+  name: string;
+  contact_person: string | null;
+  email: string | null;
+  phone: string | null;
+  funder_type: string | null;
+  thrive_opt_in: boolean | null;
+  thrive_notes: string | null;
 };
 
 function Page() {
   const fields: FieldDef[] = [
     { name: "name", label: "Funder name", required: true },
-    { name: "funder_type", label: "Type", type: "select", defaultValue: "nsfas", options: [
-      { value: "nsfas", label: "NSFAS" }, { value: "dhet", label: "DHET" },
-      { value: "corporate", label: "Corporate" }, { value: "private", label: "Private" },
-    ]},
+    {
+      name: "funder_type",
+      label: "Type",
+      type: "select",
+      defaultValue: "nsfas",
+      options: [
+        { value: "nsfas", label: "NSFAS" },
+        { value: "dhet", label: "DHET" },
+        { value: "corporate", label: "Corporate" },
+        { value: "private", label: "Private" },
+      ],
+    },
     { name: "contact_person", label: "Contact person" },
     { name: "email", label: "Email" },
     { name: "phone", label: "Phone" },
@@ -29,9 +44,14 @@ function Page() {
   ];
   return (
     <div>
-      <PageHeader title="Funders" description="Organisations that provide bursaries paid through Grow-Link. Funders can adopt Grow-Link Thrive to add student success support to their bursaries." />
+      <PageHeader
+        title="Funders"
+        description="Organisations that provide bursaries paid through Grow-Link. Funders can adopt Grow-Link Thrive to add student success support to their bursaries."
+      />
       <CrudTable<Row>
-        table="funders" title="Funders" fields={fields}
+        table="funders"
+        title="Funders"
+        fields={fields}
         columns={[
           { header: "Name", render: (r) => <span className="font-medium">{r.name}</span> },
           { header: "Type", render: (r) => r.funder_type },

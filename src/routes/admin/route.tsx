@@ -56,12 +56,12 @@ function AuthedLayout() {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-background">
+      <div className="gl-app-shell flex min-h-screen w-full bg-background">
         <AdminSidebar />
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 min-w-0 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur sm:h-24 md:h-28">
+          <header className="sticky top-0 z-30 flex h-16 min-w-0 items-center gap-3 border-b border-border/70 bg-white/75 px-4 backdrop-blur-xl sm:h-16 md:h-20">
             <SidebarTrigger className="shrink-0" />
-            <img src={BRAND_LOGO_URL} alt="Grow-Link" className="h-11 w-auto shrink-0 object-contain sm:h-20 md:h-24" />
+            <img src={BRAND_LOGO_URL} alt="Grow-Link" className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10" />
             <span className="truncate font-serif text-base font-semibold">
               {roles.some((r) => ["super_admin", "campus_admin", "manager", "finance_officer"].includes(r))
                 ? "Admin"

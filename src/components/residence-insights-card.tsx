@@ -27,12 +27,14 @@ export function ResidenceInsightsCard() {
   const [analysis, setAnalysis] = useState<string>("");
   const [from, setFrom] = useState<string>("");
   const [to, setTo] = useState<string>("");
-  const [range, setRange] = useState<{ from: string | null; to: string | null }>({ from: null, to: null });
+  const [range, setRange] = useState<{ from: string | null; to: string | null }>({
+    from: null,
+    to: null,
+  });
   const [exporting, setExporting] = useState(false);
 
-  const rangeLabel = range.from || range.to
-    ? `${range.from ?? "earliest"} to ${range.to ?? "today"}`
-    : "All time";
+  const rangeLabel =
+    range.from || range.to ? `${range.from ?? "earliest"} to ${range.to ?? "today"}` : "All time";
 
   async function exportPdf() {
     if (!stats) return;
@@ -51,12 +53,26 @@ export function ResidenceInsightsCard() {
         {
           subtitle: `Maintenance period: ${rangeLabel}`,
           kpis: [
-            { label: "Occupancy", value: `${stats.occupancyRate}%`, hint: `${stats.activeAllocations}/${stats.capacity} beds` },
-            { label: "Residences", value: String(stats.accommodations), hint: `${stats.rooms} rooms` },
+            {
+              label: "Occupancy",
+              value: `${stats.occupancyRate}%`,
+              hint: `${stats.activeAllocations}/${stats.capacity} beds`,
+            },
+            {
+              label: "Residences",
+              value: String(stats.accommodations),
+              hint: `${stats.rooms} rooms`,
+            },
             { label: "Total jobs", value: String(stats.maintenanceTotal) },
             { label: "Open jobs", value: String(stats.maintenanceOpen) },
-            { label: "Avg days to close", value: stats.avgDaysToClose == null ? "—" : String(stats.avgDaysToClose) },
-            { label: "Oldest open (days)", value: stats.oldestOpenDays == null ? "—" : String(stats.oldestOpenDays) },
+            {
+              label: "Avg days to close",
+              value: stats.avgDaysToClose == null ? "—" : String(stats.avgDaysToClose),
+            },
+            {
+              label: "Oldest open (days)",
+              value: stats.oldestOpenDays == null ? "—" : String(stats.oldestOpenDays),
+            },
           ],
           notes: analysis ? { title: "Analysis", body: analysis } : undefined,
         },
@@ -84,30 +100,60 @@ export function ResidenceInsightsCard() {
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div>
           <CardTitle className="text-base">Residence insights</CardTitle>
-          <CardDescription>Occupancy, maintenance turnaround and where attention is needed this week.</CardDescription>
+          <CardDescription>
+            Occupancy, maintenance turnaround and where attention is needed this week.
+          </CardDescription>
         </div>
         <div className="flex flex-wrap items-end justify-end gap-2">
           <div className="space-y-1">
-            <Label htmlFor="insights-from" className="text-xs text-muted-foreground">From</Label>
-            <Input id="insights-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-9 w-[9.5rem]" />
+            <Label htmlFor="insights-from" className="text-xs text-muted-foreground">
+              From
+            </Label>
+            <Input
+              id="insights-from"
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(e) => setFrom(e.target.value)}
+              className="h-9 w-[9.5rem]"
+            />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="insights-to" className="text-xs text-muted-foreground">To</Label>
-            <Input id="insights-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-9 w-[9.5rem]" />
+            <Label htmlFor="insights-to" className="text-xs text-muted-foreground">
+              To
+            </Label>
+            <Input
+              id="insights-to"
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(e) => setTo(e.target.value)}
+              className="h-9 w-[9.5rem]"
+            />
           </div>
           <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
-            {generate.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />}
+            {generate.isPending ? (
+              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="mr-1 h-4 w-4" />
+            )}
             {stats ? "Refresh analysis" : "Generate analysis"}
           </Button>
           <Button variant="outline" onClick={exportPdf} disabled={!stats || exporting}>
-            {exporting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Download className="mr-1 h-4 w-4" />}
+            {exporting ? (
+              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="mr-1 h-4 w-4" />
+            )}
             Export PDF
           </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {!stats && !generate.isPending ? (
-          <p className="text-sm text-muted-foreground">Run the analysis to see occupancy and maintenance performance for your buildings.</p>
+          <p className="text-sm text-muted-foreground">
+            Run the analysis to see occupancy and maintenance performance for your buildings.
+          </p>
         ) : null}
 
         {stats ? (
@@ -133,7 +179,9 @@ export function ResidenceInsightsCard() {
             ) : null}
 
             {analysis ? (
-              <div className="whitespace-pre-wrap rounded-md border bg-muted/30 p-4 text-sm leading-relaxed">{analysis}</div>
+              <div className="whitespace-pre-wrap rounded-md border bg-muted/30 p-4 text-sm leading-relaxed">
+                {analysis}
+              </div>
             ) : null}
           </>
         ) : null}

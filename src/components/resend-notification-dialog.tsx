@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,7 +17,11 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Loader2, Mail, MessageCircle, Send, Phone } from "lucide-react";
 import { toWaNumber } from "@/components/assign-provider-dialog";
-import { useNotificationBranding, renderTemplate, DEFAULT_BRANDING } from "@/lib/notification-branding";
+import {
+  useNotificationBranding,
+  renderTemplate,
+  DEFAULT_BRANDING,
+} from "@/lib/notification-branding";
 import { PreviewEmail, PreviewWhatsapp } from "@/routes/admin/notification-branding";
 
 type Provider = {
@@ -69,9 +79,10 @@ export function ResendNotificationDialog({
       return (data as { completion_token: string } | null)?.completion_token ?? null;
     },
   });
-  const completionUrl = tokenQ.data && typeof window !== "undefined"
-    ? `${window.location.origin}/complete/${tokenQ.data}`
-    : "";
+  const completionUrl =
+    tokenQ.data && typeof window !== "undefined"
+      ? `${window.location.origin}/complete/${tokenQ.data}`
+      : "";
 
   useEffect(() => {
     if (open) setNote(`Please confirm progress or share an updated ETA.`);
@@ -146,10 +157,16 @@ export function ResendNotificationDialog({
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   {provider.contact_person ? <span>{provider.contact_person}</span> : null}
                   {provider.email ? (
-                    <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" />{provider.email}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Mail className="h-3 w-3" />
+                      {provider.email}
+                    </span>
                   ) : null}
                   {provider.phone ? (
-                    <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{provider.phone}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Phone className="h-3 w-3" />
+                      {provider.phone}
+                    </span>
                   ) : null}
                 </div>
               </div>
@@ -165,7 +182,9 @@ export function ResendNotificationDialog({
                 />
                 <p className="text-xs text-muted-foreground mt-1">
                   Rendered into your{" "}
-                  <a href="/admin/notification-branding" className="underline">branded template</a>{" "}
+                  <a href="/admin/notification-branding" className="underline">
+                    branded template
+                  </a>{" "}
                   as {"{{notes}}"} / {"{{notes_block}}"} / {"{{notes_line}}"}.
                 </p>
               </div>
@@ -179,7 +198,9 @@ export function ResendNotificationDialog({
         )}
 
         <DialogFooter className="gap-2 sm:justify-between">
-          <Button variant="outline" onClick={() => setOpen(false)}>Close</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Close
+          </Button>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
@@ -198,7 +219,10 @@ export function ResendNotificationDialog({
               <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
             </Button>
             <Button
-              onClick={() => { openEmail(); openWhatsapp(); }}
+              onClick={() => {
+                openEmail();
+                openWhatsapp();
+              }}
               disabled={!provider || (!provider.email && !toWaNumber(provider.phone))}
             >
               <Send className="h-4 w-4 mr-1" /> Both

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  HOLD_TO_SEND_MS, REPEAT_WINDOW_MINUTES, SA_EMERGENCY_NUMBERS, isActiveAlert, mapLink, needsNote,
-  staffNextStatuses, telHref,
+  HOLD_TO_SEND_MS,
+  REPEAT_WINDOW_MINUTES,
+  SA_EMERGENCY_NUMBERS,
+  isActiveAlert,
+  mapLink,
+  needsNote,
+  parseAlertStatus,
+  staffNextStatuses,
+  telHref,
 } from "@/lib/security-alerts";
 
 describe("security alert rules", () => {
@@ -31,6 +38,10 @@ describe("security alert rules", () => {
     expect(isActiveAlert("acknowledged")).toBe(true);
     expect(isActiveAlert("cancelled")).toBe(false);
   });
+  it("rejects unknown database alert statuses instead of treating them as valid", () => {
+    expect(parseAlertStatus("open")).toBe("open");
+    expect(() => parseAlertStatus("unexpected")).toThrow("Unknown security alert status");
+  });
   it("shows SAPS 10111, ambulance 10177 and 112", () => {
     expect(SA_EMERGENCY_NUMBERS.map((n) => n.number)).toEqual(["10111", "10177", "112"]);
   });
@@ -43,14 +54,23 @@ describe("security alert rules", () => {
   });
 });
 
-import { companyAcceptOverdue, companyNextActions, validEta, COMPANY_ACCEPT_TIMEOUT_MINUTES } from "@/lib/security-alerts";
+import {
+  companyAcceptOverdue,
+  companyNextActions,
+  validEta,
+  COMPANY_ACCEPT_TIMEOUT_MINUTES,
+} from "@/lib/security-alerts";
 
 describe("security company response rules", () => {
   it("lets the company only accept a fresh alert", () => {
     expect(companyNextActions("open", "notified")).toEqual(["accept"]);
   });
   it("lets the company mark arrival or close once accepted", () => {
-    expect(companyNextActions("acknowledged", "accepted")).toEqual(["on_scene", "resolved", "false_alarm"]);
+    expect(companyNextActions("acknowledged", "accepted")).toEqual([
+      "on_scene",
+      "resolved",
+      "false_alarm",
+    ]);
   });
   it("offers no company actions when no company was alerted or the alert is closed", () => {
     expect(companyNextActions("open", "none")).toEqual([]);

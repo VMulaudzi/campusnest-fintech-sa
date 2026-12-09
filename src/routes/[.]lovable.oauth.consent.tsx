@@ -14,9 +14,15 @@ type AuthorizationDetails = {
   redirect_to?: string | null;
 };
 type OAuthApi = {
-  getAuthorizationDetails: (id: string) => Promise<{ data: AuthorizationDetails | null; error: { message: string } | null }>;
-  approveAuthorization: (id: string) => Promise<{ data: AuthorizationDetails | null; error: { message: string } | null }>;
-  denyAuthorization: (id: string) => Promise<{ data: AuthorizationDetails | null; error: { message: string } | null }>;
+  getAuthorizationDetails: (
+    id: string,
+  ) => Promise<{ data: AuthorizationDetails | null; error: { message: string } | null }>;
+  approveAuthorization: (
+    id: string,
+  ) => Promise<{ data: AuthorizationDetails | null; error: { message: string } | null }>;
+  denyAuthorization: (
+    id: string,
+  ) => Promise<{ data: AuthorizationDetails | null; error: { message: string } | null }>;
 };
 
 function oauthApi(): OAuthApi {
@@ -94,20 +100,27 @@ function Consent() {
     window.location.href = target;
   }
 
-
   if (!details) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center p-6">
         <Card className="w-full">
           <CardHeader>
             <CardTitle>Sign in to continue</CardTitle>
-            <CardDescription>Sign in to your Grow-Link account to authorize this connection.</CardDescription>
+            <CardDescription>
+              Sign in to your Grow-Link account to authorize this connection.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form className="space-y-4" onSubmit={signIn}>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
@@ -142,8 +155,8 @@ function Consent() {
         <CardHeader>
           <CardTitle>Connect {clientName} to your account</CardTitle>
           <CardDescription>
-            {clientName} will be able to read and act on Grow-Link data that you can access — housing applications,
-            allocations, maintenance requests and Nexus opportunities.
+            {clientName} will be able to read and act on Grow-Link data that you can access —
+            housing applications, allocations, maintenance requests and Nexus opportunities.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -156,7 +169,12 @@ function Consent() {
             <Button className="flex-1" disabled={busy} onClick={() => decide(true)}>
               Approve
             </Button>
-            <Button className="flex-1" variant="outline" disabled={busy} onClick={() => decide(false)}>
+            <Button
+              className="flex-1"
+              variant="outline"
+              disabled={busy}
+              onClick={() => decide(false)}
+            >
               Deny
             </Button>
           </div>

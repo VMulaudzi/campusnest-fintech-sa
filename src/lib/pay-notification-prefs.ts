@@ -43,8 +43,7 @@ export const PAY_EVENTS: PayEventDef[] = [
     audience: "both",
     defaults: {
       subject: "Grow-Link Pay — {{period}} payment for {{student_name}}",
-      body:
-        "Hello {{recipient_name}},\n\n{{student_name}}'s {{period}} payment of {{amount}} to {{merchant_name}} has been raised on Grow-Link Pay.\nReference: {{reference}}\nStatus: {{status}}\n\n— Grow-Link Pay",
+      body: "Hello {{recipient_name}},\n\n{{student_name}}'s {{period}} payment of {{amount}} to {{merchant_name}} has been raised on Grow-Link Pay.\nReference: {{reference}}\nStatus: {{status}}\n\n— Grow-Link Pay",
       sms: "Grow-Link Pay: {{period}} payment {{amount}} to {{merchant_name}} ({{reference}}) — {{status}}.",
     },
   },
@@ -55,8 +54,7 @@ export const PAY_EVENTS: PayEventDef[] = [
     audience: "both",
     defaults: {
       subject: "Payment authorized — {{reference}}",
-      body:
-        "Hello {{recipient_name}},\n\n{{amount}} for {{merchant_name}} ({{period}}) has been authorized.\nReference: {{reference}}\n\n— Grow-Link Pay",
+      body: "Hello {{recipient_name}},\n\n{{amount}} for {{merchant_name}} ({{period}}) has been authorized.\nReference: {{reference}}\n\n— Grow-Link Pay",
       sms: "Grow-Link Pay: {{amount}} to {{merchant_name}} authorized ({{reference}}).",
     },
   },
@@ -67,8 +65,7 @@ export const PAY_EVENTS: PayEventDef[] = [
     audience: "both",
     defaults: {
       subject: "Funds released — {{reference}}",
-      body:
-        "Hello {{recipient_name}},\n\n{{amount}} for {{merchant_name}} ({{period}}) has been released.\nReference: {{reference}}\n\n— Grow-Link Pay",
+      body: "Hello {{recipient_name}},\n\n{{amount}} for {{merchant_name}} ({{period}}) has been released.\nReference: {{reference}}\n\n— Grow-Link Pay",
       sms: "Grow-Link Pay: {{amount}} released to {{merchant_name}} ({{reference}}).",
     },
   },
@@ -79,8 +76,7 @@ export const PAY_EVENTS: PayEventDef[] = [
     audience: "both",
     defaults: {
       subject: "Funder-directed payment — {{reference}}",
-      body:
-        "Hello {{recipient_name}},\n\nThe funder directed {{amount}} for {{merchant_name}} ({{period}}).\nReference: {{reference}}\n\n— Grow-Link Pay",
+      body: "Hello {{recipient_name}},\n\nThe funder directed {{amount}} for {{merchant_name}} ({{period}}).\nReference: {{reference}}\n\n— Grow-Link Pay",
       sms: "Grow-Link Pay: funder directed {{amount}} to {{merchant_name}} ({{reference}}).",
     },
   },
@@ -91,8 +87,7 @@ export const PAY_EVENTS: PayEventDef[] = [
     audience: "both",
     defaults: {
       subject: "Checkout confirmed — {{reference}}",
-      body:
-        "Hello {{recipient_name}},\n\n{{merchant_name}} confirmed {{amount}} at checkout.\nReference: {{reference}}\n\n— Grow-Link Pay",
+      body: "Hello {{recipient_name}},\n\n{{merchant_name}} confirmed {{amount}} at checkout.\nReference: {{reference}}\n\n— Grow-Link Pay",
       sms: "Grow-Link Pay: {{merchant_name}} confirmed {{amount}} ({{reference}}).",
     },
   },
@@ -103,8 +98,7 @@ export const PAY_EVENTS: PayEventDef[] = [
     audience: "finance",
     defaults: {
       subject: "Escrow account awaiting approval — {{escrow_account}}",
-      body:
-        "Hello {{recipient_name}},\n\nThe escrow account “{{escrow_account}}” has been submitted for approval and is waiting for an escrow agent to review it.\nStatus: {{status}}\n\n— Grow-Link Pay",
+      body: "Hello {{recipient_name}},\n\nThe escrow account “{{escrow_account}}” has been submitted for approval and is waiting for an escrow agent to review it.\nStatus: {{status}}\n\n— Grow-Link Pay",
       sms: "Grow-Link Pay: escrow account {{escrow_account}} is awaiting your approval.",
     },
   },
@@ -115,8 +109,7 @@ export const PAY_EVENTS: PayEventDef[] = [
     audience: "finance",
     defaults: {
       subject: "Escrow account {{decision}} — {{escrow_account}}",
-      body:
-        "Hello {{recipient_name}},\n\nThe escrow account “{{escrow_account}}” was {{decision}}.\n{{notes}}\n\n— Grow-Link Pay",
+      body: "Hello {{recipient_name}},\n\nThe escrow account “{{escrow_account}}” was {{decision}}.\n{{notes}}\n\n— Grow-Link Pay",
       sms: "Grow-Link Pay: escrow account {{escrow_account}} was {{decision}}.",
     },
   },
@@ -158,14 +151,29 @@ export function usePayNotificationPrefs(userId: string | null | undefined) {
     enabled: !!userId,
     queryKey: ["pay-notification-prefs", userId],
     queryFn: async (): Promise<Record<string, PayNotificationPref>> => {
-      const { data, error } = await (supabase as any)
+      if (!userId) throw new Error("A user ID is required to load Pay notification preferences.");
+      const { data, error } = await supabase
         .from("pay_notification_prefs")
-        .select("event_type, email, sms, in_portal, email_subject_template, email_body_template, sms_body_template")
+        .select(
+          "event_type, email, sms, in_portal, email_subject_template, email_body_template, sms_body_template",
+        )
         .eq("user_id", userId);
       if (error) throw error;
       const out: Record<string, PayNotificationPref> = {};
       for (const e of PAY_EVENTS) out[e.value] = defaultPayPref(e.value);
-      for (const row of (data ?? []) as PayNotificationPref[]) out[row.event_type] = row;
+      for (const row of data ?? []) {
+        const event = PAY_EVENTS.find((option) => option.value === row.event_type);
+        if (!event) throw new Error(`Unexpected Pay notification event: ${row.event_type}`);
+        out[event.value] = {
+          event_type: event.value,
+          email: row.email,
+          sms: row.sms,
+          in_portal: row.in_portal,
+          email_subject_template: row.email_subject_template,
+          email_body_template: row.email_body_template,
+          sms_body_template: row.sms_body_template,
+        };
+      }
       return out;
     },
   });

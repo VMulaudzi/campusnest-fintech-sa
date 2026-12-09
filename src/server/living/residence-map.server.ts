@@ -75,7 +75,10 @@ function summariseNetworks(
     access_point: string | null;
   }>,
 ) {
-  const groups = new Map<string, { ssid: string; accessPoint: string; downs: number[]; ups: number[] }>();
+  const groups = new Map<
+    string,
+    { ssid: string; accessPoint: string; downs: number[]; ups: number[] }
+  >();
   for (const t of tests) {
     const ssid = t.wifi_ssid?.trim() || "Not named";
     const accessPoint = t.access_point?.trim() || "Not named";
@@ -157,7 +160,11 @@ export async function buildResidenceMap(
       .limit(5000),
   ]);
 
-  const rooms = (roomsRes.data ?? []) as Array<{ id: string; accommodation_id: string; capacity: number | null }>;
+  const rooms = (roomsRes.data ?? []) as Array<{
+    id: string;
+    accommodation_id: string;
+    capacity: number | null;
+  }>;
   const roomIds = rooms.map((r) => r.id);
 
   const allocRes = roomIds.length
@@ -167,9 +174,16 @@ export async function buildResidenceMap(
         .in("room_id", roomIds)
         .eq("status", "active")
         .limit(5000)
-    : { data: [] as Array<{ id: string; room_id: string; student_id: string; status: string }>, error: null };
+    : {
+        data: [] as Array<{ id: string; room_id: string; student_id: string; status: string }>,
+        error: null,
+      };
 
-  const allocs = (allocRes.data ?? []) as Array<{ id: string; room_id: string; student_id: string }>;
+  const allocs = (allocRes.data ?? []) as Array<{
+    id: string;
+    room_id: string;
+    student_id: string;
+  }>;
   const roomToAcc = new Map(rooms.map((r) => [r.id, r.accommodation_id]));
   const studentToAcc = new Map<string, string>();
   for (const a of allocs) {
@@ -179,7 +193,11 @@ export async function buildResidenceMap(
 
   // Student payment releases are only readable by finance/admin/funder roles —
   // providers simply see zero here, which is intentional.
-  let payouts: Array<{ student_id: string | null; net_amount: number | string | null; released_at: string | null }> = [];
+  let payouts: Array<{
+    student_id: string | null;
+    net_amount: number | string | null;
+    released_at: string | null;
+  }> = [];
   if (studentToAcc.size > 0) {
     const payRes = await supabase
       .from("pay_student_payouts")
@@ -222,19 +240,24 @@ export async function buildResidenceMap(
     }, null);
 
     const accSpeeds = speeds.filter((s) => s.accommodation_id === a.id);
-    const downloads = accSpeeds.map((s) => Number(s.download_mbps)).filter((v) => Number.isFinite(v));
+    const downloads = accSpeeds
+      .map((s) => Number(s.download_mbps))
+      .filter((v) => Number.isFinite(v));
     const uploads = accSpeeds
       .map((s) => (s.upload_mbps == null ? null : Number(s.upload_mbps)))
       .filter((v): v is number => v != null && Number.isFinite(v));
     const medDown = median(downloads);
 
-    const accPayouts = payouts.filter((p) => p.student_id && studentToAcc.get(p.student_id) === a.id);
+    const accPayouts = payouts.filter(
+      (p) => p.student_id && studentToAcc.get(p.student_id) === a.id,
+    );
     const amount = accPayouts.reduce((sum, p) => sum + num(p.net_amount), 0);
-    const lastReleasedAt = accPayouts
-      .map((p) => p.released_at)
-      .filter((v): v is string => Boolean(v))
-      .sort()
-      .at(-1) ?? null;
+    const lastReleasedAt =
+      accPayouts
+        .map((p) => p.released_at)
+        .filter((v): v is string => Boolean(v))
+        .sort()
+        .at(-1) ?? null;
 
     return {
       id: a.id,
@@ -295,14 +318,17 @@ export async function geocodeResidences(
   supabase: SupabaseClient,
   accommodationIds?: string[],
 ): Promise<GeocodeResult[]> {
-  const mapsKey = process.env['GOOGLE_MAPS_API_KEY'];
+  const mapsKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!mapsKey) {
     throw new Error("Google Maps is not connected yet, so addresses cannot be placed on the map.");
   }
 
   // Pins taken by GPS on site are authoritative — address lookups never overwrite them.
-  let query = supabase.from("accommodations").select("id, name, address, latitude, longitude")
-    .or("location_source.is.null,location_source.neq.gps_on_site").limit(60);
+  let query = supabase
+    .from("accommodations")
+    .select("id, name, address, latitude, longitude")
+    .or("location_source.is.null,location_source.neq.gps_on_site")
+    .limit(60);
   if (accommodationIds?.length) query = query.in("id", accommodationIds.slice(0, 60));
   else query = query.is("latitude", null);
 
@@ -314,7 +340,12 @@ export async function geocodeResidences(
 
   for (const row of rows) {
     if (!row.address?.trim()) {
-      results.push({ id: row.id, name: row.name, ok: false, message: "No street address captured" });
+      results.push({
+        id: row.id,
+        name: row.name,
+        ok: false,
+        message: "No street address captured",
+      });
       continue;
     }
     const address = `${row.address}, South Africa`;
@@ -333,7 +364,12 @@ export async function geocodeResidences(
     }
     const upd = await supabase
       .from("accommodations")
-      .update({ latitude: loc.lat, longitude: loc.lng, geocoded_at: new Date().toISOString(), location_source: "address" })
+      .update({
+        latitude: loc.lat,
+        longitude: loc.lng,
+        geocoded_at: new Date().toISOString(),
+        location_source: "address",
+      })
       .eq("id", row.id);
     results.push(
       upd.error
@@ -352,7 +388,8 @@ export async function setResidenceLocation(
   latitude: number,
   longitude: number,
 ) {
-  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) throw new Error("Enter a valid latitude.");
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)
+    throw new Error("Enter a valid latitude.");
   if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)
     throw new Error("Enter a valid longitude.");
   const { error } = await supabase

@@ -28,7 +28,10 @@ export const CATEGORY_LABELS: Record<string, string> = {
 };
 const catLabel = (c: string) => CATEGORY_LABELS[c] ?? c;
 const esc = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
+  s.replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string,
+  );
 
 export type AlertThresholds = {
   openThreshold: number;
@@ -75,7 +78,8 @@ export async function evaluateBuildingSpikes(
     .eq("owner_user_id", ownerUserId);
   if (accErr) throw new Error(accErr.message);
   const buildings = (accs ?? []) as Array<{ id: string; name: string }>;
-  if (buildings.length === 0) return { buildings: [], spikes: [], from: from.toISOString().slice(0, 10) };
+  if (buildings.length === 0)
+    return { buildings: [], spikes: [], from: from.toISOString().slice(0, 10) };
 
   const { data: reqs, error } = await client
     .from("maintenance_requests")
@@ -88,7 +92,13 @@ export async function evaluateBuildingSpikes(
     .limit(5000);
   if (error) throw new Error(error.message);
 
-  type Acc = { total: number; open: number; urgent: number; categories: Map<string, number>; last: number };
+  type Acc = {
+    total: number;
+    open: number;
+    urgent: number;
+    categories: Map<string, number>;
+    last: number;
+  };
   const agg = new Map<string, Acc>();
   const now = Date.now();
 
@@ -100,7 +110,13 @@ export async function evaluateBuildingSpikes(
     created_at: string;
     completed_at: string | null;
   }>) {
-    const a = agg.get(r.accommodation_id) ?? { total: 0, open: 0, urgent: 0, categories: new Map(), last: 0 };
+    const a = agg.get(r.accommodation_id) ?? {
+      total: 0,
+      open: 0,
+      urgent: 0,
+      categories: new Map(),
+      last: 0,
+    };
     const open = !r.completed_at && OPEN_STATUSES.has(String(r.status ?? "open"));
     const created = new Date(r.created_at).getTime();
     const category = String(r.category ?? "other");
@@ -128,9 +144,12 @@ export async function evaluateBuildingSpikes(
     }
     const repeats = [...a.categories.values()].reduce((s, n) => s + Math.max(0, n - 1), 0);
     const recency = a.last ? Math.max(0, 1 - (now - a.last) / DAY / 30) : 0;
-    const riskScore = Math.round(Math.min(100, a.total * 8 + a.open * 12 + repeats * 10 + recency * 20));
+    const riskScore = Math.round(
+      Math.min(100, a.total * 8 + a.open * 12 + repeats * 10 + recency * 20),
+    );
     const breached: string[] = [];
-    if (a.open >= thresholds.openThreshold) breached.push(`${a.open} open issues (limit ${thresholds.openThreshold})`);
+    if (a.open >= thresholds.openThreshold)
+      breached.push(`${a.open} open issues (limit ${thresholds.openThreshold})`);
     if (a.urgent >= thresholds.urgentThreshold)
       breached.push(`${a.urgent} urgent issues (limit ${thresholds.urgentThreshold})`);
     if (riskScore >= thresholds.scoreThreshold)
@@ -151,7 +170,11 @@ export async function evaluateBuildingSpikes(
   });
 
   rows.sort((a, b) => b.open - a.open || b.riskScore - a.riskScore);
-  return { buildings: rows, spikes: rows.filter((r) => r.breached.length > 0), from: from.toISOString().slice(0, 10) };
+  return {
+    buildings: rows,
+    spikes: rows.filter((r) => r.breached.length > 0),
+    from: from.toISOString().slice(0, 10),
+  };
 }
 
 function alertHtml(spikes: BuildingSpike[]) {
@@ -234,16 +257,22 @@ export async function runAlertsForOwner(
 
   let fresh = spikes;
   if (!opts.ignoreCooldown && spikes.length) {
-    const since = new Date(Date.now() - Math.max(1, setting.cooldown_hours) * 3_600_000).toISOString();
+    const since = new Date(
+      Date.now() - Math.max(1, setting.cooldown_hours) * 3_600_000,
+    ).toISOString();
     const { data: recent } = await supabaseAdmin
       .from("maintenance_alert_events")
       .select("accommodation_id")
       .eq("owner_user_id", setting.owner_user_id)
       .eq("status", "sent")
       .gte("created_at", since);
-    const quiet = new Set((recent ?? []).map((r: { accommodation_id: string | null }) => r.accommodation_id));
+    const quiet = new Set(
+      (recent ?? []).map((r: { accommodation_id: string | null }) => r.accommodation_id),
+    );
     fresh = spikes.filter((s) => !quiet.has(s.accommodationId));
-    result.suppressed = spikes.filter((s) => quiet.has(s.accommodationId)).map((s) => s.buildingName);
+    result.suppressed = spikes
+      .filter((s) => quiet.has(s.accommodationId))
+      .map((s) => s.buildingName);
   }
 
   await supabaseAdmin
@@ -269,7 +298,12 @@ export async function runAlertsForOwner(
       link: "/admin/maintenance-insights",
       metadata: {
         window_days: WINDOW_DAYS,
-        buildings: fresh.map((s) => ({ id: s.accommodationId, open: s.open, urgent: s.urgent, score: s.riskScore })),
+        buildings: fresh.map((s) => ({
+          id: s.accommodationId,
+          open: s.open,
+          urgent: s.urgent,
+          score: s.riskScore,
+        })),
       },
     });
     if (nErr) error = nErr.message;
@@ -332,7 +366,12 @@ export async function runAlertsForOwner(
       urgent_count: s.urgent,
       risk_score: s.riskScore,
       breached: s.breached,
-      channel: result.emailed.length && result.inApp ? "email+in_app" : result.emailed.length ? "email" : "in_app",
+      channel:
+        result.emailed.length && result.inApp
+          ? "email+in_app"
+          : result.emailed.length
+            ? "email"
+            : "in_app",
       status: result.status,
       recipients: result.emailed,
       error: error ? error.slice(0, 1000) : null,

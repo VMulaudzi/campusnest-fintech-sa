@@ -11,8 +11,18 @@ import { lovable } from "@/integrations/lovable";
 import { fetchMyRoles, resolvePostAuthPath } from "@/lib/rbac";
 import { useEffect, useState } from "react";
 import { consumeApplyReturn, peekApplyReturn } from "@/lib/apply-return";
-import { attemptsLeft, getLockoutState, lockoutMessage, recordLoginAttempt } from "@/lib/login-guard";
-import { hasVerifiedFactor, mfaRequiredForRoles, needsChallenge, verifyExistingFactor } from "@/lib/mfa";
+import {
+  attemptsLeft,
+  getLockoutState,
+  lockoutMessage,
+  recordLoginAttempt,
+} from "@/lib/login-guard";
+import {
+  hasVerifiedFactor,
+  mfaRequiredForRoles,
+  needsChallenge,
+  verifyExistingFactor,
+} from "@/lib/mfa";
 import { ShieldCheck } from "lucide-react";
 import { SignUpPanel, isSignUpChoice, type SignUpChoice } from "@/components/signup-panel";
 import { DemoLoginButtons } from "@/components/demo-login-buttons";
@@ -30,7 +40,8 @@ export const Route = createFileRoute("/auth")({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     // A session that still owes a second factor stays on this page for the challenge.
-    if (data.session && !(await needsChallenge())) throw redirect({ to: await resolvePostAuthPath() });
+    if (data.session && !(await needsChallenge()))
+      throw redirect({ to: await resolvePostAuthPath() });
   },
   head: () => ({
     meta: [
@@ -46,7 +57,11 @@ export const Route = createFileRoute("/auth")({
 function AuthTabs({ mode }: { mode: AuthMode }) {
   const base = "flex-1 rounded-md px-3 py-2 text-center text-sm font-medium transition-colors";
   return (
-    <div className="mb-6 flex gap-1 rounded-lg border border-border bg-muted/40 p-1" role="tablist" aria-label="Sign in or create an account">
+    <div
+      className="mb-6 flex gap-1 rounded-lg border border-border bg-muted/40 p-1"
+      role="tablist"
+      aria-label="Sign in or create an account"
+    >
       <Link
         to="/auth"
         search={{ mode: "signin" as const }}
@@ -106,8 +121,15 @@ function AuthPage() {
   const handleOAuth = async (provider: "google" | "apple") => {
     setLoading(true);
     setFormError(null);
-    const res = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
-    if (res.error) { setLoading(false); setFormError(res.error.message); toast.error(res.error.message); return; }
+    const res = await lovable.auth.signInWithOAuth(provider, {
+      redirect_uri: window.location.origin,
+    });
+    if (res.error) {
+      setLoading(false);
+      setFormError(res.error.message);
+      toast.error(res.error.message);
+      return;
+    }
     if (res.redirected) return;
     navigate({ to: await afterSignIn() });
   };
@@ -177,60 +199,32 @@ function AuthPage() {
     setFormError(null);
   };
 
-
-
-
-
   if (challenge) {
     return (
       <SiteLayout>
-        <div className="mx-auto flex max-w-md items-center justify-center px-4 py-16">
-          <Card className="w-full shadow-soft">
-            <CardHeader className="text-center">
-              <span className="mx-auto mb-2 rounded-full bg-primary/10 p-3 text-primary">
-                <ShieldCheck className="h-6 w-6" aria-hidden />
-              </span>
-              <CardTitle className="font-serif text-2xl">Two-step verification</CardTitle>
-              <CardDescription>
-                Enter the current 6-digit code from your authenticator app to finish signing in.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleChallenge} className="space-y-4">
-                <div
-                  role="alert"
-                  aria-live="assertive"
-                  className={
-                    formError
-                      ? "rounded-md border border-destructive/40 bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground"
-                      : "sr-only"
-                  }
-                >
-                  {formError ?? ""}
-                </div>
-                <div>
-                  <Label htmlFor="mfa-challenge">Authentication code</Label>
-                  <Input
-                    id="mfa-challenge"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    autoFocus
-                    value={code}
-                    onChange={(ev) => setCode(ev.target.value)}
-                    className="mt-1 tracking-[0.4em]"
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={loading || code.replace(/\s/g, "").length < 6}>
-                  Verify and continue
-                </Button>
-                <Button type="button" variant="ghost" className="w-full" onClick={() => void cancelChallenge()}>
-                  Use a different account
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+        <div className="gl-auth-page">
+          <section className="gl-auth-copy">
+            <p>[ TWO-STEP VERIFICATION ]</p>
+            <h1>Secure<br /><span>identity.</span></h1>
+            <p>Enter the current code from your authenticator app to finish signing in.</p>
+          </section>
+          <section className="gl-auth-form">
+            <Card className="w-full border-0 bg-transparent shadow-none">
+              <CardHeader className="px-0 pt-0 text-left">
+                <span className="mb-4 grid h-12 w-12 place-items-center bg-[#BFFF00] text-[#0A1128]"><ShieldCheck className="h-6 w-6" /></span>
+                <CardTitle className="font-sans text-2xl font-black uppercase">Two-step verification</CardTitle>
+                <CardDescription>Enter the current 6-digit code.</CardDescription>
+              </CardHeader>
+              <CardContent className="px-0">
+                <form onSubmit={handleChallenge} className="space-y-4">
+                  <div role="alert" aria-live="assertive" className={formError ? "border border-destructive/40 bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground" : "sr-only"}>{formError ?? ""}</div>
+                  <div><Label htmlFor="mfa-challenge">Authentication code</Label><Input id="mfa-challenge" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={code} onChange={(ev) => setCode(ev.target.value)} className="mt-1 tracking-[0.4em]" required /></div>
+                  <Button type="submit" className="gl-editorial-primary w-full" disabled={loading || code.replace(/\s/g, "").length < 6}>Verify and continue</Button>
+                  <Button type="button" variant="ghost" className="w-full" onClick={() => void cancelChallenge()}>Use a different account</Button>
+                </form>
+              </CardContent>
+            </Card>
+          </section>
         </div>
       </SiteLayout>
     );
@@ -239,23 +233,36 @@ function AuthPage() {
   if (mode === "signup") {
     return (
       <SiteLayout>
-        <div className="mx-auto max-w-3xl px-4 pt-12">
-          <AuthTabs mode="signup" />
+        <div className="gl-auth-page">
+          <section className="gl-auth-copy">
+            <p>[ CREATE YOUR ACCOUNT ]</p>
+            <h1>Choose your<br /><span>next step.</span></h1>
+            <p>Join the ecosystem as a student, institution, funder or service provider.</p>
+          </section>
+          <section className="gl-auth-form">
+            <AuthTabs mode="signup" />
+            <SignUpPanel initialChoice={preselectedRole ?? null} />
+          </section>
         </div>
-        <SignUpPanel initialChoice={preselectedRole ?? null} />
       </SiteLayout>
     );
   }
 
   return (
     <SiteLayout>
-      <div className="mx-auto flex max-w-md items-center justify-center px-4 py-16">
-        <Card className="w-full shadow-soft">
-          <CardHeader>
-            <CardTitle className="font-serif text-2xl">Sign in to Grow-Link</CardTitle>
-            <CardDescription>Students, institutions, funders and providers all sign in here — we take you to your own portal.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <div className="gl-auth-page">
+        <section className="gl-auth-copy">
+          <p>[ SECURE ACCOUNT ACCESS ]</p>
+          <h1>One identity.<br /><span>Every pathway.</span></h1>
+          <p>Students, institutions, funders and providers all sign in here — and continue to their own secure workspace.</p>
+        </section>
+        <section className="gl-auth-form">
+          <Card className="w-full border-0 bg-transparent shadow-none">
+            <CardHeader className="px-0 pt-0">
+              <CardTitle className="font-sans text-2xl font-black uppercase">Sign in to Grow-Link</CardTitle>
+              <CardDescription>Enter your credentials to continue.</CardDescription>
+            </CardHeader>
+            <CardContent className="px-0 pb-0 space-y-4">
             <AuthTabs mode="signin" />
 
             {returnTo ? (
@@ -267,10 +274,20 @@ function AuthPage() {
               </div>
             ) : null}
             <div className="space-y-2">
-              <Button variant="outline" className="w-full" disabled={loading} onClick={() => handleOAuth("google")}>
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={loading}
+                onClick={() => handleOAuth("google")}
+              >
                 Continue with Google
               </Button>
-              <Button variant="outline" className="w-full" disabled={loading} onClick={() => handleOAuth("apple")}>
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={loading}
+                onClick={() => handleOAuth("apple")}
+              >
                 Continue with Apple
               </Button>
               <p className="text-center text-xs text-muted-foreground">
@@ -278,13 +295,18 @@ function AuthPage() {
               </p>
             </div>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+              <span className="h-px flex-1 bg-border" /> or{" "}
+              <span className="h-px flex-1 bg-border" />
             </div>
             <form onSubmit={handleSignIn} className="space-y-3" noValidate={false}>
               <div
                 role="alert"
                 aria-live="assertive"
-                className={formError ? "rounded-md border border-destructive/40 bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground" : "sr-only"}
+                className={
+                  formError
+                    ? "rounded-md border border-destructive/40 bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground"
+                    : "sr-only"
+                }
               >
                 {formError ?? ""}
               </div>
@@ -306,7 +328,10 @@ function AuthPage() {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="password">Password</Label>
-                  <Link to="/reset-password" className="text-xs font-medium text-primary hover:underline">
+                  <Link
+                    to="/reset-password"
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
                     Forgot password?
                   </Link>
                 </div>
@@ -324,21 +349,32 @@ function AuthPage() {
                   Use the email address you registered with. Both fields are required.
                 </p>
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>Sign in</Button>
+              <Button type="submit" className="w-full" disabled={loading}>
+                Sign in
+              </Button>
             </form>
 
             <DemoLoginButtons />
 
             <p className="text-center text-sm text-muted-foreground">
-              New here? <Link to="/auth" search={{ mode: "signup" as const }} className="text-primary underline underline-offset-2">Create an account</Link>
+              New here?{" "}
+              <Link
+                to="/auth"
+                search={{ mode: "signup" as const }}
+                className="text-primary underline underline-offset-2"
+              >
+                Create an account
+              </Link>
             </p>
             <p className="text-center text-xs text-muted-foreground">
-              <Link to="/" className="hover:text-foreground">← Back to website</Link>
+              <Link to="/" className="hover:text-foreground">
+                ← Back to website
+              </Link>
             </p>
           </CardContent>
         </Card>
+        </section>
       </div>
     </SiteLayout>
   );
 }
-

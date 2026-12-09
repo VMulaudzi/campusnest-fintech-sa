@@ -42,7 +42,13 @@ export function ProviderAvailabilityCard({ listing }: { listing: AvailabilityLis
     setWantsRetainer(listing.retainer_requested);
     setAmount(String(listing.retainer_requested_amount ?? ""));
     setNotes(listing.retainer_request_notes ?? "");
-  }, [listing.id]);
+  }, [
+    listing.id,
+    listing.accepts_new_jobs,
+    listing.retainer_requested,
+    listing.retainer_requested_amount,
+    listing.retainer_request_notes,
+  ]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -52,7 +58,8 @@ export function ProviderAvailabilityCard({ listing }: { listing: AvailabilityLis
         .update({
           accepts_new_jobs: accepting,
           retainer_requested: wantsRetainer,
-          retainer_requested_amount: wantsRetainer && Number.isFinite(parsed) && parsed > 0 ? parsed : null,
+          retainer_requested_amount:
+            wantsRetainer && Number.isFinite(parsed) && parsed > 0 ? parsed : null,
           retainer_request_notes: notes.trim().slice(0, 1000) || null,
         })
         .eq("id", listing.id);
@@ -84,7 +91,11 @@ export function ProviderAvailabilityCard({ listing }: { listing: AvailabilityLis
               Turn this off when you are fully booked. Existing bookings stay with you.
             </p>
           </div>
-          <Switch checked={accepting} onCheckedChange={setAccepting} aria-label="Accepting new jobs" />
+          <Switch
+            checked={accepting}
+            onCheckedChange={setAccepting}
+            aria-label="Accepting new jobs"
+          />
         </div>
 
         <div className="space-y-3 rounded-lg border border-border p-3">
@@ -103,7 +114,11 @@ export function ProviderAvailabilityCard({ listing }: { listing: AvailabilityLis
           </div>
           <div className="flex items-center justify-between gap-4">
             <Label htmlFor="retainer-wanted">I'd like to be on a monthly retainer</Label>
-            <Switch id="retainer-wanted" checked={wantsRetainer} onCheckedChange={setWantsRetainer} />
+            <Switch
+              id="retainer-wanted"
+              checked={wantsRetainer}
+              onCheckedChange={setWantsRetainer}
+            />
           </div>
           {wantsRetainer ? (
             <div className="grid gap-3 sm:grid-cols-2">

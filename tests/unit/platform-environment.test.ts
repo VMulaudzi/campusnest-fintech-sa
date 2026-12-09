@@ -3,14 +3,14 @@ import { getPlatformEnvironment, requireEnvironment } from "@/server/platform/en
 
 describe("platform environment", () => {
   it("returns only explicitly configured values", () => {
-    delete process.env.DATABASE_URL;
-    expect(getPlatformEnvironment().databaseUrl).toBeUndefined();
+    delete process.env.SUPABASE_URL;
+    expect(getPlatformEnvironment().supabaseUrl).toBeUndefined();
   });
 
   it("fails closed when required configuration is absent", () => {
-    delete process.env.CLERK_SECRET_KEY;
-    expect(() => requireEnvironment("clerkSecretKey")).toThrow(
-      "Required platform configuration is missing: clerkSecretKey",
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    expect(() => requireEnvironment("supabaseServiceRoleKey")).toThrow(
+      "Required platform configuration is missing: supabaseServiceRoleKey",
     );
   });
 });

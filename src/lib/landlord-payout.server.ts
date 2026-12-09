@@ -7,12 +7,12 @@ export async function landlordPayoutBlockers(
 ): Promise<PayoutBlocker[]> {
   if (!accommodationId && !merchantId) return [];
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await (supabaseAdmin as any).rpc("_landlord_payout_blockers", {
+  const { data, error } = await supabaseAdmin.rpc("_landlord_payout_blockers", {
     _accommodation_id: accommodationId ?? null,
     _merchant_id: merchantId ?? null,
   });
   if (error) throw new Error(error.message);
-  return ((data ?? []) as PayoutBlocker[]).map((b) => ({ code: b.code, message: b.message }));
+  return (data ?? []).map((b) => ({ code: b.code, message: b.message }));
 }
 
 /** Throw a plain-language error unless the landlord can be paid. */

@@ -15,7 +15,11 @@ export const Route = createFileRoute("/university-auth")({
   head: () => ({
     meta: [
       { title: "University portal sign in — Grow-Link" },
-      { name: "description", content: "Sign in to the Grow-Link University portal for Student Housing, accreditation, leases, funding and opportunities at your institution." },
+      {
+        name: "description",
+        content:
+          "Sign in to the Grow-Link University portal for Student Housing, accreditation, leases, funding and opportunities at your institution.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -46,7 +50,8 @@ function UniversityAuthPage() {
     if (!roles.includes("university_staff")) {
       await supabase.auth.signOut();
       setLoading(false);
-      const msg = "This account is not registered as university staff. Contact Grow-Link to link your institution.";
+      const msg =
+        "This account is not registered as university staff. Contact Grow-Link to link your institution.";
       setFormError(msg);
       toast.error(msg);
       return;
@@ -65,18 +70,32 @@ function UniversityAuthPage() {
           </div>
           <CardTitle className="text-xl">University portal</CardTitle>
           <CardDescription>
-            Sign in with your university staff account to manage residences, accreditation, leases, funding and opportunities.
+            Sign in with your university staff account to manage residences, accreditation, leases,
+            funding and opportunities.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignIn} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="email">Work email</Label>
-              <Input id="email" name="email" type="email" required autoComplete="email" placeholder="you@university.ac.za" />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@university.ac.za"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" required autoComplete="current-password" />
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                required
+                autoComplete="current-password"
+              />
             </div>
             {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
             <Button type="submit" className="w-full" disabled={loading}>
@@ -88,15 +107,21 @@ function UniversityAuthPage() {
           </div>
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Not university staff?{" "}
-            <Link to="/auth" className="text-primary underline underline-offset-2">Use the main sign in</Link>
+            <Link to="/auth" className="text-primary underline underline-offset-2">
+              Use the main sign in
+            </Link>
           </p>
           <p className="mt-2 text-center text-sm text-muted-foreground">
             Graduate &amp; alumni office?{" "}
-            <Link to="/alumni-office-auth" className="text-primary underline underline-offset-2">Alumni Office sign in</Link>
+            <Link to="/alumni-office-auth" className="text-primary underline underline-offset-2">
+              Alumni Office sign in
+            </Link>
           </p>
           <p className="mt-2 text-center text-sm text-muted-foreground">
             Staff reporting a repair, or maintenance team?{" "}
-            <Link to="/campus-repairs" className="text-primary underline underline-offset-2">Campus repairs sign in</Link>
+            <Link to="/campus-repairs" className="text-primary underline underline-offset-2">
+              Campus repairs sign in
+            </Link>
           </p>
         </CardContent>
       </Card>

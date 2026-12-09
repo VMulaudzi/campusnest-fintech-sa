@@ -44,9 +44,7 @@ export async function logSecurityEvent(entry: SecurityAuditEntry): Promise<void>
 export function requestAuditMeta(request: Request) {
   const h = request.headers;
   const ip =
-    h.get("cf-connecting-ip") ??
-    (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ??
-    null;
+    h.get("cf-connecting-ip") ?? (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ?? null;
   return { ip: ip || null, userAgent: h.get("user-agent") };
 }
 
@@ -56,10 +54,7 @@ export function requestAuditMeta(request: Request) {
  * outcome. Returns a Response to send back, or null when the caller is
  * authorised.
  */
-export async function guardCronRequest(
-  request: Request,
-  job: string,
-): Promise<Response | null> {
+export async function guardCronRequest(request: Request, job: string): Promise<Response | null> {
   const meta = requestAuditMeta(request);
   const secret = process.env["CRON_SECRET"];
   if (!secret) {

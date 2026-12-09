@@ -8,7 +8,14 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadCSV } from "@/lib/table-export";
 
@@ -16,7 +23,11 @@ export const Route = createFileRoute("/admin/reconciliation")({
   head: () => ({
     meta: [
       { title: "Income vs expenditure reconciliation — Grow-Link Admin" },
-      { name: "description", content: "Reconciliation flags raised automatically when maintenance jobs are closed and posted to the ledger." },
+      {
+        name: "description",
+        content:
+          "Reconciliation flags raised automatically when maintenance jobs are closed and posted to the ledger.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -32,13 +43,22 @@ type FlagRow = {
   expenditure_amount: number;
   variance_amount: number;
   created_at: string;
-  maintenance_requests: { title: string; completed_by_name: string | null; final_cost: number | null } | null;
+  maintenance_requests: {
+    title: string;
+    completed_by_name: string | null;
+    final_cost: number | null;
+  } | null;
   accommodations: { name: string } | null;
   universities: { name: string } | null;
-  students: { first_name: string | null; last_name: string | null; student_number: string | null } | null;
+  students: {
+    first_name: string | null;
+    last_name: string | null;
+    student_number: string | null;
+  } | null;
 };
 
-const money = (v: number | null | undefined) => `R ${Number(v ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (v: number | null | undefined) =>
+  `R ${Number(v ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function Page() {
   const qc = useQueryClient();
@@ -81,7 +101,7 @@ function Page() {
         .update({
           status,
           resolved_at: status === "reconciled" ? new Date().toISOString() : null,
-          resolved_by: status === "reconciled" ? userRes.user?.id ?? null : null,
+          resolved_by: status === "reconciled" ? (userRes.user?.id ?? null) : null,
         })
         .eq("id", id);
       if (error) throw error;
@@ -95,8 +115,10 @@ function Page() {
 
   const partyOf = (r: FlagRow) =>
     r.scope === "institution"
-      ? r.universities?.name ?? r.accommodations?.name ?? "Residence"
-      : [r.students?.first_name, r.students?.last_name].filter(Boolean).join(" ") || r.students?.student_number || "Student";
+      ? (r.universities?.name ?? r.accommodations?.name ?? "Residence")
+      : [r.students?.first_name, r.students?.last_name].filter(Boolean).join(" ") ||
+        r.students?.student_number ||
+        "Student";
 
   return (
     <div>
@@ -107,15 +129,21 @@ function Page() {
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Open flags</CardTitle></CardHeader>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-muted-foreground">Open flags</CardTitle>
+          </CardHeader>
           <CardContent className="text-2xl font-semibold">{totals.open}</CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Flagged expenditure</CardTitle></CardHeader>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-muted-foreground">Flagged expenditure</CardTitle>
+          </CardHeader>
           <CardContent className="text-2xl font-semibold">{money(totals.expenditure)}</CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Matched income</CardTitle></CardHeader>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-muted-foreground">Matched income</CardTitle>
+          </CardHeader>
           <CardContent className="text-2xl font-semibold">{money(totals.income)}</CardContent>
         </Card>
       </div>
@@ -137,14 +165,16 @@ function Page() {
               { header: "Party", value: (r) => partyOf(r) },
               { header: "Residence", value: (r) => r.accommodations?.name ?? "" },
               { header: "Job", value: (r) => r.maintenance_requests?.title ?? "" },
-              { header: "Technician", value: (r) => r.maintenance_requests?.completed_by_name ?? "" },
+              {
+                header: "Technician",
+                value: (r) => r.maintenance_requests?.completed_by_name ?? "",
+              },
               { header: "Income", value: (r) => Number(r.income_amount).toFixed(2) },
               { header: "Expenditure", value: (r) => Number(r.expenditure_amount).toFixed(2) },
               { header: "Variance", value: (r) => Number(r.variance_amount).toFixed(2) },
               { header: "Status", value: (r) => r.status },
             ])
           }
-
         >
           Export CSV
         </Button>
@@ -153,10 +183,13 @@ function Page() {
       <Card>
         <CardContent className="p-0">
           {flagsQ.isLoading ? (
-            <div className="flex justify-center p-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+            <div className="flex justify-center p-10">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            </div>
           ) : rows.length === 0 ? (
             <div className="p-10 text-center text-sm text-muted-foreground">
-              No reconciliation flags yet. They appear automatically when a maintenance job is approved and closed.
+              No reconciliation flags yet. They appear automatically when a maintenance job is
+              approved and closed.
             </div>
           ) : (
             <Table>
@@ -182,7 +215,9 @@ function Page() {
                     </TableCell>
                     <TableCell>
                       <div className="font-medium">{partyOf(r)}</div>
-                      <div className="text-xs text-muted-foreground">{r.accommodations?.name ?? "—"}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {r.accommodations?.name ?? "—"}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div>{r.maintenance_requests?.title ?? "—"}</div>
@@ -192,21 +227,37 @@ function Page() {
                     </TableCell>
                     <TableCell className="text-right">{money(r.income_amount)}</TableCell>
                     <TableCell className="text-right">{money(r.expenditure_amount)}</TableCell>
-                    <TableCell className={`text-right font-medium ${Number(r.variance_amount) < 0 ? "text-destructive" : ""}`}>
+                    <TableCell
+                      className={`text-right font-medium ${Number(r.variance_amount) < 0 ? "text-destructive" : ""}`}
+                    >
                       {money(r.variance_amount)}
                     </TableCell>
                     <TableCell>
                       {r.status === "reconciled" ? (
-                        <Badge className="bg-success-soft text-success-ink"><CheckCircle2 className="mr-1 h-3 w-3" /> Reconciled</Badge>
+                        <Badge className="bg-success-soft text-success-ink">
+                          <CheckCircle2 className="mr-1 h-3 w-3" /> Reconciled
+                        </Badge>
                       ) : (
-                        <Badge variant="outline" className="capitalize"><AlertTriangle className="mr-1 h-3 w-3" /> {r.status}</Badge>
+                        <Badge variant="outline" className="capitalize">
+                          <AlertTriangle className="mr-1 h-3 w-3" /> {r.status}
+                        </Badge>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
                       {r.status === "reconciled" ? (
-                        <Button size="sm" variant="ghost" onClick={() => setStatus.mutate({ id: r.id, status: "open" })}>Re-open</Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setStatus.mutate({ id: r.id, status: "open" })}
+                        >
+                          Re-open
+                        </Button>
                       ) : (
-                        <Button size="sm" onClick={() => setStatus.mutate({ id: r.id, status: "reconciled" })} disabled={setStatus.isPending}>
+                        <Button
+                          size="sm"
+                          onClick={() => setStatus.mutate({ id: r.id, status: "reconciled" })}
+                          disabled={setStatus.isPending}
+                        >
                           Mark reconciled
                         </Button>
                       )}

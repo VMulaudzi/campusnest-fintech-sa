@@ -8,12 +8,16 @@
  */
 import { assertAnyRole } from "@/lib/authz";
 import type { AppRole } from "@/lib/rbac";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 export const BANK_ACCOUNT_ROLES: AppRole[] = ["finance_officer", "manager", "campus_admin"];
 
 export type BankStatus = "pending" | "verified" | "rejected";
+export type BankReviewStatus = "rejected";
 
 export type BankAccountRow = {
   kind: "escrow" | "merchant";
@@ -56,8 +60,30 @@ const last4 = (v: string | null) => {
   return digits ? digits.slice(-4) : null;
 };
 
-const isComplete = (r: { bank_name?: any; account_holder?: any; account_number_last4?: any }) =>
-  !!(r.bank_name && r.account_holder && r.account_number_last4);
+const isComplete = (r: {
+  bank_name?: string | null;
+  account_holder?: string | null;
+  account_number_last4?: string | null;
+}) => !!(r.bank_name && r.account_holder && r.account_number_last4);
+
+function parseBankStatus(
+  status: string | null,
+  verificationReference: string | null,
+  verifiedAt: string | null,
+  verifiedBy: string | null,
+): BankStatus {
+  switch (status) {
+    case null:
+      return "pending";
+    case "pending":
+    case "rejected":
+      return status;
+    case "verified":
+      return verificationReference && verifiedAt && verifiedBy ? "verified" : "pending";
+    default:
+      throw new Error(`Unexpected bank account status: ${status}`);
+  }
+}
 
 export async function loadBankAccounts(ctx: Ctx): Promise<BankAccountsOverview> {
   await assertAnyRole(ctx.supabase, ctx.userId, BANK_ACCOUNT_ROLES);
@@ -66,11 +92,15 @@ export async function loadBankAccounts(ctx: Ctx): Promise<BankAccountsOverview> 
     ctx.supabase.from("pay_bank_partners").select("id, partner_name, mode, status, is_active"),
     ctx.supabase
       .from("pay_escrow_accounts")
-      .select("id, name, purpose, category, bank_name, account_holder, account_number_last4, branch_code, bank_status, bank_partner_id, bank_verified_at, funders(name), universities(name)")
+      .select(
+        "id, name, purpose, category, bank_name, account_holder, account_number_last4, branch_code, bank_status, bank_verification_reference, bank_partner_id, bank_verified_at, bank_verified_by, funders(name), universities(name)",
+      )
       .order("name"),
     ctx.supabase
       .from("pay_merchants")
-      .select("id, name, merchant_code, merchant_type, bank_name, account_holder, account_number_last4, branch_code, bank_status, bank_partner_id, bank_verified_at")
+      .select(
+        "id, name, merchant_code, merchant_type, bank_name, account_holder, account_number_last4, branch_code, bank_status, bank_verification_reference, bank_partner_id, bank_verified_at, bank_verified_by",
+      )
       .order("name"),
   ]);
 
@@ -78,33 +108,39 @@ export async function loadBankAccounts(ctx: Ctx): Promise<BankAccountsOverview> 
   if (escrowRes.error) throw new Error(escrowRes.error.message);
   if (merchantRes.error) throw new Error(merchantRes.error.message);
 
-  const partners = (partnersRes.data ?? []).map((p: any) => ({
+  const partners = (partnersRes.data ?? []).map((p) => ({
     id: p.id,
     partnerName: p.partner_name,
     mode: p.mode,
     status: p.status,
     isActive: !!p.is_active,
   }));
-  const active = partners.find((p: any) => p.isActive) ?? null;
-  const partnerName = (id: string | null) => partners.find((p: any) => p.id === id)?.partnerName ?? null;
+  const active = partners.find((p) => p.isActive) ?? null;
+  const partnerName = (id: string | null) => partners.find((p) => p.id === id)?.partnerName ?? null;
 
-  const escrow: BankAccountRow[] = (escrowRes.data ?? []).map((r: any) => ({
+  const escrow: BankAccountRow[] = (escrowRes.data ?? []).map((r) => ({
     kind: "escrow",
     id: r.id,
     name: r.name,
-    subtitle: [r.funders?.name, r.universities?.name, r.category].filter(Boolean).join(" · ") || null,
+    subtitle:
+      [r.funders?.name, r.universities?.name, r.category].filter(Boolean).join(" · ") || null,
     bankName: r.bank_name ?? null,
     accountHolder: r.account_holder ?? null,
     accountNumberLast4: r.account_number_last4 ?? null,
     branchCode: r.branch_code ?? null,
-    bankStatus: (r.bank_status ?? "pending") as BankStatus,
+    bankStatus: parseBankStatus(
+      r.bank_status,
+      r.bank_verification_reference,
+      r.bank_verified_at,
+      r.bank_verified_by,
+    ),
     bankPartnerId: r.bank_partner_id ?? null,
     bankPartnerName: partnerName(r.bank_partner_id ?? null),
     verifiedAt: r.bank_verified_at ?? null,
     complete: isComplete(r),
   }));
 
-  const merchants: BankAccountRow[] = (merchantRes.data ?? []).map((r: any) => ({
+  const merchants: BankAccountRow[] = (merchantRes.data ?? []).map((r) => ({
     kind: "merchant",
     id: r.id,
     name: r.name,
@@ -113,7 +149,12 @@ export async function loadBankAccounts(ctx: Ctx): Promise<BankAccountsOverview> 
     accountHolder: r.account_holder ?? null,
     accountNumberLast4: r.account_number_last4 ?? null,
     branchCode: r.branch_code ?? null,
-    bankStatus: (r.bank_status ?? "pending") as BankStatus,
+    bankStatus: parseBankStatus(
+      r.bank_status,
+      r.bank_verification_reference,
+      r.bank_verified_at,
+      r.bank_verified_by,
+    ),
     bankPartnerId: r.bank_partner_id ?? null,
     bankPartnerName: partnerName(r.bank_partner_id ?? null),
     verifiedAt: r.bank_verified_at ?? null,
@@ -124,7 +165,8 @@ export async function loadBankAccounts(ctx: Ctx): Promise<BankAccountsOverview> 
   return {
     partners,
     activePartnerId: active?.id ?? null,
-    settlementMode: active && active.status === "connected" && active.mode === "live" ? "live" : "simulated",
+    settlementMode:
+      active && active.status === "connected" && active.mode === "live" ? "live" : "simulated",
     escrow,
     merchants,
     totals: {
@@ -162,6 +204,7 @@ export async function saveBankAccount(ctx: Ctx, input: BankAccountInput): Promis
       branch_code: branch || null,
       bank_partner_id: input.bankPartnerId || null,
       bank_status: "pending",
+      bank_verification_reference: null,
       bank_verified_at: null,
       bank_verified_by: null,
     })
@@ -173,20 +216,17 @@ export async function saveBankAccount(ctx: Ctx, input: BankAccountInput): Promis
 
 export async function setBankAccountStatus(
   ctx: Ctx,
-  input: { kind: "escrow" | "merchant"; id: string; status: BankStatus },
+  input: { kind: "escrow" | "merchant"; id: string; status: BankReviewStatus },
 ): Promise<BankAccountRow> {
   await assertAnyRole(ctx.supabase, ctx.userId, BANK_ACCOUNT_ROLES);
-
-  const row = await readOne(ctx, input.kind, input.id);
-  if (input.status === "verified" && !row.complete)
-    throw new Error("Add the bank, account holder and account number before marking this account verified.");
 
   const { error } = await ctx.supabase
     .from(table(input.kind))
     .update({
       bank_status: input.status,
-      bank_verified_at: input.status === "verified" ? new Date().toISOString() : null,
-      bank_verified_by: input.status === "verified" ? ctx.userId : null,
+      bank_verification_reference: null,
+      bank_verified_at: null,
+      bank_verified_by: null,
     })
     .eq("id", input.id);
   if (error) throw new Error(error.message);
@@ -197,7 +237,9 @@ export async function setBankAccountStatus(
 async function readOne(ctx: Ctx, kind: "escrow" | "merchant", id: string): Promise<BankAccountRow> {
   const { data, error } = await ctx.supabase
     .from(table(kind))
-    .select("id, name, bank_name, account_holder, account_number_last4, branch_code, bank_status, bank_partner_id, bank_verified_at")
+    .select(
+      "id, name, bank_name, account_holder, account_number_last4, branch_code, bank_status, bank_verification_reference, bank_partner_id, bank_verified_at, bank_verified_by",
+    )
     .eq("id", id)
     .single();
   if (error) throw new Error(error.message);
@@ -210,7 +252,12 @@ async function readOne(ctx: Ctx, kind: "escrow" | "merchant", id: string): Promi
     accountHolder: data.account_holder ?? null,
     accountNumberLast4: data.account_number_last4 ?? null,
     branchCode: data.branch_code ?? null,
-    bankStatus: (data.bank_status ?? "pending") as BankStatus,
+    bankStatus: parseBankStatus(
+      data.bank_status,
+      data.bank_verification_reference,
+      data.bank_verified_at,
+      data.bank_verified_by,
+    ),
     bankPartnerId: data.bank_partner_id ?? null,
     bankPartnerName: null,
     verifiedAt: data.bank_verified_at ?? null,

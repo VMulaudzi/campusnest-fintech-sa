@@ -1,8 +1,21 @@
 import { StampedCameraButton } from "@/components/stamped-camera";
-import { DOCUMENT_ACCEPT, GALLERY_PHOTO_REFUSED, photoTitle, refuseGalleryPhotos } from "@/lib/photo-stamp";
+import {
+  DOCUMENT_ACCEPT,
+  GALLERY_PHOTO_REFUSED,
+  photoTitle,
+  refuseGalleryPhotos,
+} from "@/lib/photo-stamp";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, ExternalLink, FileText, FolderOpen, Loader2, Trash2, Upload } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  Loader2,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { saveBlob } from "@/lib/download";
@@ -63,7 +76,12 @@ function ExpiryBadge({ expires_on }: { expires_on: string | null }) {
   if (left === null) return <span className="text-xs text-muted-foreground">No expiry</span>;
   const label = new Date(`${expires_on}T00:00:00`).toLocaleDateString("en-ZA");
   if (left < 0) return <Badge variant="destructive">Expired {label}</Badge>;
-  if (left <= 60) return <Badge className="bg-warning text-warning-foreground hover:bg-warning">Expires {label} · {left}d</Badge>;
+  if (left <= 60)
+    return (
+      <Badge className="bg-warning text-warning-foreground hover:bg-warning">
+        Expires {label} · {left}d
+      </Badge>
+    );
   return <Badge variant="secondary">Valid to {label}</Badge>;
 }
 
@@ -82,7 +100,9 @@ function BuildingDocs({ accommodationId }: { accommodationId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("accreditation_documents")
-        .select("id, accommodation_id, title, doc_type, storage_path, file_url, file_size_bytes, expires_on, created_at")
+        .select(
+          "id, accommodation_id, title, doc_type, storage_path, file_url, file_size_bytes, expires_on, created_at",
+        )
         .eq("accommodation_id", accommodationId)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -141,17 +161,21 @@ function BuildingDocs({ accommodationId }: { accommodationId: string }) {
       else toast.error("No file attached to this document");
       return;
     }
-    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(d.storage_path, 300);
+    const { data, error } = await supabase.storage
+      .from(BUCKET)
+      .createSignedUrl(d.storage_path, 300);
     if (error) return toast.error(error.message);
     window.open(data.signedUrl, "_blank", "noreferrer");
   };
-
 
   const handleFiles = async (list: FileList | File[] | null) => {
     if (!list || list.length === 0) return;
     const { allowed: files, refused } = refuseGalleryPhotos(Array.from(list));
     if (refused) toast.error(GALLERY_PHOTO_REFUSED);
-    if (files.length === 0) { if (inputRef.current) inputRef.current.value = ""; return; }
+    if (files.length === 0) {
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
     setUploading(true);
     try {
       const { data: u } = await supabase.auth.getUser();
@@ -200,7 +224,12 @@ function BuildingDocs({ accommodationId }: { accommodationId: string }) {
       <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-4">
         <div>
           <Label className="text-xs">Title (optional)</Label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="Defaults to filename" />
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={200}
+            placeholder="Defaults to filename"
+          />
         </div>
         <div>
           <Label className="text-xs">Document type</Label>
@@ -209,7 +238,11 @@ function BuildingDocs({ accommodationId }: { accommodationId: string }) {
             value={docType}
             onChange={(e) => setDocType(e.target.value)}
           >
-            {DOC_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            {DOC_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
           </select>
         </div>
         <div>
@@ -217,10 +250,21 @@ function BuildingDocs({ accommodationId }: { accommodationId: string }) {
           <Input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <StampedCameraButton size="default" disabled={uploading} multiple context="Building document"
-            accommodationId={accommodationId} label="Photo" onCapture={(f) => handleFiles(f)} />
+          <StampedCameraButton
+            size="default"
+            disabled={uploading}
+            multiple
+            context="Building document"
+            accommodationId={accommodationId}
+            label="Photo"
+            onCapture={(f) => handleFiles(f)}
+          />
           <Button disabled={uploading} onClick={() => inputRef.current?.click()}>
-            {uploading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Upload className="mr-1 h-4 w-4" />}
+            {uploading ? (
+              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : (
+              <Upload className="mr-1 h-4 w-4" />
+            )}
             Upload
           </Button>
           <input
@@ -241,11 +285,16 @@ function BuildingDocs({ accommodationId }: { accommodationId: string }) {
       ) : docsQ.error ? (
         <div className="text-sm text-destructive">{(docsQ.error as Error).message}</div>
       ) : docs.length === 0 ? (
-        <div className="text-sm text-muted-foreground">No accreditation documents uploaded for this building yet.</div>
+        <div className="text-sm text-muted-foreground">
+          No accreditation documents uploaded for this building yet.
+        </div>
       ) : (
         <div className="space-y-2">
           {docs.map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+            <div
+              key={d.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"
+            >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -254,12 +303,23 @@ function BuildingDocs({ accommodationId }: { accommodationId: string }) {
                   <ExpiryBadge expires_on={d.expires_on} />
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  {fmtSize(d.file_size_bytes)} · Uploaded {new Date(d.created_at).toLocaleDateString("en-ZA")}
+                  {fmtSize(d.file_size_bytes)} · Uploaded{" "}
+                  {new Date(d.created_at).toLocaleDateString("en-ZA")}
                 </div>
               </div>
               <div className="flex gap-1">
-                <Button size="sm" variant="outline" disabled={busyId === d.id} onClick={() => void download(d)}>
-                  {busyId === d.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Download className="mr-1 h-4 w-4" />} Download
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busyId === d.id}
+                  onClick={() => void download(d)}
+                >
+                  {busyId === d.id ? (
+                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="mr-1 h-4 w-4" />
+                  )}{" "}
+                  Download
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => void openInTab(d)}>
                   <ExternalLink className="mr-1 h-4 w-4" /> View
@@ -267,7 +327,9 @@ function BuildingDocs({ accommodationId }: { accommodationId: string }) {
                 <Button
                   size="icon"
                   variant="ghost"
-                  onClick={() => { if (confirm("Delete this document?")) del.mutate(d); }}
+                  onClick={() => {
+                    if (confirm("Delete this document?")) del.mutate(d);
+                  }}
                 >
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
@@ -296,7 +358,8 @@ export function BuildingAccreditationDocuments({
           <FolderOpen className="h-4 w-4 text-primary" /> Accreditation documents
         </CardTitle>
         <CardDescription>
-          Upload and view bursary-funder (NSFAS) accreditation files per building, with expiry dates so renewals aren't missed.
+          Upload and view bursary-funder (NSFAS) accreditation files per building, with expiry dates
+          so renewals aren't missed.
         </CardDescription>
       </CardHeader>
       <CardContent>

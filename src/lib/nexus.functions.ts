@@ -4,7 +4,13 @@ import { requireSessionAuth } from "@/lib/session-auth-middleware";
 import { supabase as browserSupabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { MATCH_MIN_SCORE, isOpportunityExpired, stillOpenFilter } from "@/lib/nexus-match";
-import { assistanceLabel, careerFieldLabel, cleanAssistanceChoices, pickListingsPerCategory, typesForAssistance } from "@/lib/nexus-fields";
+import {
+  assistanceLabel,
+  careerFieldLabel,
+  cleanAssistanceChoices,
+  pickListingsPerCategory,
+  typesForAssistance,
+} from "@/lib/nexus-fields";
 import { chatWithBedrock } from "@/server/ai/bedrock.server";
 
 // The generated auth middleware reads the request through AsyncLocalStorage.
@@ -17,8 +23,8 @@ const requirePlannerAuth = createMiddleware({ type: "function" })
     return next({ sendContext: { plannerToken: data.session?.access_token ?? null } });
   })
   .server(async ({ next, context }) => {
-    const url = process.env['SUPABASE_URL'];
-    const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+    const url = process.env["SUPABASE_URL"];
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("The planning service is not configured.");
 
     const token = (context as { plannerToken?: unknown } | undefined)?.plannerToken;
@@ -76,7 +82,6 @@ async function callAIJSON<T>(system: string, user: string): Promise<T> {
   throw new Error("The planning service returned an incomplete answer. Please try again.");
 }
 
-
 // Compute (or recompute) match scores for the signed-in student against all active opportunities.
 export const computeMyMatches = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
@@ -92,21 +97,39 @@ export const computeMyMatches = createServerFn({ method: "POST" })
     // When the student has chosen what they want help with, score listings from
     // every chosen category (so jobs are not crowded out by bursaries).
     const wantedHelp = cleanAssistanceChoices(profile.assistance_types ?? []);
-    let opps: Array<{ id: string; type: string; title: string; provider_org: string; sector: string | null; description: string | null; eligibility: unknown; province: string | null; closes_at: string | null }> | null;
+    let opps: Array<{
+      id: string;
+      type: string;
+      title: string;
+      provider_org: string;
+      sector: string | null;
+      description: string | null;
+      eligibility: unknown;
+      province: string | null;
+      closes_at: string | null;
+    }> | null;
     if (wantedHelp.length) {
       const { data } = await supabase
         .from("opportunities")
-        .select("id, type, title, provider_org, sector, description, eligibility, province, closes_at")
+        .select(
+          "id, type, title, provider_org, sector, description, eligibility, province, closes_at",
+        )
         .eq("is_active", true)
         .in("type", typesForAssistance(wantedHelp) as never)
         .or(stillOpenFilter())
         .order("closes_at", { ascending: true, nullsFirst: false })
         .limit(400);
-      opps = pickListingsPerCategory(data ?? [], wantedHelp, Math.max(15, Math.floor(72 / wantedHelp.length)));
+      opps = pickListingsPerCategory(
+        data ?? [],
+        wantedHelp,
+        Math.max(15, Math.floor(72 / wantedHelp.length)),
+      );
     } else {
       const { data } = await supabase
         .from("opportunities")
-        .select("id, type, title, provider_org, sector, description, eligibility, province, closes_at")
+        .select(
+          "id, type, title, provider_org, sector, description, eligibility, province, closes_at",
+        )
         .eq("is_active", true)
         .or(stillOpenFilter())
         .limit(50);
@@ -225,7 +248,9 @@ export const dailyRecommendation = createServerFn({ method: "POST" })
     const strongMatches = async (min: number) => {
       const { data, error } = await supabase
         .from("opportunity_matches")
-        .select("score, reason, opportunity:opportunities!inner(title, provider_org, type, closes_at, is_active)")
+        .select(
+          "score, reason, opportunity:opportunities!inner(title, provider_org, type, closes_at, is_active)",
+        )
         // The filter must reference the embedded alias ("opportunity"), not the
         // table name — PostgREST 400s otherwise and the briefing never renders.
         .eq("opportunity.is_active", true)
@@ -236,7 +261,12 @@ export const dailyRecommendation = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
       // Skip listings whose closing date has passed.
       return (data ?? [])
-        .filter((m) => !isOpportunityExpired((m.opportunity as { closes_at?: string | null } | null)?.closes_at))
+        .filter(
+          (m) =>
+            !isOpportunityExpired(
+              (m.opportunity as { closes_at?: string | null } | null)?.closes_at,
+            ),
+        )
         .slice(0, 6);
     };
 
@@ -262,7 +292,9 @@ export const dailyRecommendation = createServerFn({ method: "POST" })
         .limit(6);
       fallbackOpportunities = opps ?? [];
       if (fallbackOpportunities.length === 0)
-        return { text: "There are no open opportunities listed right now. Check back soon — new bursaries, internships and graduate roles are added every week." };
+        return {
+          text: "There are no open opportunities listed right now. Check back soon — new bursaries, internships and graduate roles are added every week.",
+        };
     }
 
     const { data: profile } = await supabase
@@ -287,7 +319,9 @@ export const dailyRecommendation = createServerFn({ method: "POST" })
 
 export const coachReply = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((d: { conversationId: string; message: string; mode?: "career" | "academic" }) => d)
+  .inputValidator(
+    (d: { conversationId: string; message: string; mode?: "career" | "academic" }) => d,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     // Verify ownership
@@ -365,7 +399,10 @@ Guidelines: never write an assignment for the student — coach them to produce 
     });
 
     // Bump conversation
-    await supabase.from("coach_conversations").update({ updated_at: new Date().toISOString() }).eq("id", data.conversationId);
+    await supabase
+      .from("coach_conversations")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", data.conversationId);
     return { reply };
   });
 
@@ -378,8 +415,19 @@ export type StudyExam = { subject: string; date: string; confidence?: string };
 export type StudyDeadline = { title: string; subject?: string; date: string };
 export type StudyAvailability = Record<string, number>;
 
-export type StudyPlanBlock = { start: string; end: string; subject: string; focus: string; type: string };
-export type StudyPlanDay = { day: string; date: string; totalHours: number; blocks: StudyPlanBlock[] };
+export type StudyPlanBlock = {
+  start: string;
+  end: string;
+  subject: string;
+  focus: string;
+  type: string;
+};
+export type StudyPlanDay = {
+  day: string;
+  date: string;
+  totalHours: number;
+  blocks: StudyPlanBlock[];
+};
 export type StudyPlanResult = {
   summary: string;
   priorities: string[];
@@ -401,7 +449,10 @@ export const generateStudyPlan = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const totalHours = Object.values(data.availability ?? {}).reduce((a, b) => a + (Number(b) || 0), 0);
+    const totalHours = Object.values(data.availability ?? {}).reduce(
+      (a, b) => a + (Number(b) || 0),
+      0,
+    );
     if (totalHours <= 0) throw new Error("Add at least one hour of available study time.");
     if ((data.exams?.length ?? 0) === 0 && (data.deadlines?.length ?? 0) === 0) {
       throw new Error("Add at least one exam or deadline.");
@@ -529,7 +580,11 @@ JSON shape: {"understanding":"...","approach":["..."],"outline":[{"heading":"...
     // used to crash the page with a bare "Something went wrong". Normalise the
     // shape so the plan always renders.
     const toList = (v: unknown): string[] =>
-      Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean) : typeof v === "string" && v.trim() ? [v.trim()] : [];
+      Array.isArray(v)
+        ? v.map((x) => String(x)).filter(Boolean)
+        : typeof v === "string" && v.trim()
+          ? [v.trim()]
+          : [];
     const r = (result ?? {}) as Partial<AssignmentHelpResult>;
 
     return {
@@ -551,7 +606,6 @@ JSON shape: {"understanding":"...","approach":["..."],"outline":[{"heading":"...
       integrityNote: typeof r.integrityNote === "string" ? r.integrityNote : "",
     } satisfies AssignmentHelpResult;
   });
-
 
 // ---------------------------------------------------------------------------
 // LinkedIn profile builder: drafts the sections of a student's LinkedIn
@@ -576,7 +630,12 @@ export type LinkedInProfileResult = {
 export const generateLinkedInProfile = createServerFn({ method: "POST" })
   .middleware([requirePlannerAuth])
   .inputValidator(
-    (d: { targetRole?: string; experience?: string; achievements?: string; tone?: "professional" | "friendly" }) => ({
+    (d: {
+      targetRole?: string;
+      experience?: string;
+      achievements?: string;
+      tone?: "professional" | "friendly";
+    }) => ({
       targetRole: String(d?.targetRole ?? "").slice(0, 200),
       experience: String(d?.experience ?? "").slice(0, 4000),
       achievements: String(d?.achievements ?? "").slice(0, 2000),
@@ -587,11 +646,15 @@ export const generateLinkedInProfile = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { data: profile } = await supabase
       .from("student_profiles")
-      .select("full_name, qualification, field_of_study, year_of_study, expected_graduation_year, province, skills, career_interests, bio, graduated")
+      .select(
+        "full_name, qualification, field_of_study, year_of_study, expected_graduation_year, province, skills, career_interests, bio, graduated",
+      )
       .eq("user_id", userId)
       .maybeSingle();
     if (!profile?.qualification && !profile?.field_of_study && !data.experience) {
-      throw new Error("Add your qualification in My profile, or describe your experience below, so we have something to work from.");
+      throw new Error(
+        "Add your qualification in My profile, or describe your experience below, so we have something to work from.",
+      );
     }
 
     const result = await callAIJSON<LinkedInProfileResult>(
@@ -619,7 +682,12 @@ JSON shape: {"headline":"","about":"","experience":[{"title":"","organisation":"
     );
 
     const toList = (v: unknown, max = 25): string[] =>
-      (Array.isArray(v) ? v.map((x) => String(x).trim()) : typeof v === "string" && v.trim() ? [v.trim()] : [])
+      (Array.isArray(v)
+        ? v.map((x) => String(x).trim())
+        : typeof v === "string" && v.trim()
+          ? [v.trim()]
+          : []
+      )
         .filter(Boolean)
         .slice(0, max);
     const r = (result ?? {}) as Partial<LinkedInProfileResult>;
@@ -641,7 +709,9 @@ JSON shape: {"headline":"","about":"","experience":[{"title":"","organisation":"
       skills: toList(r.skills, 25),
       certifications: toList(r.certifications, 8),
       featuredIdeas: toList(r.featuredIdeas, 6),
-      customUrl: String(r.customUrl ?? "").replace(/^https?:\/\//, "").slice(0, 120),
+      customUrl: String(r.customUrl ?? "")
+        .replace(/^https?:\/\//, "")
+        .slice(0, 120),
       openToWork: toList(r.openToWork, 8),
       networking: toList(r.networking, 8),
     } satisfies LinkedInProfileResult;

@@ -5,6 +5,8 @@
  * account covering that payment. The covering account is the most specific of:
  * residence-level → funder-level → a general (platform-wide) escrow account.
  */
+import type { Database } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type EscrowCover = {
   id: string;
@@ -15,7 +17,7 @@ export type EscrowCover = {
 
 /** Find the escrow account covering a residence / funder pair, approved or not. */
 export async function resolveEscrowCover(
-  db: any,
+  db: SupabaseClient<Database>,
   input: { accommodationId?: string | null; funderId?: string | null },
 ): Promise<EscrowCover> {
   const { data, error } = await db.rpc("resolve_escrow_account", {
@@ -23,27 +25,33 @@ export async function resolveEscrowCover(
     _funder_id: input.funderId ?? null,
   });
   if (error) throw new Error(error.message);
-  const row = Array.isArray(data) ? data[0] : data;
+  const row = data[0];
   if (!row) return null;
+  const { id, name, status, agent_user_id: agentUserId } = row;
+  if (!id || !name) throw new Error("The covering escrow account is missing its identity.");
   return {
-    id: row.id as string,
-    name: row.name as string,
-    status: row.status as string,
-    agentUserId: (row.agent_user_id as string | null) ?? null,
+    id,
+    name,
+    status,
+    agentUserId,
   };
 }
 
 /** Find the funder backing a student, via their most recent bursary. */
-export async function funderForStudent(db: any, studentId: string | null | undefined) {
+export async function funderForStudent(
+  db: SupabaseClient<Database>,
+  studentId: string | null | undefined,
+) {
   if (!studentId) return null;
-  const { data } = await db
+  const { data, error } = await db
     .from("bursaries")
     .select("funder_id, created_at")
     .eq("student_id", studentId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  return (data?.funder_id as string | null) ?? null;
+  if (error) throw new Error(error.message);
+  return data?.funder_id ?? null;
 }
 
 /**
@@ -51,7 +59,7 @@ export async function funderForStudent(db: any, studentId: string | null | undef
  * Returns the approved account so callers can record it on the audit trail.
  */
 export async function assertEscrowApproved(
-  db: any,
+  db: SupabaseClient<Database>,
   input: { accommodationId?: string | null; funderId?: string | null; what?: string },
 ) {
   const cover = await resolveEscrowCover(db, input);

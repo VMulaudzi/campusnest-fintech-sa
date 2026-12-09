@@ -2,7 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { carrySessionToken, authenticateSessionContext } from "@/lib/session-auth-middleware";
 import type { FundingOverview, OverviewFilters } from "@/lib/pay-overview.server";
 
-export type { FundingOverview, OverviewFilters, OverviewResidence, OverviewStudent } from "@/lib/pay-overview.server";
+export type {
+  FundingOverview,
+  OverviewFilters,
+  OverviewResidence,
+  OverviewStudent,
+} from "@/lib/pay-overview.server";
 
 export const getFundingOverview = createServerFn({ method: "POST" })
   .middleware([carrySessionToken])
@@ -10,5 +15,5 @@ export const getFundingOverview = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<FundingOverview> => {
     const auth = await authenticateSessionContext(context);
     const { loadFundingOverview } = await import("@/lib/pay-overview.server");
-    return loadFundingOverview(auth as any, data ?? {});
+    return loadFundingOverview(auth, data ?? {});
   });

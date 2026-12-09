@@ -7,7 +7,13 @@ import { accommodationInsights } from "@/lib/application-ai.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PageHeader } from "@/components/page-header";
 import { RequireModule } from "@/components/require-module";
 import { Loader2, Sparkles } from "lucide-react";
@@ -17,7 +23,10 @@ export const Route = createFileRoute("/admin/accommodation-insights")({
   head: () => ({
     meta: [
       { title: "Accommodation insights — Grow-Link" },
-      { name: "description", content: "Automated performance reports and answers for the Grow-Link residence portfolio." },
+      {
+        name: "description",
+        content: "Automated performance reports and answers for the Grow-Link residence portfolio.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -45,7 +54,8 @@ function InsightsPage() {
 
   const campuses = useQuery({
     queryKey: ["insight-campuses"],
-    queryFn: async () => (await supabase.from("campuses").select("id, name").order("name")).data ?? [],
+    queryFn: async () =>
+      (await supabase.from("campuses").select("id, name").order("name")).data ?? [],
   });
   const accs = useQuery({
     queryKey: ["insight-accs", campusId],
@@ -85,22 +95,42 @@ function InsightsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Scope & prompt</CardTitle>
-          <CardDescription>Narrow the data set, then ask anything — answers use only your live Grow-Link data.</CardDescription>
+          <CardDescription>
+            Narrow the data set, then ask anything — answers use only your live Grow-Link data.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Select value={campusId} onValueChange={(v) => { setCampusId(v); setAccommodationId("all"); }}>
-              <SelectTrigger><SelectValue placeholder="All campuses" /></SelectTrigger>
+            <Select
+              value={campusId}
+              onValueChange={(v) => {
+                setCampusId(v);
+                setAccommodationId("all");
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="All campuses" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All campuses</SelectItem>
-                {(campuses.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                {(campuses.data ?? []).map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <Select value={accommodationId} onValueChange={setAccommodationId}>
-              <SelectTrigger><SelectValue placeholder="All residences" /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue placeholder="All residences" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All residences</SelectItem>
-                {(accs.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+                {(accs.data ?? []).map((a) => (
+                  <SelectItem key={a.id} value={a.id}>
+                    {a.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -114,14 +144,28 @@ function InsightsPage() {
 
           <div className="flex flex-wrap gap-2">
             {PROMPTS.map((p) => (
-              <Button key={p} type="button" variant="outline" size="sm" onClick={() => { setPrompt(p); void generate(p); }} disabled={busy}>
+              <Button
+                key={p}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPrompt(p);
+                  void generate(p);
+                }}
+                disabled={busy}
+              >
                 {p}
               </Button>
             ))}
           </div>
 
           <Button onClick={() => void generate()} disabled={busy}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+            {busy ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="mr-2 h-4 w-4" />
+            )}
             Generate report
           </Button>
         </CardContent>

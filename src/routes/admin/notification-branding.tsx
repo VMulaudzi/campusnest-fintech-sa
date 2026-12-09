@@ -89,7 +89,11 @@ function NotificationBrandingPage() {
   );
 
   if (brandingQ.isLoading) {
-    return <div className="flex justify-center p-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+    return (
+      <div className="flex justify-center p-10">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   return (
@@ -106,7 +110,11 @@ function NotificationBrandingPage() {
             <RotateCcw className="h-4 w-4 mr-1" /> Reset to defaults
           </Button>
           <Button onClick={() => save.mutate(b)} disabled={save.isPending}>
-            {save.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+            {save.isPending ? (
+              <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-1" />
+            )}
             Save changes
           </Button>
         </div>
@@ -115,7 +123,9 @@ function NotificationBrandingPage() {
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2"><Palette className="h-4 w-4" /> Brand</CardTitle>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Palette className="h-4 w-4" /> Brand
+            </CardTitle>
             <CardDescription>Shown in every provider notification.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -127,31 +137,56 @@ function NotificationBrandingPage() {
               <div>
                 <Label>Brand accent color</Label>
                 <div className="flex gap-2">
-                  <Input type="color" className="h-10 w-16 p-1" value={b.brand_color} onChange={(e) => set("brand_color", e.target.value)} />
-                  <Input value={b.brand_color} onChange={(e) => set("brand_color", e.target.value)} />
+                  <Input
+                    type="color"
+                    className="h-10 w-16 p-1"
+                    value={b.brand_color}
+                    onChange={(e) => set("brand_color", e.target.value)}
+                  />
+                  <Input
+                    value={b.brand_color}
+                    onChange={(e) => set("brand_color", e.target.value)}
+                  />
                 </div>
               </div>
               <div>
                 <Label>Logo URL (email header)</Label>
-                <Input placeholder="https://…/logo.png" value={b.logo_url ?? ""} onChange={(e) => set("logo_url", e.target.value)} />
+                <Input
+                  placeholder="https://…/logo.png"
+                  value={b.logo_url ?? ""}
+                  onChange={(e) => set("logo_url", e.target.value)}
+                />
               </div>
             </div>
             <div>
               <Label>Sign-off</Label>
-              <Textarea rows={2} value={b.sign_off} onChange={(e) => set("sign_off", e.target.value)} />
+              <Textarea
+                rows={2}
+                value={b.sign_off}
+                onChange={(e) => set("sign_off", e.target.value)}
+              />
             </div>
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
                 <Label>Contact email</Label>
-                <Input value={b.contact_email ?? ""} onChange={(e) => set("contact_email", e.target.value)} />
+                <Input
+                  value={b.contact_email ?? ""}
+                  onChange={(e) => set("contact_email", e.target.value)}
+                />
               </div>
               <div>
                 <Label>Contact phone</Label>
-                <Input value={b.contact_phone ?? ""} onChange={(e) => set("contact_phone", e.target.value)} />
+                <Input
+                  value={b.contact_phone ?? ""}
+                  onChange={(e) => set("contact_phone", e.target.value)}
+                />
               </div>
               <div>
                 <Label>Website</Label>
-                <Input value={b.contact_site ?? ""} onChange={(e) => set("contact_site", e.target.value)} />
+                <Input
+                  value={b.contact_site ?? ""}
+                  onChange={(e) => set("contact_site", e.target.value)}
+                />
               </div>
             </div>
           </CardContent>
@@ -161,25 +196,41 @@ function NotificationBrandingPage() {
           <CardHeader>
             <CardTitle className="text-lg">Templates</CardTitle>
             <CardDescription>
-              Use tokens like {"{{title}}"}, {"{{ref}}"}, {"{{provider_contact}}"}, {"{{sign_off}}"}.
+              Use tokens like {"{{title}}"}, {"{{ref}}"}, {"{{provider_contact}}"}, {"{{sign_off}}"}
+              .
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div>
               <Label>Email subject</Label>
-              <Input value={b.email_subject_template} onChange={(e) => set("email_subject_template", e.target.value)} />
+              <Input
+                value={b.email_subject_template}
+                onChange={(e) => set("email_subject_template", e.target.value)}
+              />
             </div>
             <div>
               <Label>Email body</Label>
-              <Textarea rows={9} value={b.email_body_template} onChange={(e) => set("email_body_template", e.target.value)} />
+              <Textarea
+                rows={9}
+                value={b.email_body_template}
+                onChange={(e) => set("email_body_template", e.target.value)}
+              />
             </div>
             <div>
               <Label>WhatsApp body</Label>
-              <Textarea rows={7} value={b.whatsapp_body_template} onChange={(e) => set("whatsapp_body_template", e.target.value)} />
+              <Textarea
+                rows={7}
+                value={b.whatsapp_body_template}
+                onChange={(e) => set("whatsapp_body_template", e.target.value)}
+              />
             </div>
             <div className="flex flex-wrap gap-1 pt-1">
               {TEMPLATE_TOKENS.map((t) => (
-                <Badge key={t} variant="outline" className="font-mono text-[10px]">{`{{${t}}}`}</Badge>
+                <Badge
+                  key={t}
+                  variant="outline"
+                  className="font-mono text-[10px]"
+                >{`{{${t}}}`}</Badge>
               ))}
             </div>
           </CardContent>
@@ -209,11 +260,10 @@ function readableInk(hex: string): string {
   });
   const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
   // contrast against white vs. against black — pick the better one
-  return (1.05 / (luminance + 0.05)) >= ((luminance + 0.05) / 0.05) ? "#ffffff" : "#0b1120";
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05 ? "#ffffff" : "#0b1120";
 }
 
 export function PreviewEmail({
-
   branding,
   subject,
   body,
@@ -225,18 +275,32 @@ export function PreviewEmail({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2"><Mail className="h-4 w-4" /> Email preview</CardTitle>
+        <CardTitle className="text-lg flex items-center gap-2">
+          <Mail className="h-4 w-4" /> Email preview
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="rounded-lg border overflow-hidden bg-card">
-          <div className="p-4 flex items-center gap-3" style={{ backgroundColor: branding.brand_color }}>
+          <div
+            className="p-4 flex items-center gap-3"
+            style={{ backgroundColor: branding.brand_color }}
+          >
             {branding.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={branding.logo_url} alt="logo" className="h-8 w-auto rounded bg-card/20 p-0.5" />
+              <img
+                src={branding.logo_url}
+                alt="logo"
+                className="h-8 w-auto rounded bg-card/20 p-0.5"
+              />
             ) : (
               <div className="h-8 w-8 rounded bg-card/25" />
             )}
-            <div className="font-semibold truncate" style={{ color: readableInk(branding.brand_color) }}>{branding.sender_name}</div>
+            <div
+              className="font-semibold truncate"
+              style={{ color: readableInk(branding.brand_color) }}
+            >
+              {branding.sender_name}
+            </div>
           </div>
           <div className="p-4 space-y-2">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">Subject</div>
@@ -254,7 +318,9 @@ export function PreviewWhatsapp({ body }: { body: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2"><MessageCircle className="h-4 w-4 text-success-ink" /> WhatsApp preview</CardTitle>
+        <CardTitle className="text-lg flex items-center gap-2">
+          <MessageCircle className="h-4 w-4 text-success-ink" /> WhatsApp preview
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {/*
@@ -264,12 +330,18 @@ export function PreviewWhatsapp({ body }: { body: string }) {
           dark mode and vanish on the light-green bubble.
         */}
         <div className="rounded-lg p-4 min-h-[240px]" style={{ backgroundColor: "#e5ddd5" }}>
-          <div className="max-w-[85%] ml-auto rounded-lg rounded-tr-none px-3 py-2 shadow" style={{ backgroundColor: "#dcf8c6" }}>
-            <pre className="whitespace-pre-wrap text-sm font-sans" style={{ color: "#0b1120" }}>{body}</pre>
-            <div className="text-[10px] text-right mt-1" style={{ color: "#4b5563" }}>now ✓✓</div>
+          <div
+            className="max-w-[85%] ml-auto rounded-lg rounded-tr-none px-3 py-2 shadow"
+            style={{ backgroundColor: "#dcf8c6" }}
+          >
+            <pre className="whitespace-pre-wrap text-sm font-sans" style={{ color: "#0b1120" }}>
+              {body}
+            </pre>
+            <div className="text-[10px] text-right mt-1" style={{ color: "#4b5563" }}>
+              now ✓✓
+            </div>
           </div>
         </div>
-
       </CardContent>
     </Card>
   );

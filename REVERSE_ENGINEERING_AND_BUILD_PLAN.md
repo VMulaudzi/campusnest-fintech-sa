@@ -1,10 +1,17 @@
 # Grow-Link Reverse-Engineering and Build Plan
 
+> **Superseded on 2026-12-05:** this document was written for an AWS
+> RDS/Drizzle/Clerk migration. Supabase is now the selected backend. Do not
+> execute the RDS, Drizzle runtime, Clerk, Cognito, or S3 cutover steps below.
+> The current provider setup and migration workflow are in
+> [PROVIDER_CONNECTIONS.md](PROVIDER_CONNECTIONS.md); the remainder of this
+> file is retained as historical discovery notes.
+
 ## Purpose
 
-Move Grow-Link from its current Lovable/Supabase-coupled implementation toward
-the owner's preferred code organization and AWS-based platform without losing
-product behavior, financial correctness, privacy, or access controls.
+Document the original platform migration proposal and its discovery work.
+The active target is Supabase while preserving product behavior, financial
+correctness, privacy, and access controls.
 
 This is a migration plan, not approval to remove dependencies immediately. The
 current application remains the behavior and security baseline until each
@@ -45,7 +52,7 @@ application is based on React and TanStack Start. It currently has:
 - Important behavioral/security tests, including payment, housing, privacy,
   accreditation, maintenance, and role-scoping suites.
 
-## Agreed target direction
+## Historical target direction (superseded)
 
 | Concern | Target |
 | --- | --- |

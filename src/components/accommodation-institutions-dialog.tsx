@@ -6,7 +6,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { AddInstitutionInline } from "@/components/institution-picker";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import {
@@ -22,7 +28,12 @@ import { toast } from "sonner";
 import { GraduationCap, Loader2, Plus } from "lucide-react";
 
 type Link = { university_id: string; distance_km: number | null };
-type Campus = { id: string; name: string; university_id: string | null; institution: string | null };
+type Campus = {
+  id: string;
+  name: string;
+  university_id: string | null;
+  institution: string | null;
+};
 
 /**
  * One residence can serve students from several universities — this manages
@@ -40,7 +51,12 @@ export function AccommodationInstitutionsDialog({
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Record<string, { on: boolean; distance: string }>>({});
   const [campusId, setCampusId] = useState<string>("");
-  const [newCampus, setNewCampus] = useState<{ open: boolean; name: string; uni: string; city: string }>({
+  const [newCampus, setNewCampus] = useState<{
+    open: boolean;
+    name: string;
+    uni: string;
+    city: string;
+  }>({
     open: false,
     name: "",
     uni: "",
@@ -51,15 +67,17 @@ export function AccommodationInstitutionsDialog({
 
   const unis = useQuery({
     queryKey: ["universities-options"],
-    queryFn: async () => (await supabase.from("universities").select("id, name").order("name")).data ?? [],
+    queryFn: async () =>
+      (await supabase.from("universities").select("id, name").order("name")).data ?? [],
   });
 
   const campuses = useQuery({
     queryKey: ["campuses-options", open],
     enabled: open,
     queryFn: async () =>
-      ((await supabase.from("campuses").select("id, name, university_id, institution").order("name")).data ??
-        []) as Campus[],
+      ((
+        await supabase.from("campuses").select("id, name, university_id, institution").order("name")
+      ).data ?? []) as Campus[],
   });
 
   useQuery({
@@ -72,7 +90,10 @@ export function AccommodationInstitutionsDialog({
         .eq("accommodation_id", accommodationId);
       const next: Record<string, { on: boolean; distance: string }> = {};
       for (const l of (data ?? []) as Link[]) {
-        next[l.university_id] = { on: true, distance: l.distance_km == null ? "" : String(l.distance_km) };
+        next[l.university_id] = {
+          on: true,
+          distance: l.distance_km == null ? "" : String(l.distance_km),
+        };
       }
       setDraft(next);
       const { data: acc } = await supabase
@@ -92,7 +113,8 @@ export function AccommodationInstitutionsDialog({
   // Campuses of the institutions this residence serves come first; the rest stay
   // reachable so an existing campus is never hidden.
   const campusOptions = (campuses.data ?? []).filter(
-    (c) => selectedUniIds.length === 0 || !c.university_id || selectedUniIds.includes(c.university_id),
+    (c) =>
+      selectedUniIds.length === 0 || !c.university_id || selectedUniIds.includes(c.university_id),
   );
 
   const addCampus = async () => {
@@ -103,7 +125,12 @@ export function AccommodationInstitutionsDialog({
     setAddingCampus(true);
     const { data, error } = await supabase
       .from("campuses")
-      .insert({ name, institution, university_id: newCampus.uni, city: newCampus.city.trim() || null })
+      .insert({
+        name,
+        institution,
+        university_id: newCampus.uni,
+        city: newCampus.city.trim() || null,
+      })
       .select("id")
       .single();
     setAddingCampus(false);
@@ -112,7 +139,10 @@ export function AccommodationInstitutionsDialog({
     }
     await campuses.refetch();
     setCampusId(data.id);
-    setDraft((d) => ({ ...d, [newCampus.uni]: { on: true, distance: d[newCampus.uni]?.distance ?? "" } }));
+    setDraft((d) => ({
+      ...d,
+      [newCampus.uni]: { on: true, distance: d[newCampus.uni]?.distance ?? "" },
+    }));
     setNewCampus({ open: false, name: "", uni: "", city: "" });
     toast.success(`${name} added`);
   };
@@ -162,8 +192,9 @@ export function AccommodationInstitutionsDialog({
         <DialogHeader>
           <DialogTitle>Institutions &amp; campuses</DialogTitle>
           <DialogDescription>
-            Select every university whose students may be placed at {accommodationName}, add the travel
-            distance, and set the campus it serves. Anything missing can be created right here.
+            Select every university whose students may be placed at {accommodationName}, add the
+            travel distance, and set the campus it serves. Anything missing can be created right
+            here.
           </DialogDescription>
         </DialogHeader>
 
@@ -196,7 +227,9 @@ export function AccommodationInstitutionsDialog({
                       min="0"
                       placeholder="km"
                       value={row.distance}
-                      onChange={(e) => setDraft((d) => ({ ...d, [u.id]: { ...row, distance: e.target.value } }))}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, [u.id]: { ...row, distance: e.target.value } }))
+                      }
                     />
                   ) : null}
                 </div>
@@ -238,7 +271,9 @@ export function AccommodationInstitutionsDialog({
             {newCampus.open ? (
               <div className="space-y-2 rounded-md border bg-muted/40 p-3">
                 <div className="space-y-1">
-                  <Label htmlFor="new-campus-name" className="text-xs">Campus name</Label>
+                  <Label htmlFor="new-campus-name" className="text-xs">
+                    Campus name
+                  </Label>
                   <Input
                     id="new-campus-name"
                     value={newCampus.name}
@@ -247,14 +282,21 @@ export function AccommodationInstitutionsDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="new-campus-uni" className="text-xs">Institution</Label>
-                  <Select value={newCampus.uni} onValueChange={(v) => setNewCampus((s) => ({ ...s, uni: v }))}>
+                  <Label htmlFor="new-campus-uni" className="text-xs">
+                    Institution
+                  </Label>
+                  <Select
+                    value={newCampus.uni}
+                    onValueChange={(v) => setNewCampus((s) => ({ ...s, uni: v }))}
+                  >
                     <SelectTrigger id="new-campus-uni">
                       <SelectValue placeholder="Select institution" />
                     </SelectTrigger>
                     <SelectContent>
                       {(unis.data ?? []).map((u) => (
-                        <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.name}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -279,7 +321,12 @@ export function AccommodationInstitutionsDialog({
                   />
                 </div>
                 <div className="flex gap-2">
-                  <Button type="button" size="sm" onClick={() => void addCampus()} disabled={addingCampus}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => void addCampus()}
+                    disabled={addingCampus}
+                  >
                     {addingCampus ? "Adding…" : "Add campus"}
                   </Button>
                   <Button
@@ -295,7 +342,9 @@ export function AccommodationInstitutionsDialog({
             ) : (
               <button
                 type="button"
-                onClick={() => setNewCampus((s) => ({ ...s, open: true, uni: s.uni || selectedUniIds[0] || "" }))}
+                onClick={() =>
+                  setNewCampus((s) => ({ ...s, open: true, uni: s.uni || selectedUniIds[0] || "" }))
+                }
                 className="inline-flex items-center gap-1 text-xs font-medium text-primary underline underline-offset-2"
               >
                 <Plus className="h-3 w-3" aria-hidden="true" /> Campus not listed? Add it here
@@ -305,7 +354,9 @@ export function AccommodationInstitutionsDialog({
         </Tabs>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
           <Button onClick={save} disabled={saving}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Save institutions

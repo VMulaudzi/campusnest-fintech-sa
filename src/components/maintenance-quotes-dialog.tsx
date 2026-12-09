@@ -10,10 +10,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 
 type QuoteRow = {
@@ -131,13 +140,16 @@ export function MaintenanceQuotesDialog({
   const fastestId = useMemo(() => {
     const withLead = open_quotes.filter((q) => q.lead_time_days != null);
     if (withLead.length < 2) return null;
-    return withLead.reduce((a, b) => ((a.lead_time_days ?? 0) <= (b.lead_time_days ?? 0) ? a : b)).id;
+    return withLead.reduce((a, b) => ((a.lead_time_days ?? 0) <= (b.lead_time_days ?? 0) ? a : b))
+      .id;
   }, [open_quotes]);
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["maintenance-quotes", requestId] });
     void qc.invalidateQueries({ queryKey: ["maintenance-quote-audit", requestId] });
-    void qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0] ?? "").includes("maintenance") });
+    void qc.invalidateQueries({
+      predicate: (q) => String(q.queryKey[0] ?? "").includes("maintenance"),
+    });
   };
 
   const addQuote = useMutation({
@@ -145,7 +157,7 @@ export function MaintenanceQuotesDialog({
       const value = Number(amount);
       if (!Number.isFinite(value) || value <= 0) throw new Error("Enter the quoted amount.");
       const name = providerId
-        ? (providersQ.data ?? []).find((p) => p.id === providerId)?.name ?? null
+        ? ((providersQ.data ?? []).find((p) => p.id === providerId)?.name ?? null)
         : providerName.trim() || null;
       if (!providerId && !name) throw new Error("Pick a contractor or type their name.");
       const { error } = await supabase.from("maintenance_quotes").insert({
@@ -177,9 +189,14 @@ export function MaintenanceQuotesDialog({
     mutationFn: async ({ id, approve }: { id: string; approve: boolean }) => {
       const reason = (reasons[id] ?? "").trim();
       if (!approve && !reason) throw new Error("Give the contractor a reason for declining.");
-      const { error } = await (supabase as unknown as {
-        rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
-      }).rpc("decide_quote", { _quote_id: id, _approve: approve, _reason: reason || null });
+      const { error } = await (
+        supabase as unknown as {
+          rpc: (
+            fn: string,
+            args: Record<string, unknown>,
+          ) => Promise<{ error: { message: string } | null }>;
+        }
+      ).rpc("decide_quote", { _quote_id: id, _approve: approve, _reason: reason || null });
       if (error) throw new Error(error.message);
       return approve;
     },
@@ -199,13 +216,16 @@ export function MaintenanceQuotesDialog({
           <DialogTitle>Quotations — {requestTitle}</DialogTitle>
           <DialogDescription>
             {jobCardNumber ? `Job card ${jobCardNumber}. ` : ""}
-            Compare the quotations you received, then accept one before work starts. Accepting a quotation declines the others.
+            Compare the quotations you received, then accept one before work starts. Accepting a
+            quotation declines the others.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm text-muted-foreground">
-            {quotesQ.isLoading ? "Loading…" : `${quotes.length} quotation${quotes.length === 1 ? "" : "s"} on file`}
+            {quotesQ.isLoading
+              ? "Loading…"
+              : `${quotes.length} quotation${quotes.length === 1 ? "" : "s"} on file`}
           </span>
           <Button size="sm" variant="outline" onClick={() => setAdding((v) => !v)}>
             <Plus className="mr-1 h-4 w-4" /> {adding ? "Cancel" : "Add a quotation"}
@@ -217,11 +237,14 @@ export function MaintenanceQuotesDialog({
             <div className="space-y-1.5">
               <Label>Contractor on file</Label>
               <Select value={providerId} onValueChange={setProviderId}>
-                <SelectTrigger><SelectValue placeholder="Choose a contractor…" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a contractor…" />
+                </SelectTrigger>
                 <SelectContent>
                   {(providersQ.data ?? []).map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name}{p.trade ? ` · ${p.trade}` : ""}
+                      {p.name}
+                      {p.trade ? ` · ${p.trade}` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -229,23 +252,51 @@ export function MaintenanceQuotesDialog({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="q-other">Or type a name</Label>
-              <Input id="q-other" value={providerName} onChange={(e) => setProviderName(e.target.value)} placeholder="Contractor not on the list" />
+              <Input
+                id="q-other"
+                value={providerName}
+                onChange={(e) => setProviderName(e.target.value)}
+                placeholder="Contractor not on the list"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="q-amount">Quoted amount (R)</Label>
-              <Input id="q-amount" type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <Input
+                id="q-amount"
+                type="number"
+                min={0}
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="q-lead">Days to complete</Label>
-              <Input id="q-lead" type="number" min={0} value={leadTime} onChange={(e) => setLeadTime(e.target.value)} />
+              <Input
+                id="q-lead"
+                type="number"
+                min={0}
+                value={leadTime}
+                onChange={(e) => setLeadTime(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="q-valid">Quotation valid until</Label>
-              <Input id="q-valid" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+              <Input
+                id="q-valid"
+                type="date"
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="q-notes">What the price covers</Label>
-              <Textarea id="q-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <Textarea
+                id="q-notes"
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
             </div>
             <div className="sm:col-span-2">
               <Button onClick={() => addQuote.mutate()} disabled={addQuote.isPending}>
@@ -275,31 +326,48 @@ export function MaintenanceQuotesDialog({
                       <Badge variant="outline" className={`capitalize ${TONE[q.status] ?? ""}`}>
                         {q.status === "submitted" ? "awaiting decision" : q.status}
                       </Badge>
-                      {q.id === cheapestId ? <Badge variant="secondary" className="text-[10px]">Lowest price</Badge> : null}
-                      {q.id === fastestId ? <Badge variant="secondary" className="text-[10px]">Quickest</Badge> : null}
+                      {q.id === cheapestId ? (
+                        <Badge variant="secondary" className="text-[10px]">
+                          Lowest price
+                        </Badge>
+                      ) : null}
+                      {q.id === fastestId ? (
+                        <Badge variant="secondary" className="text-[10px]">
+                          Quickest
+                        </Badge>
+                      ) : null}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {[
                         q.lead_time_days != null ? `${q.lead_time_days} day(s) to complete` : null,
                         q.valid_until ? `Valid until ${q.valid_until}` : null,
                         `Received ${when(q.created_at)}`,
-                      ].filter(Boolean).join(" · ")}
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </p>
                   </div>
                   <span className="text-lg font-semibold">{money(q.amount)}</span>
                 </div>
 
-                {q.notes ? <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{q.notes}</p> : null}
+                {q.notes ? (
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
+                    {q.notes}
+                  </p>
+                ) : null}
 
                 {q.decision_reason ? (
                   <p className="mt-2 rounded-md bg-muted p-2 text-xs">
-                    Decision note: {q.decision_reason} <span className="text-muted-foreground">({when(q.decided_at)})</span>
+                    Decision note: {q.decision_reason}{" "}
+                    <span className="text-muted-foreground">({when(q.decided_at)})</span>
                   </p>
                 ) : null}
 
                 {pending ? (
                   <div className="mt-3 space-y-2">
-                    <Label htmlFor={`reason-${q.id}`} className="text-xs">Note to the contractor (required to decline)</Label>
+                    <Label htmlFor={`reason-${q.id}`} className="text-xs">
+                      Note to the contractor (required to decline)
+                    </Label>
                     <Textarea
                       id={`reason-${q.id}`}
                       rows={2}
@@ -308,10 +376,19 @@ export function MaintenanceQuotesDialog({
                       placeholder="Approved — please attend this week / Too high against the other quotes…"
                     />
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => decide.mutate({ id: q.id, approve: true })} disabled={decide.isPending}>
+                      <Button
+                        size="sm"
+                        onClick={() => decide.mutate({ id: q.id, approve: true })}
+                        disabled={decide.isPending}
+                      >
                         <Check className="mr-1 h-4 w-4" /> Accept this quote
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => decide.mutate({ id: q.id, approve: false })} disabled={decide.isPending}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => decide.mutate({ id: q.id, approve: false })}
+                        disabled={decide.isPending}
+                      >
                         <X className="mr-1 h-4 w-4" /> Decline
                       </Button>
                     </div>
@@ -328,13 +405,16 @@ export function MaintenanceQuotesDialog({
           </div>
           <ul className="max-h-56 divide-y overflow-y-auto text-sm">
             {(auditQ.data ?? []).length === 0 ? (
-              <li className="px-3 py-4 text-center text-xs text-muted-foreground">No activity recorded yet.</li>
+              <li className="px-3 py-4 text-center text-xs text-muted-foreground">
+                No activity recorded yet.
+              </li>
             ) : (
               (auditQ.data ?? []).map((a) => (
                 <li key={a.id} className="px-3 py-2">
                   <p>{a.summary}</p>
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock className="h-3 w-3" /> {when(a.created_at)} · {a.actor_email ?? "system"} · {a.action.replaceAll("_", " ")}
+                    <Clock className="h-3 w-3" /> {when(a.created_at)} · {a.actor_email ?? "system"}{" "}
+                    · {a.action.replaceAll("_", " ")}
                   </p>
                 </li>
               ))

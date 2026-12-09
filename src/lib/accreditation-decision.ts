@@ -35,8 +35,15 @@ const SUMMARY_LABEL: Record<DecisionReasonCode, string> = {
 
 type Item = { requirement_id: string; status: string };
 type Req = {
-  id: string; code?: string | null; title: string; category: string; is_mandatory: boolean;
-  sort_order?: number | null; standard_code?: string | null; university_id?: string | null; active?: boolean;
+  id: string;
+  code?: string | null;
+  title: string;
+  category: string;
+  is_mandatory: boolean;
+  sort_order?: number | null;
+  standard_code?: string | null;
+  university_id?: string | null;
+  active?: boolean;
 };
 
 /** Same list as the database function, for the live preview before a decision is saved. */
@@ -52,8 +59,14 @@ export function decisionReasonsFromChecklist(
   const push = (r: Req, reason: DecisionReasonCode, mandatory: boolean) => {
     const a = areaInfo(r.category);
     out.push({
-      requirement_id: r.id, code: r.code ?? null, title: r.title, area: a.label, mandatory, reason,
-      areaOrder: a.order, sortOrder: r.sort_order ?? 0,
+      requirement_id: r.id,
+      code: r.code ?? null,
+      title: r.title,
+      area: a.label,
+      mandatory,
+      reason,
+      areaOrder: a.order,
+      sortOrder: r.sort_order ?? 0,
     });
   };
   for (const i of items) {
@@ -68,19 +81,38 @@ export function decisionReasonsFromChecklist(
     }
   }
   for (const r of reqs) {
-    if (r.standard_code && !r.university_id && r.active !== false && !onChecklist.has(r.id)) push(r, "not_on_checklist", true);
+    if (r.standard_code && !r.university_id && r.active !== false && !onChecklist.has(r.id))
+      push(r, "not_on_checklist", true);
   }
   return out
-    .sort((a, b) => Number(b.mandatory) - Number(a.mandatory) || a.areaOrder - b.areaOrder || a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
+    .sort(
+      (a, b) =>
+        Number(b.mandatory) - Number(a.mandatory) ||
+        a.areaOrder - b.areaOrder ||
+        a.sortOrder - b.sortOrder ||
+        a.title.localeCompare(b.title),
+    )
     .map(({ areaOrder: _a, sortOrder: _s, ...r }) => r);
 }
 
 /** The score card result the decision must follow. */
-export function scorecardOutcome(reasons: DecisionReason[], total: number | null, pass: number, conditional: number): PassStatus {
-  return passStatusFor(Number(total ?? 0), reasons.some((r) => r.mandatory), pass, conditional).status;
+export function scorecardOutcome(
+  reasons: DecisionReason[],
+  total: number | null,
+  pass: number,
+  conditional: number,
+): PassStatus {
+  return passStatusFor(
+    Number(total ?? 0),
+    reasons.some((r) => r.mandatory),
+    pass,
+    conditional,
+  ).status;
 }
 
-export function groupByArea(reasons: DecisionReason[]): { area: string; items: DecisionReason[] }[] {
+export function groupByArea(
+  reasons: DecisionReason[],
+): { area: string; items: DecisionReason[] }[] {
   const map = new Map<string, DecisionReason[]>();
   for (const r of reasons) map.set(r.area, [...(map.get(r.area) ?? []), r]);
   return [...map.entries()].map(([area, items]) => ({ area, items }));
@@ -89,19 +121,37 @@ export function groupByArea(reasons: DecisionReason[]): { area: string; items: D
 const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
 
 /** Plain-language reason text — same wording the database stores as rejection_reason. */
-export function decisionSummary(reasons: DecisionReason[], outcome: PassStatus, total: number | null, pass: number, conditional: number): string {
+export function decisionSummary(
+  reasons: DecisionReason[],
+  outcome: PassStatus,
+  total: number | null,
+  pass: number,
+  conditional: number,
+): string {
   const t = Number(total ?? 0);
-  const mand = reasons.filter((r) => r.mandatory).map((r) => `${r.title} (${SUMMARY_LABEL[r.reason]})`).join("; ");
-  const other = reasons.filter((r) => !r.mandatory)
-    .map((r) => `${r.area}: ${r.title} (${r.reason === "not_answered" ? "not checked" : "not met"})`).join("; ");
+  const mand = reasons
+    .filter((r) => r.mandatory)
+    .map((r) => `${r.title} (${SUMMARY_LABEL[r.reason]})`)
+    .join("; ");
+  const other = reasons
+    .filter((r) => !r.mandatory)
+    .map(
+      (r) => `${r.area}: ${r.title} (${r.reason === "not_answered" ? "not checked" : "not met"})`,
+    )
+    .join("; ");
   const parts: string[] = [];
   if (outcome === "reject") {
     parts.push(`Score card result: Reject (${pct(t)}).`);
     if (mand) parts.push(`Mandatory items missing (automatic reject): ${mand}.`);
-    if (t < conditional) parts.push(`Score is below the ${Math.round(conditional)}% needed for conditional accreditation.`);
+    if (t < conditional)
+      parts.push(
+        `Score is below the ${Math.round(conditional)}% needed for conditional accreditation.`,
+      );
     if (other) parts.push(`Items not met: ${other}.`);
   } else if (outcome === "conditional") {
-    parts.push(`Score card result: Conditional (${pct(t)}, below the ${Math.round(pass)}% needed for full accreditation).`);
+    parts.push(
+      `Score card result: Conditional (${pct(t)}, below the ${Math.round(pass)}% needed for full accreditation).`,
+    );
     if (other) parts.push(`Conditions — fix these items: ${other}.`);
   } else {
     parts.push(`Score card result: Accredit (${pct(t)}).`);
@@ -114,7 +164,10 @@ export function decisionSummary(reasons: DecisionReason[], outcome: PassStatus, 
  * Accredited, rejected and expired applications are never re-decided from the approval screens: an earlier
  * approval stays in place (shown as a warning) until an authorised review — a new accreditation — changes it.
  */
-export function decisionAvailability(status: string, liveOutcome: PassStatus): { canDecide: boolean; mismatch: boolean } {
+export function decisionAvailability(
+  status: string,
+  liveOutcome: PassStatus,
+): { canDecide: boolean; mismatch: boolean } {
   const closed = status === "accredited" || status === "rejected" || status === "expired";
   return { canDecide: !closed, mismatch: status === "accredited" && liveOutcome !== "accredit" };
 }

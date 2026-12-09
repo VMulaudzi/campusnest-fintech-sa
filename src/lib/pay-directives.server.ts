@@ -10,21 +10,28 @@
  * code. The merchant scans it at checkout and confirms the authorization.
  */
 import { randomBytes } from "crypto";
+import type { Database, TablesInsert } from "@/integrations/supabase/types";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 const zar = (n: number) =>
   `R ${Number(n ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
-async function loadAuthorization(db: any, authorizationId: string) {
+async function loadAuthorization(db: SupabaseClient<Database>, authorizationId: string) {
   const { data, error } = await db
     .from("pay_authorizations")
-    .select("*, pay_merchants(name, owner_user_id, contact_email), students(user_id, first_name, last_name)")
+    .select(
+      "*, pay_merchants(name, owner_user_id, contact_email), students(user_id, first_name, last_name)",
+    )
     .eq("id", authorizationId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -33,20 +40,21 @@ async function loadAuthorization(db: any, authorizationId: string) {
 }
 
 /** Funder (or finance) authorizes a payment in place of the student. */
-export async function directRelease(
-  ctx: Ctx,
-  input: { authorizationId: string; reason: string },
-) {
+export async function directRelease(ctx: Ctx, input: { authorizationId: string; reason: string }) {
   const reason = input.reason.trim();
   if (reason.length < 10) throw new Error("Give a written reason of at least 10 characters.");
 
   const db = await admin();
   const auth = await loadAuthorization(db, input.authorizationId);
 
-  const { data: allowed, error: permErr } = await ctx.supabase
-    .rpc("can_direct_student_funds", { _student_id: auth.student_id });
+  const { data: allowed, error: permErr } = await ctx.supabase.rpc("can_direct_student_funds", {
+    _student_id: auth.student_id,
+  });
   if (permErr) throw new Error(permErr.message);
-  if (!allowed) throw new Error("Only this student's funder or the bursary finance office can direct this payment.");
+  if (!allowed)
+    throw new Error(
+      "Only this student's funder or the bursary finance office can direct this payment.",
+    );
 
   if (!["awaiting_student", "held_in_escrow"].includes(auth.status)) {
     throw new Error(
@@ -75,8 +83,6 @@ export async function directRelease(
     what: "This funder-directed payment",
   });
 
-
-
   const now = new Date().toISOString();
   const upd = await db
     .from("pay_authorizations")
@@ -100,10 +106,15 @@ export async function directRelease(
     wallet_id: auth.wallet_id,
     actor_id: ctx.userId,
     action: "funder_directed_release",
-    detail: { amount: Number(auth.amount), reason, escrowAccount: escrow.name, escrowAccountId: escrow.id },
+    detail: {
+      amount: Number(auth.amount),
+      reason,
+      escrowAccount: escrow.name,
+      escrowAccountId: escrow.id,
+    },
   });
 
-  const notes: any[] = [];
+  const notes: TablesInsert<"notifications">[] = [];
   if (auth.students?.user_id) {
     notes.push({
       user_id: auth.students.user_id,
@@ -148,14 +159,19 @@ export type QrRequest = {
 export async function issueQrCode(ctx: Ctx, authorizationId: string): Promise<QrRequest> {
   const db = await admin();
   const auth = await loadAuthorization(db, authorizationId);
+  if (!auth.reference) throw new Error("This payment does not have a reference.");
 
   const { data: student, error: sErr } = await ctx.supabase
-    .from("students").select("id").eq("user_id", ctx.userId).maybeSingle();
+    .from("students")
+    .select("id")
+    .eq("user_id", ctx.userId)
+    .maybeSingle();
   if (sErr) throw new Error(sErr.message);
 
   let permitted = student?.id === auth.student_id;
   if (!permitted) {
-    const { data: operator } = await ctx.supabase.rpc("is_pay_operator");
+    const { data: operator, error } = await ctx.supabase.rpc("is_pay_operator");
+    if (error) throw new Error(error.message);
     permitted = operator === true;
   }
   if (!permitted) throw new Error("Only the student can create this payment QR code.");
@@ -194,10 +210,12 @@ export async function issueQrCode(ctx: Ctx, authorizationId: string): Promise<Qr
   };
 }
 
-async function loadByToken(db: any, token: string) {
+async function loadByToken(db: SupabaseClient<Database>, token: string) {
   const { data, error } = await db
     .from("pay_authorizations")
-    .select("*, pay_merchants(name, owner_user_id), accommodations(name, owner_user_id), students(user_id, first_name, last_name)")
+    .select(
+      "*, pay_merchants(name, owner_user_id), accommodations(name, owner_user_id), students(user_id, first_name, last_name)",
+    )
     .eq("qr_token", token)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -205,13 +223,15 @@ async function loadByToken(db: any, token: string) {
   if (!data.qr_expires_at || new Date(data.qr_expires_at) < new Date()) {
     throw new Error("This payment code has expired. Ask the student to generate a new one.");
   }
+  if (!data.reference) throw new Error("This payment does not have a reference.");
   return data;
 }
 
-async function assertMerchantSide(ctx: Ctx, auth: any) {
+async function assertMerchantSide(ctx: Ctx, auth: Awaited<ReturnType<typeof loadByToken>>) {
   if (auth.pay_merchants?.owner_user_id === ctx.userId) return;
   if (auth.accommodations?.owner_user_id === ctx.userId) return;
-  const { data: operator } = await ctx.supabase.rpc("is_pay_operator");
+  const { data: operator, error } = await ctx.supabase.rpc("is_pay_operator");
+  if (error) throw new Error(error.message);
   if (operator === true) return;
   throw new Error("Only the merchant on this payment can confirm it.");
 }
@@ -221,10 +241,15 @@ export async function readQrRequest(ctx: Ctx, token: string): Promise<QrRequest>
   const db = await admin();
   const auth = await loadByToken(db, token);
   await assertMerchantSide(ctx, auth);
+  const expiresAt = auth.qr_expires_at;
+  if (!expiresAt)
+    throw new Error("This payment code has expired. Ask the student to generate a new one.");
+  const reference = auth.reference;
+  if (!reference) throw new Error("This payment does not have a reference.");
   return {
     token,
-    expiresAt: auth.qr_expires_at,
-    reference: auth.reference,
+    expiresAt,
+    reference,
     amount: Number(auth.amount),
     category: auth.category,
     status: auth.status,
@@ -240,9 +265,12 @@ export async function confirmQrRequest(ctx: Ctx, token: string) {
   const db = await admin();
   const auth = await loadByToken(db, token);
   await assertMerchantSide(ctx, auth);
-  if (auth.merchant_confirmed_at) throw new Error("This payment has already been confirmed at checkout.");
+  if (auth.merchant_confirmed_at)
+    throw new Error("This payment has already been confirmed at checkout.");
   if (auth.status === "awaiting_student") {
-    throw new Error("The student has not approved this payment yet. Ask them to approve it with their PIN.");
+    throw new Error(
+      "The student has not approved this payment yet. Ask them to approve it with their PIN.",
+    );
   }
   if (!["authorized", "held_in_escrow", "released"].includes(auth.status)) {
     throw new Error("This payment is no longer open.");

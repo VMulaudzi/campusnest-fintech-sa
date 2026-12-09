@@ -19,6 +19,7 @@ const nav = [
 export function SiteHeader() {
   const [authed, setAuthed] = useState(false);
   const [open, setOpen] = useState(false);
+  const [clock, setClock] = useState("00:00:00");
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -27,6 +28,13 @@ export function SiteHeader() {
     supabase.auth.getSession().then(({ data }) => setAuthed(!!data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(!!s));
     return () => sub.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const updateClock = () => setClock(new Date().toTimeString().split(" ")[0]);
+    updateClock();
+    const timer = window.setInterval(updateClock, 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   // Close the mobile menu whenever the route changes (e.g. browser back/forward).
@@ -59,18 +67,19 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
-      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 sm:h-24 sm:px-6 md:h-28 md:flex md:justify-between">
+    <header className="gl-public-header sticky top-0 z-40 px-3 pt-3 sm:px-6">
+      <div className="gl-glass-nav mx-auto flex h-[68px] max-w-[1520px] items-center justify-between gap-6 px-5 sm:px-9">
         <Link
           to="/"
           aria-label="Grow-Link home"
-          className="flex shrink-0 items-center gap-2 rounded-lg bg-background p-1 shadow-sm ring-1 ring-border/60 transition hover:shadow-md sm:p-1.5"
+          className="flex shrink-0 items-center gap-2 text-[#0A1128]"
         >
           <img
             src={BRAND_LOGO_URL}
             alt="Grow-Link"
-            className="h-11 w-auto shrink-0 object-contain sm:h-20 md:h-24"
+            className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
           />
+          <span className="gl-nav-wordmark hidden sm:inline">Grow-Link</span>
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">
@@ -78,8 +87,8 @@ export function SiteHeader() {
             <Link
               key={n.to}
               to={n.to}
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-              activeProps={{ className: "text-foreground font-medium" }}
+              className="gl-public-nav-link"
+              activeProps={{ className: "gl-public-nav-link-active" }}
               activeOptions={{ exact: n.to === "/" }}
             >
               {n.label}
@@ -87,19 +96,17 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-5 md:flex">
+          <span className="gl-public-clock hidden lg:inline">ECOSYSTEM // {clock}</span>
           {authed ? (
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="gl-nav-cta">
               <Link to="/admin/dashboard">Dashboard</Link>
             </Button>
           ) : (
             <>
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/auth">Sign in</Link>
-              </Button>
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="gl-nav-cta">
                 <Link to="/auth" search={{ mode: "signup" as const }}>
-                  Sign up
+                  Join the ecosystem
                 </Link>
               </Button>
             </>

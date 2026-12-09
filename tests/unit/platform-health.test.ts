@@ -11,39 +11,39 @@ describe("getHealthStatus", () => {
     });
   });
 
-  it("reports the database and Clerk separately", () => {
+  it("reports Supabase database and authentication configuration", () => {
     const status = getHealthStatus("owned-node", {
-      DATABASE_URL: "postgres://user:pw@host/db",
-      CLERK_SECRET_KEY: "sk_test_secret",
-      CLERK_PUBLISHABLE_KEY: "pk_test_public",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
     });
     expect(status.database).toBe("configured");
-    expect(status.auth).toBe("clerk-configured");
-    expect(getHealthStatus("nextjs", { DATABASE_URL: "postgres://x" }).auth).toBe("not-configured");
+    expect(status.auth).toBe("supabase-configured");
+    const legacyDatabaseOnly = getHealthStatus("nextjs", {
+      DATABASE_URL: "postgres://x",
+    });
+    expect(legacyDatabaseOnly.database).toBe("not-configured");
+    expect(legacyDatabaseOnly.auth).toBe("not-configured");
   });
 
-  it("reports Cognito when it is the selected provider", () => {
+  it("accepts the legacy Supabase anon-key variable", () => {
     const status = getHealthStatus("nextjs", {
-      AUTH_PROVIDER: "cognito",
-      COGNITO_USER_POOL_ID: "eu-west-1_x",
-      COGNITO_CLIENT_ID: "client",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_ANON_KEY: "legacy-anon",
     });
-    expect(status.auth).toBe("cognito-configured");
+    expect(status.database).toBe("configured");
+    expect(status.auth).toBe("supabase-configured");
   });
 
   it("never echoes a configuration value", () => {
-    const secret = "sk_live_must_not_leak";
+    const secret = "sb_secret_must_not_leak";
     const status = getHealthStatus("nextjs", {
-      DATABASE_URL: "postgres://user:pw@host/db",
-      CLERK_SECRET_KEY: secret,
-      CLERK_PUBLISHABLE_KEY: "pk",
-      COGNITO_USER_POOL_ID: "eu-west-1_pool",
-      COGNITO_CLIENT_ID: "client-id-value",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      SUPABASE_SERVICE_ROLE_KEY: secret,
     });
     const body = JSON.stringify(status);
     expect(body).not.toContain(secret);
-    expect(body).not.toContain("postgres://");
-    expect(body).not.toContain("eu-west-1_pool");
+    expect(body).not.toContain("https://example.supabase.co");
     expect(Object.keys(status).sort()).toEqual(["auth", "database", "ok", "platform"]);
   });
 });

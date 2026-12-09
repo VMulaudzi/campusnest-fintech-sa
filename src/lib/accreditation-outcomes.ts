@@ -54,7 +54,10 @@ export function saToday(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(now);
 }
 
-export function outcomeOf(a: Pick<OutcomeApp, "status" | "pass_status" | "valid_until">, today = saToday()): OutcomeKey {
+export function outcomeOf(
+  a: Pick<OutcomeApp, "status" | "pass_status" | "valid_until">,
+  today = saToday(),
+): OutcomeKey {
   if (a.status === "rejected") return "rejected";
   if (a.status === "expired") return "expired";
   if (a.status === "accredited") {
@@ -73,9 +76,16 @@ export function currentPerResidence(apps: OutcomeApp[]): OutcomeApp[] {
   const best = new Map<string, OutcomeApp>();
   for (const a of apps) {
     const cur = best.get(a.accommodation_id);
-    if (!cur) { best.set(a.accommodation_id, a); continue; }
-    const aD = isDecided(a), cD = isDecided(cur);
-    if (aD !== cD) { if (aD) best.set(a.accommodation_id, a); continue; }
+    if (!cur) {
+      best.set(a.accommodation_id, a);
+      continue;
+    }
+    const aD = isDecided(a),
+      cD = isDecided(cur);
+    if (aD !== cD) {
+      if (aD) best.set(a.accommodation_id, a);
+      continue;
+    }
     if (when(a) > when(cur)) best.set(a.accommodation_id, a);
   }
   return [...best.values()];
@@ -119,8 +129,17 @@ export function residenceOutcomes(apps: OutcomeApp[], today = saToday()): Reside
     .sort((x, y) => x.name.localeCompare(y.name));
 }
 
-export function outcomeCounts(rows: Pick<ResidenceOutcome, "outcome">[]): Record<OutcomeKey, number> & { total: number } {
-  const c = { accredited: 0, conditional: 0, rejected: 0, expired: 0, in_progress: 0, total: rows.length };
+export function outcomeCounts(
+  rows: Pick<ResidenceOutcome, "outcome">[],
+): Record<OutcomeKey, number> & { total: number } {
+  const c = {
+    accredited: 0,
+    conditional: 0,
+    rejected: 0,
+    expired: 0,
+    in_progress: 0,
+    total: rows.length,
+  };
   for (const r of rows) c[r.outcome] += 1;
   return c;
 }
@@ -136,8 +155,18 @@ export type UnmetItem = {
 
 export type ChecklistRow = { application_id: string; requirement_id: string; status: string };
 export type RequirementRow = { id: string; title: string; category: string; is_mandatory: boolean };
-export type ScoreRow = { application_id: string; criterion_id: string; score: number | null; is_not_applicable: boolean };
-export type CriterionRow = { id: string; title: string; section_name: string; is_mandatory: boolean };
+export type ScoreRow = {
+  application_id: string;
+  criterion_id: string;
+  score: number | null;
+  is_not_applicable: boolean;
+};
+export type CriterionRow = {
+  id: string;
+  title: string;
+  section_name: string;
+  is_mandatory: boolean;
+};
 
 export function unmetItems(
   rows: ResidenceOutcome[],
@@ -154,15 +183,23 @@ export function unmetItems(
   const push = (u: UnmetItem) => {
     const k = `${u.appId}|${u.key}`;
     if (seen.has(k)) return;
-    seen.add(k); out.push(u);
+    seen.add(k);
+    out.push(u);
   };
   for (const i of checklist) {
     if (!decided.has(i.application_id)) continue;
     const r = reqs.get(i.requirement_id);
     if (!r) continue;
-    const missingMandatory = i.status === "pending" && r.is_mandatory && decided.get(i.application_id);
+    const missingMandatory =
+      i.status === "pending" && r.is_mandatory && decided.get(i.application_id);
     if (i.status === "non_compliant" || missingMandatory) {
-      push({ appId: i.application_id, key: `req:${r.id}`, title: r.title, area: r.category, source: "checklist" });
+      push({
+        appId: i.application_id,
+        key: `req:${r.id}`,
+        title: r.title,
+        area: r.category,
+        source: "checklist",
+      });
     }
   }
   for (const s of scores) {
@@ -173,7 +210,13 @@ export function unmetItems(
     const missingMandatory = s.score === null && c.is_mandatory && decided.get(s.application_id);
     if (zero || missingMandatory) {
       // Scorecards are copied per university, so group criteria by title + area.
-      push({ appId: s.application_id, key: `crit:${c.section_name}|${c.title}`, title: c.title, area: c.section_name, source: "scorecard" });
+      push({
+        appId: s.application_id,
+        key: `crit:${c.section_name}|${c.title}`,
+        title: c.title,
+        area: c.section_name,
+        source: "scorecard",
+      });
     }
   }
   return out;
@@ -190,7 +233,11 @@ export type CommonFailure = {
   percent: number;
 };
 
-export function commonFailures(rows: ResidenceOutcome[], unmet: UnmetItem[], filter: OutcomeFilter): CommonFailure[] {
+export function commonFailures(
+  rows: ResidenceOutcome[],
+  unmet: UnmetItem[],
+  filter: OutcomeFilter,
+): CommonFailure[] {
   const inFilter = rows.filter((r) => matchesFilter(r.outcome, filter));
   const byApp = new Map(inFilter.map((r) => [r.appId, r]));
   const groups = new Map<string, CommonFailure>();
@@ -198,12 +245,27 @@ export function commonFailures(rows: ResidenceOutcome[], unmet: UnmetItem[], fil
     const r = byApp.get(u.appId);
     if (!r) continue;
     let g = groups.get(u.key);
-    if (!g) { g = { key: u.key, title: u.title, area: u.area, source: u.source, residences: [], count: 0, percent: 0 }; groups.set(u.key, g); }
+    if (!g) {
+      g = {
+        key: u.key,
+        title: u.title,
+        area: u.area,
+        source: u.source,
+        residences: [],
+        count: 0,
+        percent: 0,
+      };
+      groups.set(u.key, g);
+    }
     if (!g.residences.includes(r.name)) g.residences.push(r.name);
   }
   const total = inFilter.length;
   return [...groups.values()]
-    .map((g) => ({ ...g, count: g.residences.length, percent: total ? Math.round((g.residences.length / total) * 100) : 0 }))
+    .map((g) => ({
+      ...g,
+      count: g.residences.length,
+      percent: total ? Math.round((g.residences.length / total) * 100) : 0,
+    }))
     .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
 }
 
@@ -218,13 +280,37 @@ function csvCell(v: string | number | null): string {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function outcomesCsv(rows: ResidenceOutcome[], failures: CommonFailure[], filter: OutcomeFilter, unmetByApp: Map<string, number>): string {
+export function outcomesCsv(
+  rows: ResidenceOutcome[],
+  failures: CommonFailure[],
+  filter: OutcomeFilter,
+  unmetByApp: Map<string, number>,
+): string {
   const label = OUTCOME_FILTERS.find((f) => f.value === filter)?.label ?? filter;
-  const lines: string[] = [`Accreditation report — ${label}`, "", "Residence,Result,Score %,Stars,Decided,Valid until,Items not met"];
+  const lines: string[] = [
+    `Accreditation report — ${label}`,
+    "",
+    "Residence,Result,Score %,Stars,Decided,Valid until,Items not met",
+  ];
   for (const r of rows.filter((x) => matchesFilter(x.outcome, filter))) {
-    lines.push([r.name, OUTCOME_LABEL[r.outcome], r.score, r.stars, r.decidedAt?.slice(0, 10) ?? "", r.validUntil ?? "", unmetByApp.get(r.appId) ?? 0].map(csvCell).join(","));
+    lines.push(
+      [
+        r.name,
+        OUTCOME_LABEL[r.outcome],
+        r.score,
+        r.stars,
+        r.decidedAt?.slice(0, 10) ?? "",
+        r.validUntil ?? "",
+        unmetByApp.get(r.appId) ?? 0,
+      ]
+        .map(csvCell)
+        .join(","),
+    );
   }
   lines.push("", "Common items not met,Area,Residences,% of residences,Which residences");
-  for (const f of failures) lines.push([f.title, f.area, f.count, f.percent, f.residences.join("; ")].map(csvCell).join(","));
+  for (const f of failures)
+    lines.push(
+      [f.title, f.area, f.count, f.percent, f.residences.join("; ")].map(csvCell).join(","),
+    );
   return lines.join("\n");
 }

@@ -8,15 +8,19 @@
  * university staff only their own institution.
  */
 import { resolveScope, type EscrowScope } from "@/lib/pay-escrow.server";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Tables } from "@/integrations/supabase/types";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
-const num = (v: any) => Number(v ?? 0);
+const num = (v: unknown) => Number(v ?? 0);
 
 export type OverviewCategory = {
   categoryId: string;
@@ -84,10 +88,28 @@ export type OverviewFilters = {
   fundingStatus?: string | null;
 };
 
-const availableOf = (a: any) =>
-  num(a.approved_amount) + num(a.adjustments) - num(a.paid_amount) - num(a.committed_amount) - num(a.expired_amount) + num(a.reversed_amount);
+const availableOf = (
+  a: Pick<
+    Tables<"pay_funding_allocations">,
+    | "approved_amount"
+    | "adjustments"
+    | "paid_amount"
+    | "committed_amount"
+    | "expired_amount"
+    | "reversed_amount"
+  >,
+) =>
+  num(a.approved_amount) +
+  num(a.adjustments) -
+  num(a.paid_amount) -
+  num(a.committed_amount) -
+  num(a.expired_amount) +
+  num(a.reversed_amount);
 
-export async function loadFundingOverview(ctx: Ctx, filters: OverviewFilters): Promise<FundingOverview> {
+export async function loadFundingOverview(
+  ctx: Ctx,
+  filters: OverviewFilters,
+): Promise<FundingOverview> {
   const scope = await resolveScope(ctx);
   const db = await admin();
 
@@ -140,10 +162,14 @@ export async function loadFundingOverview(ctx: Ctx, filters: OverviewFilters): P
   ]);
   if (profilesRes.error) throw new Error(profilesRes.error.message);
 
-  const profiles: any[] = profilesRes.data ?? [];
-  const years = Array.from(new Set(profiles.map((p) => p.academic_year).filter(Boolean))).sort((a, b) => b - a);
+  const profiles = profilesRes.data ?? [];
+  const years = Array.from(new Set(profiles.map((p) => p.academic_year).filter(Boolean))).sort(
+    (a, b) => b - a,
+  );
   const studentIds = Array.from(new Set(profiles.map((p) => p.student_id).filter(Boolean)));
-  const accommodationIds = Array.from(new Set(profiles.map((p) => p.accommodation_id).filter(Boolean)));
+  const accommodationIds = Array.from(
+    new Set(profiles.map((p) => p.accommodation_id).filter(Boolean)),
+  );
 
   const [payoutsRes, merchantsRes, allocRes] = await Promise.all([
     studentIds.length
@@ -152,10 +178,13 @@ export async function loadFundingOverview(ctx: Ctx, filters: OverviewFilters): P
           .select("student_id, gross_amount, net_amount, status, settlement_status")
           .in("student_id", studentIds)
           .limit(10000)
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] }),
     accommodationIds.length
-      ? db.from("pay_merchants").select("accommodation_id, name, bank_status, status").in("accommodation_id", accommodationIds)
-      : Promise.resolve({ data: [] as any[] }),
+      ? db
+          .from("pay_merchants")
+          .select("accommodation_id, name, bank_status, status")
+          .in("accommodation_id", accommodationIds)
+      : Promise.resolve({ data: [] }),
     studentIds.length
       ? db
           .from("allocations")
@@ -163,36 +192,49 @@ export async function loadFundingOverview(ctx: Ctx, filters: OverviewFilters): P
           .in("student_id", studentIds)
           .eq("status", "active")
           .limit(5000)
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] }),
   ]);
 
-  const payoutsByStudent = new Map<string, { pending: number; released: number; settled: number; failed: number }>();
-  for (const p of (payoutsRes as any).data ?? []) {
-    const cur = payoutsByStudent.get(p.student_id) ?? { pending: 0, released: 0, settled: 0, failed: 0 };
+  const payoutsByStudent = new Map<
+    string,
+    { pending: number; released: number; settled: number; failed: number }
+  >();
+  for (const p of payoutsRes.data ?? []) {
+    if (!p.student_id) continue;
+    const cur = payoutsByStudent.get(p.student_id) ?? {
+      pending: 0,
+      released: 0,
+      settled: 0,
+      failed: 0,
+    };
     const amount = num(p.net_amount) || num(p.gross_amount);
     const status = String(p.status ?? "");
     const settlement = String(p.settlement_status ?? "");
-    if (status === "failed" || status === "reversed" || settlement === "failed") cur.failed += amount;
-    else if (settlement === "settled" || status === "settled" || status === "paid") cur.settled += amount;
+    if (status === "failed" || status === "reversed" || settlement === "failed")
+      cur.failed += amount;
+    else if (settlement === "settled" || status === "settled" || status === "paid")
+      cur.settled += amount;
     else if (status === "released") cur.released += amount;
     else cur.pending += amount;
     payoutsByStudent.set(p.student_id, cur);
   }
 
-  const merchantByAccommodation = new Map<string, any>();
-  for (const m of (merchantsRes as any).data ?? []) {
-    if (m.accommodation_id && !merchantByAccommodation.has(m.accommodation_id)) merchantByAccommodation.set(m.accommodation_id, m);
+  const merchantByAccommodation = new Map<string, NonNullable<typeof merchantsRes.data>[number]>();
+  for (const m of merchantsRes.data ?? []) {
+    if (m.accommodation_id && !merchantByAccommodation.has(m.accommodation_id))
+      merchantByAccommodation.set(m.accommodation_id, m);
   }
 
   const roomByStudent = new Map<string, string>();
-  for (const a of (allocRes as any).data ?? []) {
-    if (a.student_id && a.rooms?.room_number) roomByStudent.set(a.student_id, String(a.rooms.room_number));
+  for (const a of allocRes.data ?? []) {
+    if (a.student_id && a.rooms?.room_number)
+      roomByStudent.set(a.student_id, String(a.rooms.room_number));
   }
 
   const groups = new Map<string, OverviewResidence>();
 
   for (const p of profiles) {
-    const allocations: any[] = p.pay_funding_allocations ?? [];
+    const allocations = p.pay_funding_allocations ?? [];
     const categories: OverviewCategory[] = allocations.map((a) => ({
       categoryId: a.category_id,
       name: a.pay_funding_categories?.name ?? "Category",
@@ -216,7 +258,12 @@ export async function loadFundingOverview(ctx: Ctx, filters: OverviewFilters): P
       paid: categories.reduce((t, c) => t + c.paid, 0),
       available: categories.reduce((t, c) => t + c.available, 0),
       categories: categories.sort((a, b) => a.name.localeCompare(b.name)),
-      payouts: payoutsByStudent.get(p.student_id) ?? { pending: 0, released: 0, settled: 0, failed: 0 },
+      payouts: payoutsByStudent.get(p.student_id) ?? {
+        pending: 0,
+        released: 0,
+        settled: 0,
+        failed: 0,
+      },
     };
 
     const key = p.accommodation_id ?? "__none__";
@@ -254,9 +301,9 @@ export async function loadFundingOverview(ctx: Ctx, filters: OverviewFilters): P
     scope,
     academicYears: years,
     academicYear: filters.academicYear ?? null,
-    funders: ((fundersRes as any).data ?? []).filter((f: any) => scope.isAdmin || scope.funderIds.includes(f.id)),
-    universities: ((unisRes as any).data ?? []).filter(
-      (u: any) => scope.isAdmin || scope.universityIds.includes(u.id) || scope.funderIds.length > 0,
+    funders: (fundersRes.data ?? []).filter((f) => scope.isAdmin || scope.funderIds.includes(f.id)),
+    universities: (unisRes.data ?? []).filter(
+      (u) => scope.isAdmin || scope.universityIds.includes(u.id) || scope.funderIds.length > 0,
     ),
     residences,
     totals: {
@@ -267,7 +314,9 @@ export async function loadFundingOverview(ctx: Ctx, filters: OverviewFilters): P
       available: residences.reduce((t, r) => t + r.available, 0),
       pendingPayouts: residences.reduce((t, r) => t + r.pendingPayouts, 0),
       settledPayouts: residences.reduce((t, r) => t + r.settledPayouts, 0),
-      unbankedResidences: residences.filter((r) => r.accommodationId && r.merchantBankStatus !== "verified").length,
+      unbankedResidences: residences.filter(
+        (r) => r.accommodationId && r.merchantBankStatus !== "verified",
+      ).length,
     },
   };
 }

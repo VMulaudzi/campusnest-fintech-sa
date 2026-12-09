@@ -9,7 +9,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { Lock, Info, CheckCircle2, CreditCard, Loader2, Save, History as HistoryIcon } from "lucide-react";
+import {
+  Lock,
+  Info,
+  CheckCircle2,
+  CreditCard,
+  Loader2,
+  Save,
+  History as HistoryIcon,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
@@ -21,9 +29,16 @@ export const Route = createFileRoute("/admin/self-accreditation")({
   head: () => ({
     meta: [
       { title: "Self-accreditation assessment — Grow-Link" },
-      { name: "description", content: "Run a paid self-assessment against accreditation criteria to prepare for university and bursary accreditation processes." },
+      {
+        name: "description",
+        content:
+          "Run a paid self-assessment against accreditation criteria to prepare for university and bursary accreditation processes.",
+      },
       { property: "og:title", content: "Self-accreditation assessment — Grow-Link" },
-      { property: "og:description", content: "Prepare for university and bursary accreditation with a private self-assessment." },
+      {
+        property: "og:description",
+        content: "Prepare for university and bursary accreditation with a private self-assessment.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -110,13 +125,15 @@ function Disclaimer() {
       <AlertTitle>This is a self-assessment, not an accreditation</AlertTitle>
       <AlertDescription className="space-y-2">
         <p>
-          This tool lets you assess your own residence against common accreditation criteria in preparation for
-          any accreditation process run by a university, bursary funder or other authority.
+          This tool lets you assess your own residence against common accreditation criteria in
+          preparation for any accreditation process run by a university, bursary funder or other
+          authority.
         </p>
         <p>
-          The results are for your own internal use only. They are <strong>not</strong> a university or bursary
-          accreditation, they are not submitted to any institution, and they do not guarantee or influence the
-          outcome of an official accreditation. Grow-Link does not verify the answers you provide.
+          The results are for your own internal use only. They are <strong>not</strong> a university
+          or bursary accreditation, they are not submitted to any institution, and they do not
+          guarantee or influence the outcome of an official accreditation. Grow-Link does not verify
+          the answers you provide.
         </p>
       </AlertDescription>
     </Alert>
@@ -186,7 +203,9 @@ function Paywall({
               `${TOTAL} criteria across ${SECTIONS.length} categories`,
               "Live readiness score as you work through the list",
               "Category-by-category gap summary",
-              isRepeat ? "Repeat assessments are charged at R300 each" : "Your first assessment is R500; repeats are R300",
+              isRepeat
+                ? "Repeat assessments are charged at R300 each"
+                : "Your first assessment is R500; repeats are R300",
             ].map((f) => (
               <li key={f} className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-primary" />
@@ -207,8 +226,8 @@ function Paywall({
             Already paid? Refresh access
           </Button>
           <p className="text-xs text-muted-foreground">
-            Payment is processed securely by our payments provider. Access unlocks as soon as the payment is
-            confirmed.
+            Payment is processed securely by our payments provider. Access unlocks as soon as the
+            payment is confirmed.
           </p>
         </CardContent>
       </Card>
@@ -220,7 +239,9 @@ function Paywall({
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {SECTIONS.map((s) => (
-              <Badge key={s.title} variant="secondary">{s.title}</Badge>
+              <Badge key={s.title} variant="secondary">
+                {s.title}
+              </Badge>
             ))}
           </CardContent>
         </Card>
@@ -228,7 +249,6 @@ function Paywall({
     </div>
   );
 }
-
 
 type SavedAssessment = {
   id: string;
@@ -341,7 +361,11 @@ function Assessment({ purchaseId }: { purchaseId: string }) {
               className="sm:max-w-sm"
             />
             <Button onClick={() => void save()} disabled={saving || loading}>
-              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
+              {saving ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Save className="mr-2 h-4 w-4" aria-hidden />
+              )}
               Save to my account
             </Button>
           </div>
@@ -355,7 +379,9 @@ function Assessment({ purchaseId }: { purchaseId: string }) {
             <Card key={section.title}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">{section.title}</CardTitle>
-                <CardDescription>{met} of {section.items.length} met</CardDescription>
+                <CardDescription>
+                  {met} of {section.items.length} met
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {section.items.map((item) => {
@@ -390,7 +416,9 @@ function Assessment({ purchaseId }: { purchaseId: string }) {
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading your history…
             </p>
           ) : history.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing saved yet — complete the checklist and save.</p>
+            <p className="text-sm text-muted-foreground">
+              Nothing saved yet — complete the checklist and save.
+            </p>
           ) : (
             history.map((h, i) => {
               const prev = history[i + 1];
@@ -402,7 +430,10 @@ function Assessment({ purchaseId }: { purchaseId: string }) {
                 >
                   <div className="min-w-0">
                     <p className="font-medium">
-                      {new Date(h.created_at).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}
+                      {new Date(h.created_at).toLocaleString("en-ZA", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
                     </p>
                     <p className="text-muted-foreground">
                       {h.items_met} of {h.items_total} met · {bandFor(h.score_pct)}
@@ -413,7 +444,9 @@ function Assessment({ purchaseId }: { purchaseId: string }) {
                     {change !== null && change !== 0 && (
                       <Badge variant="secondary">{change > 0 ? `+${change}` : change} pts</Badge>
                     )}
-                    <Badge variant={h.score_pct >= 85 ? "default" : "outline"}>{h.score_pct}%</Badge>
+                    <Badge variant={h.score_pct >= 85 ? "default" : "outline"}>
+                      {h.score_pct}%
+                    </Badge>
                     <Button size="sm" variant="ghost" onClick={() => setChecked(h.responses)}>
                       Load
                     </Button>
@@ -426,8 +459,8 @@ function Assessment({ purchaseId }: { purchaseId: string }) {
       </Card>
 
       <p className="text-xs text-muted-foreground">
-        Saved results are stored on your own account and are for your own consumption. They are not shared with
-        universities or bursary funders and carry no accreditation status.
+        Saved results are stored on your own account and are for your own consumption. They are not
+        shared with universities or bursary funders and carry no accreditation status.
       </p>
     </div>
   );
@@ -523,4 +556,3 @@ function Page() {
     </div>
   );
 }
-

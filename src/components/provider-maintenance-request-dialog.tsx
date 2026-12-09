@@ -11,12 +11,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 
 const CATEGORIES = [
-  "electrical", "plumbing", "hot_water", "cleaning", "waste",
-  "doors_windows", "appliances", "carpentry", "security", "ict", "other",
+  "electrical",
+  "plumbing",
+  "hot_water",
+  "cleaning",
+  "waste",
+  "doors_windows",
+  "appliances",
+  "carpentry",
+  "security",
+  "ict",
+  "other",
 ] as const;
 
 const ICT_SUBS = [
@@ -95,10 +110,16 @@ export function ProviderMaintenanceRequestDialog({
   });
 
   const reset = () => {
-    setAreaType("room"); setRoomId(""); setCommonArea("");
-    setCategory("other"); setPriority("medium");
-    setTitle(""); setDescription(""); setFiles([]);
-    setIctSub(""); setApPhoto(null);
+    setAreaType("room");
+    setRoomId("");
+    setCommonArea("");
+    setCategory("other");
+    setPriority("medium");
+    setTitle("");
+    setDescription("");
+    setFiles([]);
+    setIctSub("");
+    setApPhoto(null);
   };
 
   const submit = useMutation({
@@ -115,7 +136,8 @@ export function ProviderMaintenanceRequestDialog({
         const compressed = await compressImage(apPhoto);
         const ext = compressed.type === "image/webp" ? "webp" : "jpg";
         apPath = `reporter/${me.user?.id ?? "anon"}/ap-${crypto.randomUUID()}.${ext}`;
-        const up = await supabase.storage.from("maintenance-photos")
+        const up = await supabase.storage
+          .from("maintenance-photos")
           .upload(apPath, compressed, { contentType: compressed.type, upsert: false });
         if (up.error) throw new Error(`Access point photo upload failed: ${up.error.message}`);
       }
@@ -124,8 +146,8 @@ export function ProviderMaintenanceRequestDialog({
         .from("maintenance_requests")
         .insert({
           accommodation_id: accId,
-          room_id: areaType === "room" ? (roomId || null) : null,
-          common_area: areaType === "common_area" ? (commonArea || null) : null,
+          room_id: areaType === "room" ? roomId || null : null,
+          common_area: areaType === "common_area" ? commonArea || null : null,
           area_type: areaType,
           category,
           priority,
@@ -136,7 +158,7 @@ export function ProviderMaintenanceRequestDialog({
           reporter_name: reporterName.trim(),
           reporter_contact: reporterContact.trim() || null,
           ict_subcategory: category === "ict" ? ictSub || null : null,
-          speed_test_id: isInternet ? latestTest?.id ?? null : null,
+          speed_test_id: isInternet ? (latestTest?.id ?? null) : null,
           ap_photo_path: apPath,
           photo_paths: apPath ? [apPath] : [],
         } as never)
@@ -155,7 +177,10 @@ export function ProviderMaintenanceRequestDialog({
           const up = await supabase.storage
             .from("maintenance-photos")
             .upload(path, compressed, { contentType: compressed.type, upsert: false });
-          if (up.error) { toast.error(`Photo upload failed: ${up.error.message}`); continue; }
+          if (up.error) {
+            toast.error(`Photo upload failed: ${up.error.message}`);
+            continue;
+          }
           paths.push(path);
         }
         if (paths.length) {
@@ -191,7 +216,8 @@ export function ProviderMaintenanceRequestDialog({
         <DialogHeader>
           <DialogTitle>Log a maintenance request</DialogTitle>
           <DialogDescription>
-            Report an issue for one of your buildings, attach photos and track it from the maintenance table.
+            Report an issue for one of your buildings, attach photos and track it from the
+            maintenance table.
           </DialogDescription>
         </DialogHeader>
 
@@ -201,9 +227,16 @@ export function ProviderMaintenanceRequestDialog({
             <select
               className="mt-1 h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
               value={accId}
-              onChange={(e) => { setAccId(e.target.value); setRoomId(""); }}
+              onChange={(e) => {
+                setAccId(e.target.value);
+                setRoomId("");
+              }}
             >
-              {buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              {buildings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -229,7 +262,9 @@ export function ProviderMaintenanceRequestDialog({
               >
                 <option value="">Not room specific</option>
                 {(roomsQ.data ?? []).map((r) => (
-                  <option key={r.id} value={r.id}>{r.room_number}</option>
+                  <option key={r.id} value={r.id}>
+                    {r.room_number}
+                  </option>
                 ))}
               </select>
             </div>
@@ -252,7 +287,11 @@ export function ProviderMaintenanceRequestDialog({
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
-              {CATEGORIES.map((c) => <option key={c} value={c}>{label(c)}</option>)}
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {label(c)}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -265,7 +304,11 @@ export function ProviderMaintenanceRequestDialog({
                 onChange={(e) => setIctSub(e.target.value)}
               >
                 <option value="">Choose…</option>
-                {ICT_SUBS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                {ICT_SUBS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
               </select>
             </div>
           ) : null}
@@ -277,7 +320,11 @@ export function ProviderMaintenanceRequestDialog({
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
             >
-              {PRIORITIES.map((p) => <option key={p} value={p}>{label(p)}</option>)}
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {label(p)}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -285,7 +332,9 @@ export function ProviderMaintenanceRequestDialog({
             <div className="space-y-3 rounded-md border p-3 sm:col-span-2">
               <div>
                 <Label className="text-xs">1. Run a speed test</Label>
-                <p className="text-xs text-muted-foreground">Run it where the problem is. Your latest test is attached to this report.</p>
+                <p className="text-xs text-muted-foreground">
+                  Run it where the problem is. Your latest test is attached to this report.
+                </p>
               </div>
               {accId ? (
                 <SpeedTestRunner
@@ -295,24 +344,50 @@ export function ProviderMaintenanceRequestDialog({
                   testerRole="provider"
                   onSaved={() => void testsQ.refetch()}
                 />
-              ) : <p className="text-xs text-destructive">Choose a building first.</p>}
+              ) : (
+                <p className="text-xs text-destructive">Choose a building first.</p>
+              )}
               {latestTest ? (
-                <p className="text-xs text-success-ink">Attached: {latestTest.download_mbps} Mbps down · {new Date(latestTest.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}</p>
-              ) : <p className="text-xs text-muted-foreground">No speed test in the last 2 hours yet.</p>}
+                <p className="text-xs text-success-ink">
+                  Attached: {latestTest.download_mbps} Mbps down ·{" "}
+                  {new Date(latestTest.created_at).toLocaleString("en-ZA", {
+                    timeZone: "Africa/Johannesburg",
+                  })}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  No speed test in the last 2 hours yet.
+                </p>
+              )}
               <div>
                 <Label className="text-xs">2. Photo of the affected access point (AP)</Label>
                 <div className="mt-1">
-                  <StampedCameraButton context="Wi-Fi access point" accommodationId={accId || null} label={apPhoto ? "Retake photo" : "Take photo"}
-                    onCapture={(f) => setApPhoto(f[0] ?? null)} />
+                  <StampedCameraButton
+                    context="Wi-Fi access point"
+                    accommodationId={accId || null}
+                    label={apPhoto ? "Retake photo" : "Take photo"}
+                    onCapture={(f) => setApPhoto(f[0] ?? null)}
+                  />
                 </div>
-                {apPhoto ? <img src={URL.createObjectURL(apPhoto)} alt="Access point" className="mt-2 h-20 w-20 rounded border object-cover" /> : null}
+                {apPhoto ? (
+                  <img
+                    src={URL.createObjectURL(apPhoto)}
+                    alt="Access point"
+                    className="mt-2 h-20 w-20 rounded border object-cover"
+                  />
+                ) : null}
               </div>
             </div>
           ) : null}
 
           <div className="sm:col-span-2">
             <Label className="text-xs">Issue title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} placeholder="e.g. Geyser leaking in room 12A" />
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={150}
+              placeholder="e.g. Geyser leaking in room 12A"
+            />
           </div>
 
           <div className="sm:col-span-2">
@@ -328,20 +403,39 @@ export function ProviderMaintenanceRequestDialog({
 
           <div>
             <Label className="text-xs">Reported by</Label>
-            <Input value={reporterName} onChange={(e) => setReporterName(e.target.value)} maxLength={120} placeholder="Full name" />
+            <Input
+              value={reporterName}
+              onChange={(e) => setReporterName(e.target.value)}
+              maxLength={120}
+              placeholder="Full name"
+            />
           </div>
 
           <div>
             <Label className="text-xs">Contact (email or phone)</Label>
-            <Input value={reporterContact} onChange={(e) => setReporterContact(e.target.value)} maxLength={120} placeholder="Optional" />
+            <Input
+              value={reporterContact}
+              onChange={(e) => setReporterContact(e.target.value)}
+              maxLength={120}
+              placeholder="Optional"
+            />
           </div>
 
           <div className="sm:col-span-2">
-            <Label className="flex items-center gap-2 text-xs"><Upload className="h-3.5 w-3.5" /> Supporting photos</Label>
+            <Label className="flex items-center gap-2 text-xs">
+              <Upload className="h-3.5 w-3.5" /> Supporting photos
+            </Label>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <StampedCameraButton multiple context="Maintenance" accommodationId={accId || null} onCapture={(f) => setFiles((prev) => [...prev, ...f].slice(0, 12))} />
+              <StampedCameraButton
+                multiple
+                context="Maintenance"
+                accommodationId={accId || null}
+                onCapture={(f) => setFiles((prev) => [...prev, ...f].slice(0, 12))}
+              />
               {files.length > 0 && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setFiles([])}>Clear</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setFiles([])}>
+                  Clear
+                </Button>
               )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -352,7 +446,9 @@ export function ProviderMaintenanceRequestDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
           <Button disabled={submit.isPending} onClick={() => submit.mutate()}>
             {submit.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
             Submit request

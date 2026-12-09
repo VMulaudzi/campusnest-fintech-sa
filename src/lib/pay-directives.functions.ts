@@ -9,7 +9,7 @@ export const funderDirectRelease = createServerFn({ method: "POST" })
   .inputValidator((data: { authorizationId: string; reason: string }) => data)
   .handler(async ({ data, context }) => {
     const { directRelease } = await import("@/lib/pay-directives.server");
-    return directRelease(context as any, data);
+    return directRelease(context, data);
   });
 
 export const createPayQrCode = createServerFn({ method: "POST" })
@@ -17,7 +17,7 @@ export const createPayQrCode = createServerFn({ method: "POST" })
   .inputValidator((data: { authorizationId: string }) => data)
   .handler(async ({ data, context }): Promise<QrRequest> => {
     const { issueQrCode } = await import("@/lib/pay-directives.server");
-    return issueQrCode(context as any, data.authorizationId);
+    return issueQrCode(context, data.authorizationId);
   });
 
 export const readPayQrCode = createServerFn({ method: "POST" })
@@ -25,7 +25,7 @@ export const readPayQrCode = createServerFn({ method: "POST" })
   .inputValidator((data: { token: string }) => data)
   .handler(async ({ data, context }): Promise<QrRequest> => {
     const { readQrRequest } = await import("@/lib/pay-directives.server");
-    return readQrRequest(context as any, data.token);
+    return readQrRequest(context, data.token);
   });
 
 export const confirmPayQrCode = createServerFn({ method: "POST" })
@@ -33,5 +33,5 @@ export const confirmPayQrCode = createServerFn({ method: "POST" })
   .inputValidator((data: { token: string }) => data)
   .handler(async ({ data, context }) => {
     const { confirmQrRequest } = await import("@/lib/pay-directives.server");
-    return confirmQrRequest(context as any, data.token);
+    return confirmQrRequest(context, data.token);
   });

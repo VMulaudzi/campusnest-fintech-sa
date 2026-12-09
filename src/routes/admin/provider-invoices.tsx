@@ -3,8 +3,21 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -16,7 +29,10 @@ export const Route = createFileRoute("/admin/provider-invoices")({
   head: () => ({
     meta: [
       { title: "Service provider invoices — Grow-Link Admin" },
-      { name: "description", content: "Track and pay maintenance invoices raised for service providers." },
+      {
+        name: "description",
+        content: "Track and pay maintenance invoices raised for service providers.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -52,7 +68,9 @@ function Page() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("provider_invoices")
-        .select("id, reference, issue_date, due_date, subtotal, vat_amount, total, amount_paid, status, notes, service_providers(name, trade), accommodations(name)")
+        .select(
+          "id, reference, issue_date, due_date, subtotal, vat_amount, total, amount_paid, status, notes, service_providers(name, trade), accommodations(name)",
+        )
         .order("issue_date", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as Row[];
@@ -62,7 +80,8 @@ function Page() {
   const rows = (q.data ?? []).filter((r) => {
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
     if (!search.trim()) return true;
-    const hay = `${r.reference} ${r.service_providers?.name ?? ""} ${r.accommodations?.name ?? ""} ${r.notes ?? ""}`.toLowerCase();
+    const hay =
+      `${r.reference} ${r.service_providers?.name ?? ""} ${r.accommodations?.name ?? ""} ${r.notes ?? ""}`.toLowerCase();
     return hay.includes(search.trim().toLowerCase());
   });
 
@@ -103,26 +122,38 @@ function Page() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-44">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
-            {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            {STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>
+                {s}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <div className="ml-auto flex items-center gap-2">
           <Badge variant="outline">Outstanding: {money(totalDue)}</Badge>
-          <Button variant="outline" size="sm" onClick={() => downloadCSV("provider-invoices", rows, cols)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => downloadCSV("provider-invoices", rows, cols)}
+          >
             <FileSpreadsheet className="mr-2 h-4 w-4" /> CSV
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void downloadPDF("provider-invoices", "Service provider invoices", rows, cols, {
-              kpis: [
-                { label: "Invoices", value: String(rows.length) },
-                { label: "Outstanding", value: money(totalDue) },
-              ],
-            })}
+            onClick={() =>
+              void downloadPDF("provider-invoices", "Service provider invoices", rows, cols, {
+                kpis: [
+                  { label: "Invoices", value: String(rows.length) },
+                  { label: "Outstanding", value: money(totalDue) },
+                ],
+              })
+            }
           >
             <Download className="mr-2 h-4 w-4" /> PDF
           </Button>
@@ -146,35 +177,53 @@ function Page() {
           </TableHeader>
           <TableBody>
             {q.isLoading ? (
-              <TableRow><TableCell colSpan={9} className="text-center text-sm text-muted-foreground">Loading…</TableCell></TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow><TableCell colSpan={9} className="text-center text-sm text-muted-foreground">No provider invoices yet. Generate one from a completed maintenance job.</TableCell></TableRow>
-            ) : rows.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell className="font-medium">{r.reference}</TableCell>
-                <TableCell>
-                  <div className="text-sm">{r.service_providers?.name ?? "—"}</div>
-                  <div className="text-xs text-muted-foreground">{r.service_providers?.trade ?? ""}</div>
-                </TableCell>
-                <TableCell>
-                  <div className="text-sm">{r.accommodations?.name ?? "—"}</div>
-                  <div className="text-xs text-muted-foreground">{r.notes ?? ""}</div>
-                </TableCell>
-                <TableCell className="text-xs">{r.issue_date}</TableCell>
-                <TableCell className="text-xs">{r.due_date}</TableCell>
-                <TableCell className="text-right">{money(r.subtotal)}</TableCell>
-                <TableCell className="text-right">{money(r.vat_amount)}</TableCell>
-                <TableCell className="text-right font-medium">{money(r.total)}</TableCell>
-                <TableCell>
-                  <Select value={r.status} onValueChange={(v) => setStatus(r.id, v)}>
-                    <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+              <TableRow>
+                <TableCell colSpan={9} className="text-center text-sm text-muted-foreground">
+                  Loading…
                 </TableCell>
               </TableRow>
-            ))}
+            ) : rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={9} className="text-center text-sm text-muted-foreground">
+                  No provider invoices yet. Generate one from a completed maintenance job.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="font-medium">{r.reference}</TableCell>
+                  <TableCell>
+                    <div className="text-sm">{r.service_providers?.name ?? "—"}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {r.service_providers?.trade ?? ""}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-sm">{r.accommodations?.name ?? "—"}</div>
+                    <div className="text-xs text-muted-foreground">{r.notes ?? ""}</div>
+                  </TableCell>
+                  <TableCell className="text-xs">{r.issue_date}</TableCell>
+                  <TableCell className="text-xs">{r.due_date}</TableCell>
+                  <TableCell className="text-right">{money(r.subtotal)}</TableCell>
+                  <TableCell className="text-right">{money(r.vat_amount)}</TableCell>
+                  <TableCell className="text-right font-medium">{money(r.total)}</TableCell>
+                  <TableCell>
+                    <Select value={r.status} onValueChange={(v) => setStatus(r.id, v)}>
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUSES.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {s}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>

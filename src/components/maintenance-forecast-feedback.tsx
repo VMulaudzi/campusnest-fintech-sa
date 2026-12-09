@@ -5,7 +5,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2, Target, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -32,7 +38,10 @@ type FeedbackRow = {
   recorded_by: string;
 };
 
-const OUTCOMES: Record<string, { label: string; variant: "default" | "secondary" | "outline" | "destructive" }> = {
+const OUTCOMES: Record<
+  string,
+  { label: string; variant: "default" | "secondary" | "outline" | "destructive" }
+> = {
   escalated: { label: "Escalated as flagged", variant: "destructive" },
   partly: { label: "Partly escalated", variant: "secondary" },
   not_escalated: { label: "Did not escalate", variant: "outline" },
@@ -70,15 +79,23 @@ export function MaintenanceForecastFeedback({
     },
   });
 
-  const rows = feedback.data ?? [];
+  const rows = useMemo(() => feedback.data ?? [], [feedback.data]);
 
   const accuracy = useMemo(() => {
     const scored = rows.filter((r) => r.outcome !== "too_early");
     const hits = scored.filter((r) => r.outcome === "escalated").length;
     const partial = scored.filter((r) => r.outcome === "partly").length;
     const misses = scored.filter((r) => r.outcome === "not_escalated").length;
-    const rate = scored.length === 0 ? null : Math.round(((hits + partial * 0.5) / scored.length) * 100);
-    return { scored: scored.length, hits, partial, misses, rate, pending: rows.length - scored.length };
+    const rate =
+      scored.length === 0 ? null : Math.round(((hits + partial * 0.5) / scored.length) * 100);
+    return {
+      scored: scored.length,
+      hits,
+      partial,
+      misses,
+      rate,
+      pending: rows.length - scored.length,
+    };
   }, [rows]);
 
   const save = useMutation({
@@ -126,14 +143,17 @@ export function MaintenanceForecastFeedback({
       <CardHeader>
         <CardTitle className="text-base">Forecast accuracy feedback</CardTitle>
         <CardDescription>
-          Record whether each flagged high-demand location actually escalated, so accuracy can be tracked over time.
+          Record whether each flagged high-demand location actually escalated, so accuracy can be
+          tracked over time.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="rounded-md border p-3">
             <p className="text-xs uppercase text-muted-foreground">Accuracy</p>
-            <p className="mt-1 text-2xl font-semibold">{accuracy.rate === null ? "—" : `${accuracy.rate}%`}</p>
+            <p className="mt-1 text-2xl font-semibold">
+              {accuracy.rate === null ? "—" : `${accuracy.rate}%`}
+            </p>
             <p className="text-xs text-muted-foreground">{accuracy.scored} scored reviews</p>
           </div>
           <div className="rounded-md border p-3">
@@ -228,24 +248,43 @@ export function MaintenanceForecastFeedback({
                 <caption className="sr-only">Recorded forecast outcomes</caption>
                 <thead>
                   <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                    <th scope="col" className="py-2 pr-3">Location</th>
-                    <th scope="col" className="py-2 pr-3">Building</th>
-                    <th scope="col" className="py-2 pr-3">Flagged score</th>
-                    <th scope="col" className="py-2 pr-3">Outcome</th>
-                    <th scope="col" className="py-2 pr-3">Notes</th>
-                    <th scope="col" className="py-2 pr-3">Recorded</th>
-                    <th scope="col" className="py-2"><span className="sr-only">Actions</span></th>
+                    <th scope="col" className="py-2 pr-3">
+                      Location
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Building
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Flagged score
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Outcome
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Notes
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Recorded
+                    </th>
+                    <th scope="col" className="py-2">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => {
-                    const o = OUTCOMES[r.outcome] ?? { label: r.outcome, variant: "outline" as const };
+                    const o = OUTCOMES[r.outcome] ?? {
+                      label: r.outcome,
+                      variant: "outline" as const,
+                    };
                     return (
                       <tr key={r.id} className="border-b last:border-0">
                         <td className="py-2 pr-3 font-medium">
                           {TYPE_LABEL[r.target_type] ?? r.target_type} · {r.target_label}
                         </td>
-                        <td className="py-2 pr-3 text-muted-foreground">{r.building_label || "—"}</td>
+                        <td className="py-2 pr-3 text-muted-foreground">
+                          {r.building_label || "—"}
+                        </td>
                         <td className="py-2 pr-3">{r.predicted_score}</td>
                         <td className="py-2 pr-3">
                           <Badge variant={o.variant}>{o.label}</Badge>

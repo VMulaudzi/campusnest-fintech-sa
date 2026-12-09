@@ -1,10 +1,10 @@
 /**
- * Security regression test — residence (accommodation) photo exposure.
+ * Security regression test — authenticated access to residence photos.
  *
  * Guards the fix for "accommodation_photos_public_regardless_of_status":
- * photos of a residence must only be reachable by the public while that
- * residence is accredited. Everything else (draft / pending / rejected) is
- * restricted to the owning provider and housing staff.
+ * photos of a residence are reachable by signed-in users only while that
+ * residence has a current approved accreditation. Everything else (draft /
+ * pending / rejected) is restricted to the owning provider and housing staff.
  *
  * Fixtures (service role, torn down at the end):
  *   - residence A  — accredited, owned by provider A, 1 photo object
@@ -12,8 +12,8 @@
  *
  * Asserted:
  *   bucket      — accommodation-photos is private (no public URL reads)
- *   anon        — may read A's row + A's photo object, blocked on B's row and
- *                 B's photo object (list + signed URL + direct download)
+ *   anon        — cannot read either residence row or photo object
+ *   student     — may read A's accredited photo; blocked on B's photo object
  *   provider B  — may read its OWN draft residence photo (owner path works)
  *   provider A  — may NOT read provider B's draft residence photo
  *   student     — unrelated authenticated user cannot read B's photo
@@ -101,6 +101,16 @@ async function makeResidence(opts: {
   const id = data.id as string;
   cleanup.push(() => admin.from("accommodations").delete().eq("id", id));
 
+  if (opts.status === "accredited") {
+    const { data: application, error: appError } = await admin
+      .from("accreditation_applications")
+      .insert({ accommodation_id: id, status: "accredited", pass_status: "accredit" } as never)
+      .select("id")
+      .single();
+    if (appError) throw appError;
+    cleanup.push(() => admin.from("accreditation_applications").delete().eq("id", application.id));
+  }
+
   const path = `${id}/photo-${stamp}.txt`;
   const { error: upErr } = await admin.storage
     .from(BUCKET)
@@ -108,7 +118,10 @@ async function makeResidence(opts: {
   if (upErr) throw upErr;
   cleanup.push(() => admin.storage.from(BUCKET).remove([path]));
 
-  await admin.from("accommodations").update({ photos: [path] }).eq("id", id);
+  await admin
+    .from("accommodations")
+    .update({ photos: [path] })
+    .eq("id", id);
   return { id, path };
 }
 
@@ -143,7 +156,11 @@ async function main() {
   // ---- bucket must stay private -------------------------------------------
   const { data: buckets } = await admin.storage.listBuckets();
   const bucket = buckets?.find((b) => b.name === BUCKET);
-  check("accommodation-photos bucket is private", bucket?.public === false, `public=${bucket?.public}`);
+  check(
+    "accommodation-photos bucket is private",
+    bucket?.public === false,
+    `public=${bucket?.public}`,
+  );
 
   const publicUrl = admin.storage.from(BUCKET).getPublicUrl(accredited.path).data.publicUrl;
   const publicRes = await fetch(publicUrl);
@@ -157,23 +174,29 @@ async function main() {
   const anon = anonClient();
 
   const { data: anonAccRow } = await anon
-    .from("accommodations")
+    .from("accommodations_public")
     .select("id, photos")
     .eq("id", accredited.id)
     .maybeSingle();
-  check("anon reads the accredited residence row", !!anonAccRow, "row hidden");
+  check("anon cannot read the accredited residence row", !anonAccRow, "row visible");
 
   const { data: anonDraftRow } = await anon
-    .from("accommodations")
+    .from("accommodations_public")
     .select("id, photos")
     .eq("id", draft.id)
     .maybeSingle();
   check("anon cannot read the non-accredited residence row", !anonDraftRow);
 
-  check("anon downloads an accredited residence photo", await canDownload(anon, accredited.path));
-  check("anon can sign an accredited residence photo", await canSign(anon, accredited.path));
+  check(
+    "anon cannot download an accredited residence photo",
+    !(await canDownload(anon, accredited.path)),
+  );
+  check("anon cannot sign an accredited residence photo", !(await canSign(anon, accredited.path)));
 
-  check("anon cannot download a non-accredited residence photo", !(await canDownload(anon, draft.path)));
+  check(
+    "anon cannot download a non-accredited residence photo",
+    !(await canDownload(anon, draft.path)),
+  );
   check("anon cannot sign a non-accredited residence photo", !(await canSign(anon, draft.path)));
 
   const { data: anonList } = await anon.storage.from(BUCKET).list(draft.id);
@@ -197,15 +220,14 @@ async function main() {
     await canDownload(student.client, accredited.path),
   );
 
-  // ---- accreditation downgrade must revoke public photo access -------------
+  // ---- accreditation downgrade must revoke signed-in photo access ----------
   await admin
     .from("accommodations")
     .update({ accreditation_status: "draft" })
     .eq("id", accredited.id);
-  const anon2 = anonClient();
   check(
     "photo access is revoked as soon as accreditation is withdrawn",
-    !(await canDownload(anon2, accredited.path)),
+    !(await canDownload(student.client, accredited.path)),
   );
   await admin
     .from("accommodations")
@@ -213,13 +235,17 @@ async function main() {
     .eq("id", accredited.id);
   check(
     "photo access returns when accreditation is restored",
-    await canDownload(anonClient(), accredited.path),
+    await canDownload(student.client, accredited.path),
   );
 }
 
 main()
   .catch((err) => {
-    check("suite ran without unexpected errors", false, err instanceof Error ? err.message : String(err));
+    check(
+      "suite ran without unexpected errors",
+      false,
+      err instanceof Error ? err.message : String(err),
+    );
   })
   .finally(async () => {
     for (const fn of cleanup.reverse()) {

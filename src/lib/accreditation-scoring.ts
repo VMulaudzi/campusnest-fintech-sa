@@ -10,15 +10,30 @@
  */
 import type { ItemStatus } from "@/lib/accreditation-ratios";
 
-export type AreaWeight = { category: string; label: string | null; weight: number; is_gate: boolean; sort_order: number };
+export type AreaWeight = {
+  category: string;
+  label: string | null;
+  weight: number;
+  is_gate: boolean;
+  sort_order: number;
+};
 export type PassStatus = "accredit" | "conditional" | "reject";
 
 /** One area of the score card, as stored in accreditation_applications.section_scores. */
 export type AreaResult = {
-  code: string; name: string; weight: number; is_mandatory?: boolean;
-  scored: number; max: number; percent: number;
-  criteria_scored: number; criteria_total: number;
-  met?: number; not_met?: number; pending?: number; na?: number;
+  code: string;
+  name: string;
+  weight: number;
+  is_mandatory?: boolean;
+  scored: number;
+  max: number;
+  percent: number;
+  criteria_scored: number;
+  criteria_total: number;
+  met?: number;
+  not_met?: number;
+  pending?: number;
+  na?: number;
 };
 
 export const DEFAULT_AREA_WEIGHT = 5;
@@ -30,13 +45,26 @@ export const ITEM_RESULT: Record<ItemStatus, { label: string; points: string }> 
   not_applicable: { label: "N/A", points: "—" },
 };
 
-export function areaPercent(statuses: ItemStatus[]): { met: number; applicable: number; percent: number } {
+export function areaPercent(statuses: ItemStatus[]): {
+  met: number;
+  applicable: number;
+  percent: number;
+} {
   const applicable = statuses.filter((s) => s !== "not_applicable").length;
   const met = statuses.filter((s) => s === "compliant").length;
-  return { met, applicable, percent: applicable > 0 ? Math.round((met / applicable) * 10000) / 100 : 0 };
+  return {
+    met,
+    applicable,
+    percent: applicable > 0 ? Math.round((met / applicable) * 10000) / 100 : 0,
+  };
 }
 
-export function passStatusFor(total: number, mandatoryMissing: boolean, pass: number, conditional: number): { status: PassStatus; stars: number | null } {
+export function passStatusFor(
+  total: number,
+  mandatoryMissing: boolean,
+  pass: number,
+  conditional: number,
+): { status: PassStatus; stars: number | null } {
   if (mandatoryMissing) return { status: "reject", stars: null };
   if (total >= pass) return { status: "accredit", stars: 3 };
   if (total >= conditional) return { status: "conditional", stars: 2 };
@@ -48,18 +76,31 @@ export function scoreChecklist(
   items: { category: string; status: ItemStatus }[],
   weights: AreaWeight[],
   opts: { mandatoryMissing: boolean; pass: number; conditional: number },
-): { total: number; status: PassStatus; stars: number | null; areas: { category: string; percent: number; weight: number; gate: boolean }[] } {
+): {
+  total: number;
+  status: PassStatus;
+  stars: number | null;
+  areas: { category: string; percent: number; weight: number; gate: boolean }[];
+} {
   const byCat = new Map<string, ItemStatus[]>();
   for (const i of items) byCat.set(i.category, [...(byCat.get(i.category) ?? []), i.status]);
-  let sum = 0, wTotal = 0;
+  let sum = 0,
+    wTotal = 0;
   const areas = [...byCat.entries()].map(([category, statuses]) => {
     const w = weights.find((x) => x.category === category);
     const weight = w ? Number(w.weight) : DEFAULT_AREA_WEIGHT;
     const gate = w?.is_gate ?? false;
     const { applicable, percent } = areaPercent(statuses);
-    if (!gate && weight > 0 && applicable > 0) { sum += percent * weight; wTotal += weight; }
+    if (!gate && weight > 0 && applicable > 0) {
+      sum += percent * weight;
+      wTotal += weight;
+    }
     return { category, percent, weight, gate };
   });
   const total = wTotal > 0 ? Math.round((sum / wTotal) * 100) / 100 : 0;
-  return { total, ...passStatusFor(total, opts.mandatoryMissing, opts.pass, opts.conditional), areas };
+  return {
+    total,
+    ...passStatusFor(total, opts.mandatoryMissing, opts.pass, opts.conditional),
+    areas,
+  };
 }

@@ -19,7 +19,9 @@ export const getDigestSettings = createServerFn({ method: "POST" })
   .handler(async ({ context }): Promise<DigestSettingsDTO> => {
     const { data } = await context.supabase
       .from("maintenance_digest_settings")
-      .select("frequency, email_enabled, in_app_enabled, extra_recipients, window_months, last_sent_at, next_due_at")
+      .select(
+        "frequency, email_enabled, in_app_enabled, extra_recipients, window_months, last_sent_at, next_due_at",
+      )
       .eq("owner_user_id", context.userId)
       .maybeSingle();
     return {
@@ -44,7 +46,9 @@ export const saveDigestSettings = createServerFn({ method: "POST" })
       extraRecipients: string[];
       windowMonths: number;
     }) => {
-      const frequency = ["off", "weekly", "monthly"].includes(data.frequency) ? data.frequency : "off";
+      const frequency = ["off", "weekly", "monthly"].includes(data.frequency)
+        ? data.frequency
+        : "off";
       const recipients = (data.extraRecipients ?? [])
         .map((r) => String(r).trim().toLowerCase())
         .filter((r) => EMAIL_RE.test(r))
@@ -83,7 +87,9 @@ export const sendDigestNow = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { data: setting } = await context.supabase
       .from("maintenance_digest_settings")
-      .select("id, owner_user_id, frequency, email_enabled, in_app_enabled, extra_recipients, window_months")
+      .select(
+        "id, owner_user_id, frequency, email_enabled, in_app_enabled, extra_recipients, window_months",
+      )
       .eq("owner_user_id", context.userId)
       .maybeSingle();
     if (!setting) throw new Error("Save your digest preferences first.");
@@ -117,7 +123,9 @@ export const listDigestRuns = createServerFn({ method: "POST" })
   .handler(async ({ context }): Promise<DigestRun[]> => {
     const { data, error } = await context.supabase
       .from("maintenance_digest_runs")
-      .select("id, created_at, buildings_covered, open_issues, recipients, channel, status, summary, error")
+      .select(
+        "id, created_at, buildings_covered, open_issues, recipients, channel, status, summary, error",
+      )
       .eq("owner_user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(10);

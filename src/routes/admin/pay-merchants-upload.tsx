@@ -80,7 +80,10 @@ function Page() {
       const wb = XLSX.read(buf, { type: "array" });
       const sheet = wb.Sheets[wb.SheetNames[0]!];
       if (!sheet) throw new Error("That file has no sheets.");
-      const records = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: false });
+      const records = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
+        defval: "",
+        raw: false,
+      });
       const mapped = records.map((rec, i) => mapMerchantRecord(rec, i + 2));
       setRows(mapped);
       setFileName(file.name);
@@ -96,7 +99,7 @@ function Page() {
     const data = merchantTemplateRows();
     const aoa: (string | number | null)[][] = [
       [...MERCHANT_HEADERS],
-      ...data.map((r) => MERCHANT_HEADERS.map((h) => ((r as any)[h] ?? "") as string | number)),
+      ...data.map((row) => MERCHANT_HEADERS.map((header) => row[header] ?? "")),
     ];
     saveSheet(aoa, "grow-link-merchant-upload.xlsx", "Merchants");
   }
@@ -163,7 +166,9 @@ function Page() {
             <div className="flex flex-wrap gap-2">
               <Badge className="bg-success-soft text-success-ink">{preview.ready} ready</Badge>
               <Badge className="bg-warning-soft text-warning">{preview.warned} with warnings</Badge>
-              <Badge className="bg-destructive-soft text-destructive-soft-foreground">{preview.blocked} blocked</Badge>
+              <Badge className="bg-destructive-soft text-destructive-soft-foreground">
+                {preview.blocked} blocked
+              </Badge>
               <Badge variant="outline">{preview.total} rows</Badge>
             </div>
 
@@ -196,12 +201,16 @@ function Page() {
                       <td className="py-2 pr-3 text-xs">{r.residence ?? "—"}</td>
                       <td className="py-2 pr-3 text-xs">
                         {r.contact ?? "—"}
-                        {r.contactSource ? <div className="text-muted-foreground">{r.contactSource}</div> : null}
+                        {r.contactSource ? (
+                          <div className="text-muted-foreground">{r.contactSource}</div>
+                        ) : null}
                       </td>
                       <td className="py-2 pr-3 text-xs">{r.bankSummary}</td>
                       <td className="py-2 pr-3 text-xs">
                         {r.action}
-                        {r.matchedOn ? <div className="text-muted-foreground">matched on {r.matchedOn}</div> : null}
+                        {r.matchedOn ? (
+                          <div className="text-muted-foreground">matched on {r.matchedOn}</div>
+                        ) : null}
                       </td>
                       <td className="py-2 text-xs">
                         {r.errors.length === 0 && r.warnings.length === 0 && (
@@ -212,13 +221,17 @@ function Page() {
                         {r.errors.map((e, i) => (
                           <div key={`e${i}`} className="flex items-start gap-1 text-destructive">
                             <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            <span><strong>{e.field}:</strong> {e.message}</span>
+                            <span>
+                              <strong>{e.field}:</strong> {e.message}
+                            </span>
                           </div>
                         ))}
                         {r.warnings.map((w, i) => (
                           <div key={`w${i}`} className="flex items-start gap-1 text-warning">
                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            <span><strong>{w.field}:</strong> {w.message}</span>
+                            <span>
+                              <strong>{w.field}:</strong> {w.message}
+                            </span>
                           </div>
                         ))}
                       </td>
@@ -232,7 +245,9 @@ function Page() {
               disabled={preview.blocked === preview.total || applyMutation.isPending}
               onClick={() => applyMutation.mutate()}
             >
-              {applyMutation.isPending ? "Importing…" : `Import ${preview.total - preview.blocked} merchant(s)`}
+              {applyMutation.isPending
+                ? "Importing…"
+                : `Import ${preview.total - preview.blocked} merchant(s)`}
             </Button>
           </CardContent>
         </Card>
@@ -245,12 +260,15 @@ function Page() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p>
-              {applied.created} merchant(s) created, {applied.updated} updated, {applied.skipped} skipped.
+              {applied.created} merchant(s) created, {applied.updated} updated, {applied.skipped}{" "}
+              skipped.
             </p>
             {applied.errors.length > 0 && (
               <ul className="list-disc pl-5 text-muted-foreground">
                 {applied.errors.slice(0, 20).map((e, i) => (
-                  <li key={i}>Row {e.row} — {e.field}: {e.message}</li>
+                  <li key={i}>
+                    Row {e.row} — {e.field}: {e.message}
+                  </li>
                 ))}
               </ul>
             )}

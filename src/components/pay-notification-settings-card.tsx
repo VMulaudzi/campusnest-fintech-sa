@@ -8,7 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import {
@@ -31,6 +37,8 @@ const PREVIEW = {
   status: "Awaiting your approval",
   category: "Accommodation",
 };
+const isPayEventType = (value: string): value is PayEventType =>
+  PAY_EVENTS.some((option) => option.value === value);
 
 export function PayNotificationSettingsCard({
   audience = "both",
@@ -48,7 +56,10 @@ export function PayNotificationSettingsCard({
   const prefsQ = usePayNotificationPrefs(userId);
 
   const events = useMemo(
-    () => PAY_EVENTS.filter((e) => audience === "both" || e.audience === "both" || e.audience === audience),
+    () =>
+      PAY_EVENTS.filter(
+        (e) => audience === "both" || e.audience === "both" || e.audience === audience,
+      ),
     [audience],
   );
 
@@ -68,7 +79,7 @@ export function PayNotificationSettingsCard({
       if (!draft.email && !draft.sms && !draft.in_portal) {
         throw new Error("Keep at least one channel switched on for this event.");
       }
-      const { error } = await (supabase as any).from("pay_notification_prefs").upsert(
+      const { error } = await supabase.from("pay_notification_prefs").upsert(
         {
           user_id: userId,
           event_type: event,
@@ -111,11 +122,20 @@ export function PayNotificationSettingsCard({
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="pay-notify-event">Release event</Label>
-            <Select value={event} onValueChange={(v) => setEvent(v as PayEventType)}>
-              <SelectTrigger id="pay-notify-event"><SelectValue /></SelectTrigger>
+            <Select
+              value={event}
+              onValueChange={(value) => {
+                if (isPayEventType(value)) setEvent(value);
+              }}
+            >
+              <SelectTrigger id="pay-notify-event">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 {events.map((e) => (
-                  <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                  <SelectItem key={e.value} value={e.value}>
+                    {e.label}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -123,13 +143,17 @@ export function PayNotificationSettingsCard({
           </div>
 
           <div className="space-y-3 rounded-md border p-3">
-            {([
-              ["in_portal", "In-portal notice"],
-              ["email", "Email"],
-              ["sms", "SMS"],
-            ] as const).map(([key, label]) => (
+            {(
+              [
+                ["in_portal", "In-portal notice"],
+                ["email", "Email"],
+                ["sms", "SMS"],
+              ] as const
+            ).map(([key, label]) => (
               <div key={key} className="flex items-center justify-between gap-4">
-                <Label htmlFor={`pay-notify-${key}`} className="font-normal">{label}</Label>
+                <Label htmlFor={`pay-notify-${key}`} className="font-normal">
+                  {label}
+                </Label>
                 <Switch
                   id={`pay-notify-${key}`}
                   checked={draft[key]}
@@ -153,14 +177,17 @@ export function PayNotificationSettingsCard({
             <div className="flex items-center justify-between">
               <Label htmlFor="pay-notify-body">Email / notice message</Label>
               <Button
-                type="button" variant="ghost" size="sm"
+                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setDraft((d) => ({ ...d, email_body_template: def.defaults.body }))}
               >
                 <RotateCcw className="h-3.5 w-3.5 mr-1" /> Load sample
               </Button>
             </div>
             <Textarea
-              id="pay-notify-body" rows={8}
+              id="pay-notify-body"
+              rows={8}
               value={draft.email_body_template ?? ""}
               onChange={(e) => setDraft((d) => ({ ...d, email_body_template: e.target.value }))}
               placeholder={def.defaults.body}
@@ -170,7 +197,8 @@ export function PayNotificationSettingsCard({
           <div className="space-y-1.5">
             <Label htmlFor="pay-notify-sms">SMS message</Label>
             <Textarea
-              id="pay-notify-sms" rows={3}
+              id="pay-notify-sms"
+              rows={3}
               value={draft.sms_body_template ?? ""}
               onChange={(e) => setDraft((d) => ({ ...d, sms_body_template: e.target.value }))}
               placeholder={def.defaults.sms}
@@ -181,13 +209,21 @@ export function PayNotificationSettingsCard({
             <Label>Available placeholders</Label>
             <div className="flex flex-wrap gap-1.5">
               {PAY_TEMPLATE_PLACEHOLDERS.map((p) => (
-                <Badge key={p} variant="outline" className="font-mono text-[11px]">{`{{${p}}}`}</Badge>
+                <Badge
+                  key={p}
+                  variant="outline"
+                  className="font-mono text-[11px]"
+                >{`{{${p}}}`}</Badge>
               ))}
             </div>
           </div>
 
           <Button onClick={() => save.mutate()} disabled={save.isPending || !userId}>
-            {save.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+            {save.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
             Save settings
           </Button>
         </CardContent>
@@ -200,18 +236,28 @@ export function PayNotificationSettingsCard({
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">Email / in-portal notice</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
+              Email / in-portal notice
+            </p>
             {draft.email || draft.in_portal ? (
               <div className="rounded-md border p-3 text-sm">
                 <p className="font-medium">
-                  {renderPayTemplate(draft.email_subject_template?.trim() || def.defaults.subject, PREVIEW)}
+                  {renderPayTemplate(
+                    draft.email_subject_template?.trim() || def.defaults.subject,
+                    PREVIEW,
+                  )}
                 </p>
                 <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-muted-foreground">
-                  {renderPayTemplate(draft.email_body_template?.trim() || def.defaults.body, PREVIEW)}
+                  {renderPayTemplate(
+                    draft.email_body_template?.trim() || def.defaults.body,
+                    PREVIEW,
+                  )}
                 </pre>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Email and in-portal notices are switched off for this event.</p>
+              <p className="text-sm text-muted-foreground">
+                Email and in-portal notices are switched off for this event.
+              </p>
             )}
           </div>
           <div>

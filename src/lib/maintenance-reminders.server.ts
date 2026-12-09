@@ -32,8 +32,10 @@ const stageFor = (dueAt: string, now: Date): ReminderStage | null => {
 };
 
 const stageLabel = (stage: ReminderStage, dueAt: string) => {
-  if (stage === "overdue") return `This job is now OVERDUE (due ${formatDue(dueAt)}) and is still open.`;
-  if (stage === "due_24h") return `Reminder: this job is due within 24 hours (${formatDue(dueAt)}) and is still open.`;
+  if (stage === "overdue")
+    return `This job is now OVERDUE (due ${formatDue(dueAt)}) and is still open.`;
+  if (stage === "due_24h")
+    return `Reminder: this job is due within 24 hours (${formatDue(dueAt)}) and is still open.`;
   return `Reminder: this job is due within 3 days (${formatDue(dueAt)}) and is still open.`;
 };
 
@@ -41,7 +43,13 @@ export type ReminderRunResult = {
   scanned: number;
   reminded: number;
   skipped: number;
-  details: Array<{ requestId: string; stage: ReminderStage; email: boolean; whatsapp: boolean; reason?: string }>;
+  details: Array<{
+    requestId: string;
+    stage: ReminderStage;
+    email: boolean;
+    whatsapp: boolean;
+    reason?: string;
+  }>;
 };
 
 /**
@@ -71,7 +79,12 @@ export async function sendDueReminders(
     .limit(limit);
   if (error) throw new Error(error.message);
 
-  const result: ReminderRunResult = { scanned: rows?.length ?? 0, reminded: 0, skipped: 0, details: [] };
+  const result: ReminderRunResult = {
+    scanned: rows?.length ?? 0,
+    reminded: 0,
+    skipped: 0,
+    details: [],
+  };
   if (!rows?.length) return result;
 
   const { data: branding } = await supabaseAdmin
@@ -84,13 +97,28 @@ export async function sendDueReminders(
 
   for (const raw of rows) {
     const request = raw as {
-      id: string; title: string; description: string | null; category: string; priority: string; status: string;
-      area_type: string | null; common_area: string | null; reporter_name: string | null; reporter_role: string | null;
-      due_at: string; created_at: string | null; completion_token: string | null; assigned_provider_id: string;
-      accommodations: { name: string } | null; rooms: { room_number: string } | null;
+      id: string;
+      title: string;
+      description: string | null;
+      category: string;
+      priority: string;
+      status: string;
+      area_type: string | null;
+      common_area: string | null;
+      reporter_name: string | null;
+      reporter_role: string | null;
+      due_at: string;
+      created_at: string | null;
+      completion_token: string | null;
+      assigned_provider_id: string;
+      accommodations: { name: string } | null;
+      rooms: { room_number: string } | null;
     };
     const stage = stageFor(request.due_at, now);
-    if (!stage) { result.skipped += 1; continue; }
+    if (!stage) {
+      result.skipped += 1;
+      continue;
+    }
 
     const context = `maintenance:${request.id}:due_reminder:${stage}`;
     const { data: already } = await supabaseAdmin
@@ -98,7 +126,10 @@ export async function sendDueReminders(
       .select("id")
       .eq("context", context)
       .limit(1);
-    if (already?.length) { result.skipped += 1; continue; }
+    if (already?.length) {
+      result.skipped += 1;
+      continue;
+    }
 
     const { data: provider } = await supabaseAdmin
       .from("service_providers")
@@ -107,7 +138,13 @@ export async function sendDueReminders(
       .maybeSingle();
     if (!provider) {
       result.skipped += 1;
-      result.details.push({ requestId: request.id, stage, email: false, whatsapp: false, reason: "provider_missing" });
+      result.details.push({
+        requestId: request.id,
+        stage,
+        email: false,
+        whatsapp: false,
+        reason: "provider_missing",
+      });
       continue;
     }
 
@@ -121,7 +158,8 @@ export async function sendDueReminders(
       building: request.accommodations?.name ?? null,
       roomOrArea: request.rooms?.room_number
         ? `Room ${request.rooms.room_number}`
-        : request.common_area ?? (request.area_type ? request.area_type.replaceAll("_", " ") : null),
+        : (request.common_area ??
+          (request.area_type ? request.area_type.replaceAll("_", " ") : null)),
       reporterName: request.reporter_name,
       reporterRole: request.reporter_role,
       loggedAt: request.created_at,
@@ -135,7 +173,9 @@ export async function sendDueReminders(
         branding?.contact_phone ? `Phone: ${branding.contact_phone}` : null,
         branding?.contact_site ? `Web: ${branding.contact_site}` : null,
       ].filter(Boolean) as string[],
-      completionUrl: request.completion_token ? `${siteUrl}/complete/${request.completion_token}` : null,
+      completionUrl: request.completion_token
+        ? `${siteUrl}/complete/${request.completion_token}`
+        : null,
     };
 
     const prefix = stage === "overdue" ? "OVERDUE" : "Reminder";
@@ -145,8 +185,13 @@ export async function sendDueReminders(
     const wa = `${prefix}\n\n${buildProviderWhatsapp(details)}`;
 
     const log = async (row: {
-      channel: string; recipient: string; body: string; subject?: string | null;
-      status: string; providerRef?: string | null; error?: string | null;
+      channel: string;
+      recipient: string;
+      body: string;
+      subject?: string | null;
+      status: string;
+      providerRef?: string | null;
+      error?: string | null;
     }) => {
       await supabaseAdmin.from("message_log").insert({
         channel: row.channel,
@@ -170,12 +215,26 @@ export async function sendDueReminders(
         const { id } = from
           ? await sendEmail({ from, to: [to], subject, html, text })
           : await sendSesEmail({ to: [to], subject, text, html });
-        await log({ channel: "email", recipient: to, subject, body: text, status: "sent", providerRef: id });
+        await log({
+          channel: "email",
+          recipient: to,
+          subject,
+          body: text,
+          status: "sent",
+          providerRef: id,
+        });
         emailSent = true;
       } catch (e) {
         const message = (e as Error).message;
         console.error(`Provider reminder email failed: ${message}`);
-        await log({ channel: "email", recipient: to, subject, body: text, status: "failed", error: message });
+        await log({
+          channel: "email",
+          recipient: to,
+          subject,
+          body: text,
+          status: "failed",
+          error: message,
+        });
       }
     }
 
@@ -183,21 +242,46 @@ export async function sendDueReminders(
     if (phone) {
       try {
         const res = await sendTwilioWhatsAppMessage({ to: phone, body: wa });
-        await log({ channel: "whatsapp", recipient: phone, body: wa, status: "sent", providerRef: res?.sid ?? null });
+        await log({
+          channel: "whatsapp",
+          recipient: phone,
+          body: wa,
+          status: "sent",
+          providerRef: res?.sid ?? null,
+        });
         waSent = true;
       } catch (err) {
         const message = (err as Error).message;
         if (/configuration is missing/.test(message)) {
-          await log({ channel: "whatsapp", recipient: phone, body: wa, status: "pending_channel", error: "channel_not_configured" });
+          await log({
+            channel: "whatsapp",
+            recipient: phone,
+            body: wa,
+            status: "pending_channel",
+            error: "channel_not_configured",
+          });
         } else {
           console.error(`Provider reminder WhatsApp failed: ${message}`);
-          await log({ channel: "whatsapp", recipient: phone, body: wa, status: "failed", error: message });
+          await log({
+            channel: "whatsapp",
+            recipient: phone,
+            body: wa,
+            status: "failed",
+            error: message,
+          });
         }
       }
     }
 
     if (!to && !phone) {
-      await log({ channel: "email", recipient: "unknown", subject, body: text, status: "failed", error: "Provider has no email or phone on file" });
+      await log({
+        channel: "email",
+        recipient: "unknown",
+        subject,
+        body: text,
+        status: "failed",
+        error: "Provider has no email or phone on file",
+      });
     }
 
     result.reminded += 1;

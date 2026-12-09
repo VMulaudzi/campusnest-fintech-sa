@@ -112,8 +112,12 @@ const workflow = [
 function UniversityPartnersPage() {
   return (
     <SiteLayout>
-      <section className="border-b border-border bg-surface-tint">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
+      <section className="gl-public-hero-photo border-b border-border">
+        <img
+          src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=85&w=1800&auto=format&fit=crop"
+          alt="University students collaborating on campus"
+        />
+        <div className="gl-public-hero-photo-copy mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
           <p className="text-xs font-semibold uppercase tracking-wider text-accent-ink">For universities & student services</p>
           <h1 className="mt-2 max-w-3xl font-serif text-4xl font-semibold tracking-tight text-primary sm:text-5xl">
             Turn accommodation into a student-success advantage.

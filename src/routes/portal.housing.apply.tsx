@@ -1,4 +1,9 @@
-import { DOCUMENT_ACCEPT, GALLERY_PHOTO_REFUSED, isImageFile, refuseGalleryPhotos } from "@/lib/photo-stamp";
+import {
+  DOCUMENT_ACCEPT,
+  GALLERY_PHOTO_REFUSED,
+  isImageFile,
+  refuseGalleryPhotos,
+} from "@/lib/photo-stamp";
 import { StampedCameraButton } from "@/components/stamped-camera";
 import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -11,7 +16,13 @@ import { Label } from "@/components/ui/label";
 
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Upload, FileCheck2, X, Building2 } from "lucide-react";
@@ -31,7 +42,8 @@ function InstitutionRequestPanel() {
 
   const send = async () => {
     if (!institution.trim()) return toast.error("Tell us the name of your institution.");
-    if (!name.trim() || !email.trim()) return toast.error("We need your name and email to come back to you.");
+    if (!name.trim() || !email.trim())
+      return toast.error("We need your name and email to come back to you.");
     setSending(true);
     const { error } = await supabase.from("contact_requests").insert({
       name: name.trim(),
@@ -57,8 +69,8 @@ function InstitutionRequestPanel() {
       <div className="rounded-md border border-primary/30 bg-primary/5 p-4 text-sm">
         <p className="font-medium">Request received</p>
         <p className="mt-1 text-muted-foreground">
-          Our team will add <span className="font-medium">{institution}</span> and its accredited residences, then
-          email you so you can complete your application.
+          Our team will add <span className="font-medium">{institution}</span> and its accredited
+          residences, then email you so you can complete your application.
         </p>
       </div>
     );
@@ -69,18 +81,26 @@ function InstitutionRequestPanel() {
       <div className="flex items-start gap-2">
         <Building2 className="mt-0.5 h-4 w-4 text-primary" />
         <p className="text-sm text-muted-foreground">
-          Can't find your university, TVET college or private institution? Add it here and we'll onboard it — you
-          don't need to finish the rest of this form yet.
+          Can't find your university, TVET college or private institution? Add it here and we'll
+          onboard it — you don't need to finish the rest of this form yet.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <Label>Institution name</Label>
-          <Input value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="e.g. Boland TVET College" />
+          <Input
+            value={institution}
+            onChange={(e) => setInstitution(e.target.value)}
+            placeholder="e.g. Boland TVET College"
+          />
         </div>
         <div>
           <Label>Campus or city</Label>
-          <Input value={campusCity} onChange={(e) => setCampusCity(e.target.value)} placeholder="e.g. Worcester campus" />
+          <Input
+            value={campusCity}
+            onChange={(e) => setCampusCity(e.target.value)}
+            placeholder="e.g. Worcester campus"
+          />
         </div>
         <div>
           <Label>Your name</Label>
@@ -88,12 +108,22 @@ function InstitutionRequestPanel() {
         </div>
         <div>
           <Label>Your email</Label>
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+          <Input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@example.com"
+          />
         </div>
       </div>
       <div>
         <Label>Anything else?</Label>
-        <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Course, intake year, residence you have in mind…" />
+        <Textarea
+          rows={2}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Course, intake year, residence you have in mind…"
+        />
       </div>
       <Button type="button" onClick={send} disabled={sending}>
         {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Submit institution
@@ -102,12 +132,16 @@ function InstitutionRequestPanel() {
   );
 }
 
-
 export const Route = createFileRoute("/portal/housing/apply")({
   validateSearch: (search: Record<string, unknown>) => ({
     accommodation: typeof search.accommodation === "string" ? search.accommodation : undefined,
   }),
-  head: () => ({ meta: [{ title: "Apply for accommodation — Grow-Link" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Apply for accommodation — Grow-Link" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: ApplyPage,
   pendingComponent: ApplyLoading,
   errorComponent: ApplyError,
@@ -196,7 +230,6 @@ function ApplyNotFound() {
   );
 }
 
-
 const ROOM_TYPES = ["single", "sharing_double", "sharing_triple", "ensuite"] as const;
 type RoomType = (typeof ROOM_TYPES)[number];
 
@@ -208,14 +241,34 @@ const FUNDING_TYPES = [
 
 const DOC_TYPES = [
   { key: "id_copy", label: "Copy of ID", hint: "ID document, smart card or passport" },
-  { key: "proof_of_registration", label: "Proof of registration", hint: "Official university registration letter — must show the same academic year" },
-  { key: "proof_of_funding", label: "Proof of funding", hint: "Bursary award letter, NSFAS confirmation or sponsor letter for the same academic year" },
-  { key: "lease_agreement", label: "Signed lease agreement", hint: "Upload once signed — can follow after placement" },
+  {
+    key: "proof_of_registration",
+    label: "Proof of registration",
+    hint: "Official university registration letter — must show the same academic year",
+  },
+  {
+    key: "proof_of_funding",
+    label: "Proof of funding",
+    hint: "Bursary award letter, NSFAS confirmation or sponsor letter for the same academic year",
+  },
+  {
+    key: "lease_agreement",
+    label: "Signed lease agreement",
+    hint: "Upload once signed — can follow after placement",
+  },
 ] as const;
 
 const FUNDER_DOC_TYPES = [
-  { key: "funder_liability_form", label: "Signed acceptance of liability", hint: "Signed letter in which the funder accepts liability for the rent" },
-  { key: "funder_id_copy", label: "Funder / payer ID copy", hint: "ID document of the person accepting liability" },
+  {
+    key: "funder_liability_form",
+    label: "Signed acceptance of liability",
+    hint: "Signed letter in which the funder accepts liability for the rent",
+  },
+  {
+    key: "funder_id_copy",
+    label: "Funder / payer ID copy",
+    hint: "ID document of the person accepting liability",
+  },
 ] as const;
 
 type DocKey = (typeof DOC_TYPES)[number]["key"] | (typeof FUNDER_DOC_TYPES)[number]["key"];
@@ -254,7 +307,14 @@ function DocumentField({
               <FileCheck2 className="mr-1 h-3 w-3 shrink-0" />
               <span className="truncate">{file.name}</span>
             </Badge>
-            <Button type="button" size="icon" variant="ghost" className="h-7 w-7" onClick={() => onPick(null)} aria-label={`Remove ${label}`}>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7"
+              onClick={() => onPick(null)}
+              aria-label={`Remove ${label}`}
+            >
               <X className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -265,7 +325,10 @@ function DocumentField({
                 <Upload className="mr-1 h-3.5 w-3.5" /> Choose PDF
               </label>
             </Button>
-            <StampedCameraButton context="Housing application document" onCapture={(f) => onPick(f[0] ?? null)} />
+            <StampedCameraButton
+              context="Housing application document"
+              onCapture={(f) => onPick(f[0] ?? null)}
+            />
           </div>
         )}
       </div>
@@ -276,7 +339,11 @@ function DocumentField({
         accept="application/pdf"
         onChange={(e) => {
           const f = e.target.files?.[0] ?? null;
-          if (f && isImageFile(f)) { toast.error(GALLERY_PHOTO_REFUSED); e.target.value = ""; return; }
+          if (f && isImageFile(f)) {
+            toast.error(GALLERY_PHOTO_REFUSED);
+            e.target.value = "";
+            return;
+          }
           if (f && f.size > MAX_BYTES) {
             toast.error("Files must be 10 MB or smaller.");
             e.target.value = "";
@@ -313,9 +380,11 @@ async function checkApplyReadiness(): Promise<ApplyReadiness> {
   ]);
 
   const roles = (rolesRes.data ?? []).map((r) => String(r.role));
-  const partnerOnly = roles.length > 0 && !roles.some((r) => r === "student" || r === "super_admin");
+  const partnerOnly =
+    roles.length > 0 && !roles.some((r) => r === "student" || r === "super_admin");
   if (partnerOnly) return { state: "not_student", roles };
-  void profileRes; void studentRes;
+  void profileRes;
+  void studentRes;
   return { state: "ready" };
 }
 
@@ -333,7 +402,9 @@ function ApplyBlocked({ readiness, onRetry }: { readiness: ApplyReadiness; onRet
             <Link to="/auth">Sign in</Link>
           </Button>
           <Button variant="outline" asChild onClick={goOnboarding}>
-            <Link to="/auth" search={{ mode: "signup" as const }}>Create a student account</Link>
+            <Link to="/auth" search={{ mode: "signup" as const }}>
+              Create a student account
+            </Link>
           </Button>
         </div>
       </ApplyShellMessage>
@@ -348,7 +419,9 @@ function ApplyBlocked({ readiness, onRetry }: { readiness: ApplyReadiness; onRet
       >
         <div className="flex flex-wrap gap-2">
           <Button asChild onClick={goOnboarding}>
-            <Link to="/auth" search={{ mode: "signup" as const }}>Create a student account</Link>
+            <Link to="/auth" search={{ mode: "signup" as const }}>
+              Create a student account
+            </Link>
           </Button>
           <Button variant="outline" asChild>
             <Link to="/living/residences">Browse residences</Link>
@@ -393,18 +466,21 @@ function submitErrorMessage(message: string): string {
   return message;
 }
 
-
-
 function ApplyPage() {
   const nav = useNavigate();
   const { accommodation: presetAccommodation } = Route.useSearch();
   const [busy, setBusy] = useState(false);
 
-  const readiness = useQuery({ queryKey: ["apply-readiness"], queryFn: checkApplyReadiness, staleTime: 0 });
+  const readiness = useQuery({
+    queryKey: ["apply-readiness"],
+    queryFn: checkApplyReadiness,
+    staleTime: 0,
+  });
 
   // Records the form view, and "returned after auth" when the visitor was sent to sign in first.
-  useEffect(() => { trackApplyFormView(); }, []);
-
+  useEffect(() => {
+    trackApplyFormView();
+  }, []);
 
   const [universityId, setUniversityId] = useState("");
   const [instTab, setInstTab] = useState<"listed" | "other">("listed");
@@ -425,7 +501,8 @@ function ApplyPage() {
 
   const unis = useQuery({
     queryKey: ["apply-universities"],
-    queryFn: async () => (await supabase.from("universities").select("id, name").order("name")).data ?? [],
+    queryFn: async () =>
+      (await supabase.from("universities").select("id, name").order("name")).data ?? [],
   });
   const residences = useQuery({
     queryKey: ["apply-residences", universityId],
@@ -458,7 +535,6 @@ function ApplyPage() {
     const p = preset.data as { university_id: string | null } | null;
     if (p?.university_id) setUniversityId((v) => v || p.university_id!);
   }, [preset.data]);
-
 
   const uploadDocuments = async (applicationId: string) => {
     const { data: auth } = await supabase.auth.getUser();
@@ -493,7 +569,6 @@ function ApplyPage() {
     if (!liabilityAccepted)
       return toast.error("The funder or payer must accept liability for the rent.");
 
-
     const fd = new FormData(e.currentTarget);
     const str = (k: string): string | undefined => {
       const v = String(fd.get(k) ?? "").trim();
@@ -515,7 +590,6 @@ function ApplyPage() {
       if (!str("passport_expiry")) return toast.error("Enter the passport expiry date.");
     }
 
-
     setBusy(true);
     const { data, error } = await supabase.rpc("submit_housing_application", {
       _campus_id: undefined,
@@ -533,15 +607,19 @@ function ApplyPage() {
       _applicant_full_name: str("applicant_full_name"),
       _applicant_id_number: str("applicant_id_number"),
       _funding_type: fundingType,
-      _funder_name: fundingType === "private_bursary"
-        ? str("funder_name")
-        : fundingType === "nsfas"
-          ? "NSFAS"
-          : str("payer_name"),
+      _funder_name:
+        fundingType === "private_bursary"
+          ? str("funder_name")
+          : fundingType === "nsfas"
+            ? "NSFAS"
+            : str("payer_name"),
       _funding_reference: fundingType === "self" ? undefined : str("funding_reference"),
-      _funding_contact_person: fundingType === "private_bursary" ? str("funding_contact_person") : undefined,
-      _funding_contact_email: fundingType === "private_bursary" ? str("funding_contact_email") : undefined,
-      _funding_contact_phone: fundingType === "private_bursary" ? str("funding_contact_phone") : undefined,
+      _funding_contact_person:
+        fundingType === "private_bursary" ? str("funding_contact_person") : undefined,
+      _funding_contact_email:
+        fundingType === "private_bursary" ? str("funding_contact_email") : undefined,
+      _funding_contact_phone:
+        fundingType === "private_bursary" ? str("funding_contact_phone") : undefined,
       _funding_amount: fundingType === "private_bursary" ? num("funding_amount") : undefined,
       _payer_name: fundingType === "self" ? str("payer_name") : undefined,
       _payer_relationship: fundingType === "self" ? str("payer_relationship") : undefined,
@@ -562,11 +640,12 @@ function ApplyPage() {
       return toast.error(submitErrorMessage((error as Error).message));
     }
 
-
     await uploadDocuments(String(data));
     setBusy(false);
     try {
-      await sendApplicationStatusEmail({ data: { applicationId: String(data), status: "submitted" } });
+      await sendApplicationStatusEmail({
+        data: { applicationId: String(data), status: "submitted" },
+      });
     } catch {
       /* confirmation email is best-effort */
     }
@@ -580,20 +659,27 @@ function ApplyPage() {
     return <ApplyBlocked readiness={readiness.data} onRetry={() => void readiness.refetch()} />;
 
   return (
-
     <div className="mx-auto max-w-3xl">
-      <h1 className="font-serif text-xl font-semibold tracking-tight break-words sm:text-2xl md:text-3xl">Apply for accommodation</h1>
+      <h1 className="font-serif text-xl font-semibold tracking-tight break-words sm:text-2xl md:text-3xl">
+        Apply for accommodation
+      </h1>
       <p className="mt-1 text-sm text-muted-foreground">
         For students registered at a university with a Grow-Link managed residence. Not sure what's
         available?{" "}
-        <Link to="/living/residences" className="text-primary underline underline-offset-2">Browse accredited residences</Link>.
+        <Link to="/living/residences" className="text-primary underline underline-offset-2">
+          Browse accredited residences
+        </Link>
+        .
       </p>
 
       <form onSubmit={submit} className="mt-6 space-y-6">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Where you study</CardTitle>
-            <CardDescription>Pick your university, then the accredited residence you are applying to — we place you on that residence's campus automatically.</CardDescription>
+            <CardDescription>
+              Pick your university, then the accredited residence you are applying to — we place you
+              on that residence's campus automatically.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Tabs value={instTab} onValueChange={(v) => setInstTab(v as "listed" | "other")}>
@@ -604,32 +690,55 @@ function ApplyPage() {
 
               <TabsContent value="listed" className="mt-4 space-y-4">
                 <div>
-                  <Label>University <span className="text-destructive">*</span></Label>
+                  <Label>
+                    University <span className="text-destructive">*</span>
+                  </Label>
                   <InstitutionSelect
                     value={universityId}
-                    onChange={(v) => { setUniversityId(v); setAccommodationId(""); }}
+                    onChange={(v) => {
+                      setUniversityId(v);
+                      setAccommodationId("");
+                    }}
                     options={unis.data ?? []}
                     onCreated={() => unis.refetch().then(() => undefined)}
                     placeholder="Select your university"
                   />
-
                 </div>
 
                 <div>
-                  <Label>Accredited residence <span className="text-destructive">*</span></Label>
-                  <Select value={accommodationId} onValueChange={setAccommodationId} disabled={!universityId}>
+                  <Label>
+                    Accredited residence <span className="text-destructive">*</span>
+                  </Label>
+                  <Select
+                    value={accommodationId}
+                    onValueChange={setAccommodationId}
+                    disabled={!universityId}
+                  >
                     <SelectTrigger>
-                      <SelectValue placeholder={universityId ? "Select a residence" : "Choose a university first"} />
+                      <SelectValue
+                        placeholder={
+                          universityId ? "Select a residence" : "Choose a university first"
+                        }
+                      />
                     </SelectTrigger>
                     <SelectContent>
-                      {(residences.data ?? []).filter((a) => !!a.id).map((a) => {
-                        const campus = { name: (a as { campus_name?: string | null }).campus_name ?? undefined };
-                        return (
-                          <SelectItem key={a.id!} value={a.id!}>
-                            {a.name}{campus?.name ? ` — ${campus.name}` : a.address ? ` — ${a.address}` : ""}
-                          </SelectItem>
-                        );
-                      })}
+                      {(residences.data ?? [])
+                        .filter((a) => !!a.id)
+                        .map((a) => {
+                          const campus = {
+                            name: (a as { campus_name?: string | null }).campus_name ?? undefined,
+                          };
+                          return (
+                            <SelectItem key={a.id!} value={a.id!}>
+                              {a.name}
+                              {campus?.name
+                                ? ` — ${campus.name}`
+                                : a.address
+                                  ? ` — ${a.address}`
+                                  : ""}
+                            </SelectItem>
+                          );
+                        })}
                     </SelectContent>
                   </Select>
                 </div>
@@ -640,19 +749,31 @@ function ApplyPage() {
               </TabsContent>
             </Tabs>
 
-
-
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="year">Academic year</Label>
-                <Input id="year" value={year} onChange={(e) => setYear(e.target.value)} type="number" min="2024" max="2100" required />
+                <Input
+                  id="year"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  type="number"
+                  min="2024"
+                  max="2100"
+                  required
+                />
               </div>
               <div>
                 <Label>Preferred room type</Label>
                 <Select value={roomType} onValueChange={(v) => setRoomType(v as RoomType)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {ROOM_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t.replace(/_/g, " ")}</SelectItem>)}
+                    {ROOM_TYPES.map((t) => (
+                      <SelectItem key={t} value={t} className="capitalize">
+                        {t.replace(/_/g, " ")}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -664,18 +785,26 @@ function ApplyPage() {
           <CardHeader>
             <CardTitle className="text-base">Your identity</CardTitle>
             <CardDescription>
-              These must match your uploaded ID exactly — our automated document check compares them automatically.
+              These must match your uploaded ID exactly — our automated document check compares them
+              automatically.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="applicant_full_name">Full name (as on ID)</Label>
-              <Input id="applicant_full_name" name="applicant_full_name" required placeholder="Full names and surname" />
+              <Input
+                id="applicant_full_name"
+                name="applicant_full_name"
+                required
+                placeholder="Full names and surname"
+              />
             </div>
             <div>
               <Label>Identity document</Label>
               <Select value={idType} onValueChange={(v) => setIdType(v as "sa_id" | "passport")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="sa_id">South African ID (13 digits)</SelectItem>
                   <SelectItem value="passport">Passport</SelectItem>
@@ -683,13 +812,21 @@ function ApplyPage() {
               </Select>
             </div>
             <div>
-              <Label htmlFor="applicant_id_number">{idType === "sa_id" ? "SA ID number (13 digits)" : "Passport number"}</Label>
+              <Label htmlFor="applicant_id_number">
+                {idType === "sa_id" ? "SA ID number (13 digits)" : "Passport number"}
+              </Label>
               <Input
-                id="applicant_id_number" name="applicant_id_number" required
+                id="applicant_id_number"
+                name="applicant_id_number"
+                required
                 inputMode={idType === "sa_id" ? "numeric" : "text"}
                 maxLength={idType === "sa_id" ? 13 : 20}
                 pattern={idType === "sa_id" ? "[0-9]{13}" : undefined}
-                title={idType === "sa_id" ? "Enter the 13-digit SA ID number" : "Enter the passport number"}
+                title={
+                  idType === "sa_id"
+                    ? "Enter the 13-digit SA ID number"
+                    : "Enter the passport number"
+                }
                 placeholder={idType === "sa_id" ? "13-digit ID number" : "Passport number"}
               />
             </div>
@@ -697,7 +834,12 @@ function ApplyPage() {
               <>
                 <div>
                   <Label htmlFor="passport_country">Passport country</Label>
-                  <Input id="passport_country" name="passport_country" required placeholder="Country of issue" />
+                  <Input
+                    id="passport_country"
+                    name="passport_country"
+                    required
+                    placeholder="Country of issue"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="passport_expiry">Passport expiry date</Label>
@@ -711,20 +853,43 @@ function ApplyPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Your studies</CardTitle>
-            <CardDescription>Course details help us match you to the right residence and lease period.</CardDescription>
+            <CardDescription>
+              Course details help us match you to the right residence and lease period.
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-3">
               <Label htmlFor="course_of_study">Course of study</Label>
-              <Input id="course_of_study" name="course_of_study" required placeholder="e.g. BCom Accounting" />
+              <Input
+                id="course_of_study"
+                name="course_of_study"
+                required
+                placeholder="e.g. BCom Accounting"
+              />
             </div>
             <div>
               <Label htmlFor="year_of_study">Year of study</Label>
-              <Input id="year_of_study" name="year_of_study" type="number" min="1" max="10" required placeholder="2" />
+              <Input
+                id="year_of_study"
+                name="year_of_study"
+                type="number"
+                min="1"
+                max="10"
+                required
+                placeholder="2"
+              />
             </div>
             <div className="sm:col-span-2">
               <Label htmlFor="expected_completion_year">Expected year of completion</Label>
-              <Input id="expected_completion_year" name="expected_completion_year" type="number" min="2024" max="2100" required placeholder={String(new Date().getFullYear() + 2)} />
+              <Input
+                id="expected_completion_year"
+                name="expected_completion_year"
+                type="number"
+                min="2024"
+                max="2100"
+                required
+                placeholder={String(new Date().getFullYear() + 2)}
+              />
             </div>
           </CardContent>
         </Card>
@@ -741,11 +906,22 @@ function ApplyPage() {
             </div>
             <div>
               <Label htmlFor="nok_relationship">Relationship</Label>
-              <Input id="nok_relationship" name="nok_relationship" required placeholder="e.g. Mother, guardian" />
+              <Input
+                id="nok_relationship"
+                name="nok_relationship"
+                required
+                placeholder="e.g. Mother, guardian"
+              />
             </div>
             <div>
               <Label htmlFor="nok_phone">Contact number</Label>
-              <Input id="nok_phone" name="nok_phone" type="tel" required placeholder="0XX XXX XXXX" />
+              <Input
+                id="nok_phone"
+                name="nok_phone"
+                type="tel"
+                required
+                placeholder="0XX XXX XXXX"
+              />
             </div>
             <div>
               <Label htmlFor="nok_email">Email address</Label>
@@ -757,15 +933,23 @@ function ApplyPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">How your accommodation is funded</CardTitle>
-            <CardDescription>We use this to invoice the right payer and track any shortfall.</CardDescription>
+            <CardDescription>
+              We use this to invoice the right payer and track any shortfall.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <Label>Funding type</Label>
               <Select value={fundingType} onValueChange={setFundingType}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {FUNDING_TYPES.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+                  {FUNDING_TYPES.map((f) => (
+                    <SelectItem key={f.value} value={f.value}>
+                      {f.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -774,27 +958,57 @@ function ApplyPage() {
               <div className="grid gap-4 rounded-md border bg-muted/30 p-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Label htmlFor="funder_name">Bursary / funder name</Label>
-                  <Input id="funder_name" name="funder_name" required placeholder="e.g. Sasol Foundation" />
+                  <Input
+                    id="funder_name"
+                    name="funder_name"
+                    required
+                    placeholder="e.g. Sasol Foundation"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="funding_reference">Bursary reference number</Label>
-                  <Input id="funding_reference" name="funding_reference" placeholder="Award or contract number" />
+                  <Input
+                    id="funding_reference"
+                    name="funding_reference"
+                    placeholder="Award or contract number"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="funding_amount">Accommodation allowance (R / month)</Label>
-                  <Input id="funding_amount" name="funding_amount" type="number" min="0" step="50" placeholder="4500" />
+                  <Input
+                    id="funding_amount"
+                    name="funding_amount"
+                    type="number"
+                    min="0"
+                    step="50"
+                    placeholder="4500"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="funding_contact_person">Bursary contact person</Label>
-                  <Input id="funding_contact_person" name="funding_contact_person" placeholder="Full name" />
+                  <Input
+                    id="funding_contact_person"
+                    name="funding_contact_person"
+                    placeholder="Full name"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="funding_contact_phone">Contact number</Label>
-                  <Input id="funding_contact_phone" name="funding_contact_phone" type="tel" placeholder="0XX XXX XXXX" />
+                  <Input
+                    id="funding_contact_phone"
+                    name="funding_contact_phone"
+                    type="tel"
+                    placeholder="0XX XXX XXXX"
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <Label htmlFor="funding_contact_email">Contact email</Label>
-                  <Input id="funding_contact_email" name="funding_contact_email" type="email" placeholder="bursaries@funder.co.za" />
+                  <Input
+                    id="funding_contact_email"
+                    name="funding_contact_email"
+                    type="email"
+                    placeholder="bursaries@funder.co.za"
+                  />
                 </div>
               </div>
             )}
@@ -802,9 +1016,15 @@ function ApplyPage() {
             {fundingType === "nsfas" && (
               <div className="rounded-md border bg-muted/30 p-4">
                 <Label htmlFor="funding_reference">NSFAS reference number</Label>
-                <Input id="funding_reference" name="funding_reference" required placeholder="Your NSFAS reference" />
+                <Input
+                  id="funding_reference"
+                  name="funding_reference"
+                  required
+                  placeholder="Your NSFAS reference"
+                />
                 <p className="mt-2 text-xs text-muted-foreground">
-                  If NSFAS does not cover your full rent you can apply for gap funding in Grow-Link Nexus.
+                  If NSFAS does not cover your full rent you can apply for gap funding in Grow-Link
+                  Nexus.
                 </p>
               </div>
             )}
@@ -813,23 +1033,50 @@ function ApplyPage() {
               <div className="grid gap-4 rounded-md border bg-muted/30 p-4 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="payer_name">Payer full name</Label>
-                  <Input id="payer_name" name="payer_name" required placeholder="Who pays the rent" />
+                  <Input
+                    id="payer_name"
+                    name="payer_name"
+                    required
+                    placeholder="Who pays the rent"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="payer_relationship">Relationship to you</Label>
-                  <Input id="payer_relationship" name="payer_relationship" required placeholder="e.g. Self, parent, sponsor" />
+                  <Input
+                    id="payer_relationship"
+                    name="payer_relationship"
+                    required
+                    placeholder="e.g. Self, parent, sponsor"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="payer_id_number">Payer ID number</Label>
-                  <Input id="payer_id_number" name="payer_id_number" inputMode="numeric" maxLength={20} placeholder="ID number" />
+                  <Input
+                    id="payer_id_number"
+                    name="payer_id_number"
+                    inputMode="numeric"
+                    maxLength={20}
+                    placeholder="ID number"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="payer_phone">Payer contact number</Label>
-                  <Input id="payer_phone" name="payer_phone" type="tel" required placeholder="0XX XXX XXXX" />
+                  <Input
+                    id="payer_phone"
+                    name="payer_phone"
+                    type="tel"
+                    required
+                    placeholder="0XX XXX XXXX"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="payer_email">Payer email</Label>
-                  <Input id="payer_email" name="payer_email" type="email" placeholder="name@example.com" />
+                  <Input
+                    id="payer_email"
+                    name="payer_email"
+                    type="email"
+                    placeholder="name@example.com"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="payer_employer">Payer employer</Label>
@@ -841,8 +1088,8 @@ function ApplyPage() {
             <div className="rounded-md border border-primary/30 bg-background p-4">
               <p className="text-sm font-medium">Acceptance of liability</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Every application needs a named funder or payer who accepts liability for the accommodation fees —
-                whether that is a bursary funder, NSFAS or you and your family.
+                Every application needs a named funder or payer who accepts liability for the
+                accommodation fees — whether that is a bursary funder, NSFAS or you and your family.
               </p>
               <label className="mt-3 flex items-start gap-2 text-sm">
                 <input
@@ -852,8 +1099,9 @@ function ApplyPage() {
                   onChange={(e) => setLiabilityAccepted(e.target.checked)}
                 />
                 <span>
-                  I, the funder/payer, accept liability for all accommodation fees for this academic year and
-                  confirm the information provided is true. Where the funder does not pay, I remain personally liable.
+                  I, the funder/payer, accept liability for all accommodation fees for this academic
+                  year and confirm the information provided is true. Where the funder does not pay,
+                  I remain personally liable.
                 </span>
               </label>
               <div className="mt-3">
@@ -873,8 +1121,9 @@ function ApplyPage() {
           <CardHeader>
             <CardTitle className="text-base">Supporting documents (optional)</CardTitle>
             <CardDescription>
-              PDF or photo, up to 10 MB each. You can submit now and upload these later — housing staff
-              will ask for anything still outstanding. Only you and housing staff can see these.
+              PDF or photo, up to 10 MB each. You can submit now and upload these later — housing
+              staff will ask for anything still outstanding. Only you and housing staff can see
+              these.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -899,7 +1148,6 @@ function ApplyPage() {
                   onPick={(f) => setDocs((prev) => ({ ...prev, [d.key]: f }))}
                 />
               ))}
-
           </CardContent>
         </Card>
 
@@ -908,7 +1156,12 @@ function ApplyPage() {
             <CardTitle className="text-base">Anything else?</CardTitle>
           </CardHeader>
           <CardContent>
-            <Textarea id="notes" name="notes" rows={3} placeholder="Accessibility needs, preferred residence, roommate requests…" />
+            <Textarea
+              id="notes"
+              name="notes"
+              rows={3}
+              placeholder="Accessibility needs, preferred residence, roommate requests…"
+            />
           </CardContent>
         </Card>
 

@@ -121,6 +121,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 function OpportunityNotFound() {
   return (
     <Shell>
+      <img
+        src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?q=85&w=1400&auto=format&fit=crop"
+        alt="Students and professionals collaborating"
+        className="mb-8 aspect-[16/7] w-full object-cover"
+      />
       <h1 className="font-serif text-3xl font-semibold">Opportunity not available</h1>
       <p className="mt-3 text-muted-foreground">
         This listing has been removed, closed, or is not visible to your account.

@@ -106,27 +106,33 @@ export const saveAlertSettings = createServerFn({ method: "POST" })
 export const previewAlertSpikes = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .inputValidator(
-    (data: { openThreshold?: number; urgentThreshold?: number; scoreThreshold?: number } | undefined) => ({
+    (
+      data:
+        | { openThreshold?: number; urgentThreshold?: number; scoreThreshold?: number }
+        | undefined,
+    ) => ({
       openThreshold: clampInt(data?.openThreshold, 1, 500, 5),
       urgentThreshold: clampInt(data?.urgentThreshold, 1, 500, 2),
       scoreThreshold: clampInt(data?.scoreThreshold, 1, 100, 60),
     }),
   )
-  .handler(async ({ context, data }): Promise<{ buildings: SpikePreview[]; spikes: SpikePreview[] }> => {
-    const { evaluateBuildingSpikes } = await import("@/lib/maintenance-alerts.server");
-    // Uses the caller's own client, so row-level security keeps this to their buildings.
-    const res = await evaluateBuildingSpikes(context.supabase, context.userId, data);
-    const strip = (b: SpikePreview): SpikePreview => ({
-      accommodationId: b.accommodationId,
-      buildingName: b.buildingName,
-      total: b.total,
-      open: b.open,
-      urgent: b.urgent,
-      riskScore: b.riskScore,
-      breached: b.breached,
-    });
-    return { buildings: res.buildings.map(strip), spikes: res.spikes.map(strip) };
-  });
+  .handler(
+    async ({ context, data }): Promise<{ buildings: SpikePreview[]; spikes: SpikePreview[] }> => {
+      const { evaluateBuildingSpikes } = await import("@/lib/maintenance-alerts.server");
+      // Uses the caller's own client, so row-level security keeps this to their buildings.
+      const res = await evaluateBuildingSpikes(context.supabase, context.userId, data);
+      const strip = (b: SpikePreview): SpikePreview => ({
+        accommodationId: b.accommodationId,
+        buildingName: b.buildingName,
+        total: b.total,
+        open: b.open,
+        urgent: b.urgent,
+        riskScore: b.riskScore,
+        breached: b.breached,
+      });
+      return { buildings: res.buildings.map(strip), spikes: res.spikes.map(strip) };
+    },
+  );
 
 /** Run the alert check immediately for the signed-in account. */
 export const runAlertCheckNow = createServerFn({ method: "POST" })

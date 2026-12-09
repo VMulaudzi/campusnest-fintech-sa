@@ -21,7 +21,8 @@ function validate(input: unknown): Input {
   if (ids.length === 0) {
     throw new Error("Choose which contractors to set up first.");
   }
-  const password = typeof raw.password === "string" && raw.password.length >= 8 ? raw.password : DEFAULT_PASSWORD;
+  const password =
+    typeof raw.password === "string" && raw.password.length >= 8 ? raw.password : DEFAULT_PASSWORD;
   return { providerIds: ids, password };
 }
 
@@ -58,7 +59,10 @@ export const createProviderLogins = createServerFn({ method: "POST" })
       const email = (p.email ?? "").trim().toLowerCase();
       if (!email) {
         results.push({
-          providerId: p.id, name: p.name, email: null, status: "skipped",
+          providerId: p.id,
+          name: p.name,
+          email: null,
+          status: "skipped",
           message: "No email on this provider yet — add one first.",
         });
         continue;
@@ -81,7 +85,10 @@ export const createProviderLogins = createServerFn({ method: "POST" })
         const existingId = link.data?.user?.id ?? null;
         if (!existingId) {
           results.push({
-            providerId: p.id, name: p.name, email, status: "skipped",
+            providerId: p.id,
+            name: p.name,
+            email,
+            status: "skipped",
             message: created.error?.message ?? "Could not create this login.",
           });
           continue;
@@ -92,7 +99,11 @@ export const createProviderLogins = createServerFn({ method: "POST" })
         });
         if (upd.error) {
           results.push({
-            providerId: p.id, name: p.name, email, status: "skipped", message: upd.error.message,
+            providerId: p.id,
+            name: p.name,
+            email,
+            status: "skipped",
+            message: upd.error.message,
           });
           continue;
         }
@@ -102,7 +113,11 @@ export const createProviderLogins = createServerFn({ method: "POST" })
 
       await supabaseAdmin
         .from("service_providers")
-        .update({ account_user_id: userIdForProvider, registration_status: "approved", is_active: true })
+        .update({
+          account_user_id: userIdForProvider,
+          registration_status: "approved",
+          is_active: true,
+        })
         .eq("id", p.id);
 
       // Contractors get NO landlord role: their access comes only from being

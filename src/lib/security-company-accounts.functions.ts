@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { escapeHtml } from "@/lib/html-escape";
-import { requireSessionAuth, type AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import {
+  requireSessionAuth,
+  type AuthenticatedSessionContext,
+} from "@/lib/session-auth-middleware";
 import { sendSesEmail } from "@/server/email/ses.server";
 
 /**
@@ -13,7 +16,11 @@ const UUID = /^[0-9a-f-]{36}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function siteUrl(): string {
-  return (process.env["APP_BASE_URL"] || process.env["PUBLIC_SITE_URL"] || "https://grow-link.co.za").replace(/\/$/, "");
+  return (
+    process.env["APP_BASE_URL"] ||
+    process.env["PUBLIC_SITE_URL"] ||
+    "https://grow-link.co.za"
+  ).replace(/\/$/, "");
 }
 
 async function sendMail(args: { to: string; subject: string; html: string }): Promise<boolean> {
@@ -30,8 +37,12 @@ export const createSecurityCompanyLogin = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
   .inputValidator((input: { companyId: string; fullName: string; email: string }) => {
     const companyId = String(input?.companyId ?? "").trim();
-    const fullName = String(input?.fullName ?? "").trim().slice(0, 120);
-    const email = String(input?.email ?? "").trim().toLowerCase();
+    const fullName = String(input?.fullName ?? "")
+      .trim()
+      .slice(0, 120);
+    const email = String(input?.email ?? "")
+      .trim()
+      .toLowerCase();
     if (!UUID.test(companyId)) throw new Error("Choose a security company.");
     if (fullName.length < 2) throw new Error("Enter the person's full name.");
     if (!EMAIL.test(email)) throw new Error("Enter a valid email address.");
@@ -40,11 +51,16 @@ export const createSecurityCompanyLogin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as AuthenticatedSessionContext;
     const { data: isStaff } = await ctx.supabase.rpc("is_portfolio_admin");
-    if (isStaff !== true) throw new Error("Only Grow-Link staff can create security company logins.");
+    if (isStaff !== true)
+      throw new Error("Only Grow-Link staff can create security company logins.");
     const { data: company } = await ctx.supabase
-      .from("security_companies").select("id, name, status").eq("id", data.companyId).maybeSingle();
+      .from("security_companies")
+      .select("id, name, status")
+      .eq("id", data.companyId)
+      .maybeSingle();
     if (!company) throw new Error("This security company was not found.");
-    if (company.status !== "active") throw new Error("Reactivate this company before adding logins.");
+    if (company.status !== "active")
+      throw new Error("Reactivate this company before adding logins.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let userId: string | null = null;
@@ -64,10 +80,18 @@ export const createSecurityCompanyLogin = createServerFn({ method: "POST" })
     }
     if (!userId) throw new Error("Could not create the login.");
 
-    const { error: memberError } = await supabaseAdmin.from("security_company_members").upsert(
-      { company_id: company.id, user_id: userId, email: data.email, full_name: data.fullName, created_by: ctx.userId },
-      { onConflict: "company_id,user_id" },
-    );
+    const { error: memberError } = await supabaseAdmin
+      .from("security_company_members")
+      .upsert(
+        {
+          company_id: company.id,
+          user_id: userId,
+          email: data.email,
+          full_name: data.fullName,
+          created_by: ctx.userId,
+        },
+        { onConflict: "company_id,user_id" },
+      );
     if (memberError) throw new Error(memberError.message);
 
     let signInUrl = `${siteUrl()}/security-portal`;

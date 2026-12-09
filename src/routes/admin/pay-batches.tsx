@@ -213,7 +213,9 @@ function BatchList({ onOpen }: { onOpen: (id: string) => void }) {
 
       {isLoading ? (
         <Card>
-          <CardContent className="py-12 text-center text-sm text-muted-foreground">Loading…</CardContent>
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            Loading…
+          </CardContent>
         </Card>
       ) : batches.length === 0 ? (
         <Card>
@@ -225,7 +227,11 @@ function BatchList({ onOpen }: { onOpen: (id: string) => void }) {
       ) : (
         <div className="space-y-3">
           {batches.map((b) => (
-            <Card key={b.id} className="cursor-pointer transition hover:border-primary/40" onClick={() => onOpen(b.id)}>
+            <Card
+              key={b.id}
+              className="cursor-pointer transition hover:border-primary/40"
+              onClick={() => onOpen(b.id)}
+            >
               <CardContent className="grid gap-4 p-5 md:grid-cols-[1fr_auto] md:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -236,12 +242,15 @@ function BatchList({ onOpen }: { onOpen: (id: string) => void }) {
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {b.periodLabel}
-                    {b.funderName ? ` · Funder: ${b.funderName}` : ""} · {b.lineCount} funded student
+                    {b.funderName ? ` · Funder: ${b.funderName}` : ""} · {b.lineCount} funded
+                    student
                     {b.lineCount === 1 ? "" : "s"}
                     {b.invalidCount ? ` · ${b.invalidCount} with errors` : ""}
                   </p>
                 </div>
-                <p className="font-serif text-2xl font-semibold text-primary">{money(b.totalAmount)}</p>
+                <p className="font-serif text-2xl font-semibold text-primary">
+                  {money(b.totalAmount)}
+                </p>
               </CardContent>
             </Card>
           ))}
@@ -253,18 +262,22 @@ function BatchList({ onOpen }: { onOpen: (id: string) => void }) {
           <DialogHeader>
             <DialogTitle>Open a funding month</DialogTitle>
             <DialogDescription>
-              Recurring students approved last month are carried forward automatically, so only changes need
-              uploading.
+              Recurring students approved last month are carried forward automatically, so only
+              changes need uploading.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label>Institution</Label>
               <Select value={universityId} onValueChange={setUniversityId}>
-                <SelectTrigger><SelectValue placeholder="Choose an institution" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose an institution" />
+                </SelectTrigger>
                 <SelectContent>
-                  {universities.map((u: any) => (
-                    <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                  {universities.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -272,10 +285,14 @@ function BatchList({ onOpen }: { onOpen: (id: string) => void }) {
             <div className="space-y-1.5">
               <Label>Funder (optional)</Label>
               <Select value={funderId} onValueChange={setFunderId}>
-                <SelectTrigger><SelectValue placeholder="All funders" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="All funders" />
+                </SelectTrigger>
                 <SelectContent>
-                  {funders.map((f: any) => (
-                    <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                  {funders.map((f) => (
+                    <SelectItem key={f.id} value={f.id}>
+                      {f.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -286,8 +303,13 @@ function BatchList({ onOpen }: { onOpen: (id: string) => void }) {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setCreating(false)}>Cancel</Button>
-            <Button onClick={() => create.mutate()} disabled={!universityId || !period || create.isPending}>
+            <Button variant="ghost" onClick={() => setCreating(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => create.mutate()}
+              disabled={!universityId || !period || create.isPending}
+            >
               Open month
             </Button>
           </DialogFooter>
@@ -344,7 +366,6 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
   });
   const blockedCategories = (loadCheck.data?.categories ?? []).filter((c) => !c.accepted);
 
-
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["pay-batch", batchId] });
     qc.invalidateQueries({ queryKey: ["pay-batches"] });
@@ -357,7 +378,10 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
       return upload({ data: { batchId, rows } });
     },
     onSuccess: (r) => {
-      if (r.rejected) toast.warning(`${r.accepted} line(s) accepted, ${r.rejected} rejected. Download the error report.`);
+      if (r.rejected)
+        toast.warning(
+          `${r.accepted} line(s) accepted, ${r.rejected} rejected. Download the error report.`,
+        );
       else toast.success(`${r.accepted} line(s) accepted with no errors.`);
       refresh();
     },
@@ -366,19 +390,29 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
 
   const addManual = useMutation({
     mutationFn: () => addRow({ data: { batchId, row: manual! } }),
-    onSuccess: () => { toast.success("Student added to the batch."); setManual(null); refresh(); },
+    onSuccess: () => {
+      toast.success("Student added to the batch.");
+      setManual(null);
+      refresh();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const remove = useMutation({
     mutationFn: (itemId: string) => removeRow({ data: { batchId, itemId } }),
-    onSuccess: () => { toast.success("Line removed."); refresh(); },
+    onSuccess: () => {
+      toast.success("Line removed.");
+      refresh();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const submitBatch = useMutation({
     mutationFn: () => submit({ data: { batchId } }),
-    onSuccess: (r) => { toast.success(`${r.lines} line(s) sent for university approval.`); refresh(); },
+    onSuccess: (r) => {
+      toast.success(`${r.lines} line(s) sent for university approval.`);
+      refresh();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -386,8 +420,13 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
     mutationFn: (v: { decision: "approve" | "reject"; reason?: string }) =>
       decide({ data: { batchId, decision: v.decision, reason: v.reason ?? null } }),
     onSuccess: (r) => {
-      toast.success(r.status === "university_approved" ? "Batch approved." : "Batch sent back to the university.");
-      setRejecting(false); setReason("");
+      toast.success(
+        r.status === "university_approved"
+          ? "Batch approved."
+          : "Batch sent back to the university.",
+      );
+      setRejecting(false);
+      setReason("");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -399,11 +438,16 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
       if (r.failures.length) {
         toast.warning(
           `${r.loaded} student account(s) funded. ${r.failures.length} line(s) skipped: ` +
-            r.failures.slice(0, 3).map((f) => `${f.name} — ${f.category} (${f.reason})`).join("; ") +
+            r.failures
+              .slice(0, 3)
+              .map((f) => `${f.name} — ${f.category} (${f.reason})`)
+              .join("; ") +
             (r.failures.length > 3 ? "…" : ""),
         );
       } else {
-        toast.success(`${r.loaded} student account(s) funded. Students and funders have been notified.`);
+        toast.success(
+          `${r.loaded} student account(s) funded. Students and funders have been notified.`,
+        );
       }
       loadCheck.refetch();
       refresh();
@@ -415,22 +459,33 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
     const items = data?.items ?? [];
     return {
       count: items.length,
-      amount: items.reduce((t: number, i: any) => t + Number(i.approved_amount ?? i.amount ?? 0), 0),
-      carried: items.filter((i: any) => i.carried_forward).length,
+      amount: items.reduce(
+        (total, item) => total + Number(item.approved_amount ?? item.amount ?? 0),
+        0,
+      ),
+      carried: items.filter((item) => item.carried_forward).length,
     };
   }, [data]);
 
   if (isLoading || !data) {
     return (
       <div>
-        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-1 h-4 w-4" /> All months</Button>
-        <Card className="mt-4"><CardContent className="py-12 text-center text-sm text-muted-foreground">Loading…</CardContent></Card>
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeft className="mr-1 h-4 w-4" /> All months
+        </Button>
+        <Card className="mt-4">
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            Loading…
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   const b = data.batch;
-  const editable = ["draft", "changes_uploaded", "validated", "rejected", "under_review"].includes(b.status);
+  const editable = ["draft", "changes_uploaded", "validated", "rejected", "under_review"].includes(
+    b.status,
+  );
 
   return (
     <div>
@@ -460,23 +515,40 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
                 e.target.value = "";
               }}
             />
-            <Button size="sm" onClick={() => fileRef.current?.click()} disabled={uploadFile.isPending}>
+            <Button
+              size="sm"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploadFile.isPending}
+            >
               <Upload className="mr-1 h-4 w-4" /> Upload funding file
             </Button>
             <Button size="sm" variant="outline" onClick={() => setManual({ ...BLANK_ROW })}>
               <Plus className="mr-1 h-4 w-4" /> Add one student
             </Button>
-            <Button size="sm" variant="outline" onClick={() => downloadText("grow-link-pay-template.csv", templateCsv())}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => downloadText("grow-link-pay-template.csv", templateCsv())}
+            >
               <Download className="mr-1 h-4 w-4" /> Download template
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => submitBatch.mutate()} disabled={submitBatch.isPending}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => submitBatch.mutate()}
+              disabled={submitBatch.isPending}
+            >
               <Send className="mr-1 h-4 w-4" /> Submit for approval
             </Button>
           </>
         )}
         {b.status === "awaiting_university_approval" && (
           <>
-            <Button size="sm" onClick={() => decision.mutate({ decision: "approve" })} disabled={decision.isPending}>
+            <Button
+              size="sm"
+              onClick={() => decision.mutate({ decision: "approve" })}
+              disabled={decision.isPending}
+            >
               <CheckCircle2 className="mr-1 h-4 w-4" /> Approve batch
             </Button>
             <Button size="sm" variant="outline" onClick={() => setRejecting(true)}>
@@ -501,11 +573,11 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
               downloadText(
                 `${b.reference}-errors.csv`,
                 errorReportCsv(
-                  data.errors.map((e: any) => ({
-                    row: e.row_number,
-                    field: e.field,
-                    reason: e.reason,
-                    correction: e.correction,
+                  data.errors.map((error) => ({
+                    row: error.row_number,
+                    field: error.field ?? "Unknown field",
+                    reason: error.reason,
+                    correction: error.correction ?? "",
                   })),
                 ),
               )
@@ -517,13 +589,16 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
       </div>
 
       {b.status === "university_approved" && loadCheck.data && (
-        <Card className={`mb-4 ${blockedCategories.length ? "border-destructive/50" : "border-success/40"}`}>
+        <Card
+          className={`mb-4 ${blockedCategories.length ? "border-destructive/50" : "border-success/40"}`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Pre-load check</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p className="text-muted-foreground">
-              {loadCheck.data.ready} of {loadCheck.data.total} approved line(s) can be loaded into student accounts.
+              {loadCheck.data.ready} of {loadCheck.data.total} approved line(s) can be loaded into
+              student accounts.
             </p>
             <div className="flex flex-wrap gap-2">
               {loadCheck.data.categories.map((c) => (
@@ -559,7 +634,9 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
       )}
 
       <Card className="mb-4">
-        <CardHeader><CardTitle className="text-base">Funded students</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-base">Funded students</CardTitle>
+        </CardHeader>
         <CardContent className="p-0">
           {data.items.length === 0 ? (
             <p className="px-6 py-10 text-center text-sm text-muted-foreground">
@@ -580,24 +657,30 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
                   </tr>
                 </thead>
                 <tbody>
-                  {data.items.map((i: any) => (
-                    <tr key={i.id} className="border-b border-border/60 last:border-0">
+                  {data.items.map((item) => (
+                    <tr key={item.id} className="border-b border-border/60 last:border-0">
                       <td className="px-4 py-2">
-                        <div className="font-medium">{i.full_name}</div>
+                        <div className="font-medium">{item.full_name}</div>
                         <div className="text-xs text-muted-foreground">
-                          {i.student_number ?? i.id_number ?? "—"}
-                          {i.carried_forward ? " · carried forward" : ""}
-                          {!i.student_id ? " · no matching student record" : ""}
+                          {item.student_number ?? item.id_number ?? "—"}
+                          {item.carried_forward ? " · carried forward" : ""}
+                          {!item.student_id ? " · no matching student record" : ""}
                         </div>
                       </td>
-                      <td className="px-4 py-2 capitalize">{i.category}</td>
-                      <td className="px-4 py-2">{i.beneficiary_name ?? "Student account"}</td>
-                      <td className="px-4 py-2 text-right">{money(Number(i.approved_amount ?? i.amount))}</td>
-                      <td className="px-4 py-2 text-xs text-muted-foreground">{i.sponsor_reference}</td>
-                      <td className="px-4 py-2 capitalize">{i.status}</td>
+                      <td className="px-4 py-2 capitalize">{item.category}</td>
+                      <td className="px-4 py-2">{item.beneficiary_name ?? "Student account"}</td>
+                      <td className="px-4 py-2 text-right">
+                        {money(Number(item.approved_amount ?? item.amount))}
+                      </td>
+                      <td className="px-4 py-2 text-xs text-muted-foreground">
+                        {item.sponsor_reference}
+                      </td>
+                      <td className="px-4 py-2 capitalize">{item.status}</td>
                       <td className="px-4 py-2 text-right">
                         {editable && (
-                          <Button size="sm" variant="ghost" onClick={() => remove.mutate(i.id)}>Remove</Button>
+                          <Button size="sm" variant="ghost" onClick={() => remove.mutate(item.id)}>
+                            Remove
+                          </Button>
                         )}
                       </td>
                     </tr>
@@ -611,12 +694,17 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
 
       {data.errors.length > 0 && (
         <Card className="mb-4">
-          <CardHeader><CardTitle className="text-base">Lines that need correcting</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Lines that need correcting</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-2">
-            {data.errors.slice(0, 25).map((e: any) => (
-              <div key={e.id} className="rounded-md border border-border p-2 text-xs">
-                <b>Row {e.row_number} · {e.field}</b> — {e.reason}
-                <div className="text-muted-foreground">Fix: {e.correction}</div>
+            {data.errors.slice(0, 25).map((error) => (
+              <div key={error.id} className="rounded-md border border-border p-2 text-xs">
+                <b>
+                  Row {error.row_number} · {error.field}
+                </b>{" "}
+                — {error.reason}
+                <div className="text-muted-foreground">Fix: {error.correction}</div>
               </div>
             ))}
             {data.errors.length > 25 && (
@@ -629,14 +717,17 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
       )}
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Activity</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-base">Activity</CardTitle>
+        </CardHeader>
         <CardContent className="space-y-2">
           {data.events.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing recorded yet.</p>
           ) : (
-            data.events.map((e: any) => (
-              <p key={e.id} className="text-xs text-muted-foreground">
-                {new Date(e.created_at).toLocaleString("en-ZA")} — {String(e.action).replace(/_/g, " ")}
+            data.events.map((event) => (
+              <p key={event.id} className="text-xs text-muted-foreground">
+                {new Date(event.created_at).toLocaleString("en-ZA")} —{" "}
+                {String(event.action).replace(/_/g, " ")}
               </p>
             ))
           )}
@@ -647,19 +738,46 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add one funded student</DialogTitle>
-            <DialogDescription>Everything marked as required is checked before the line is saved.</DialogDescription>
+            <DialogDescription>
+              Everything marked as required is checked before the line is saved.
+            </DialogDescription>
           </DialogHeader>
           {manual && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Full name" value={manual.fullName} onChange={(v) => setManual({ ...manual, fullName: v })} />
-              <Field label="Student number" value={manual.studentNumber} onChange={(v) => setManual({ ...manual, studentNumber: v })} />
-              <Field label="ID or passport" value={manual.idNumber} onChange={(v) => setManual({ ...manual, idNumber: v })} />
-              <Field label="Mobile number" value={manual.mobileNumber} onChange={(v) => setManual({ ...manual, mobileNumber: v })} />
-              <Field label="Email address" value={manual.email} onChange={(v) => setManual({ ...manual, email: v })} />
+              <Field
+                label="Full name"
+                value={manual.fullName}
+                onChange={(v) => setManual({ ...manual, fullName: v })}
+              />
+              <Field
+                label="Student number"
+                value={manual.studentNumber}
+                onChange={(v) => setManual({ ...manual, studentNumber: v })}
+              />
+              <Field
+                label="ID or passport"
+                value={manual.idNumber}
+                onChange={(v) => setManual({ ...manual, idNumber: v })}
+              />
+              <Field
+                label="Mobile number"
+                value={manual.mobileNumber}
+                onChange={(v) => setManual({ ...manual, mobileNumber: v })}
+              />
+              <Field
+                label="Email address"
+                value={manual.email}
+                onChange={(v) => setManual({ ...manual, email: v })}
+              />
               <div className="space-y-1.5">
                 <Label>Funding category</Label>
-                <Select value={String(manual.category)} onValueChange={(v) => setManual({ ...manual, category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={String(manual.category)}
+                  onValueChange={(v) => setManual({ ...manual, category: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="accommodation">Accommodation</SelectItem>
                     <SelectItem value="living">Living allowance</SelectItem>
@@ -670,18 +788,50 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
                   </SelectContent>
                 </Select>
               </div>
-              <Field label="Monthly amount" value={String(manual.amount ?? "")} onChange={(v) => setManual({ ...manual, amount: v })} />
-              <Field label="Start date (YYYY-MM-DD)" value={manual.startDate} onChange={(v) => setManual({ ...manual, startDate: v })} />
-              <Field label="Institution or provider name" value={manual.beneficiaryName} onChange={(v) => setManual({ ...manual, beneficiaryName: v })} />
-              <Field label="Invoice reference" value={manual.invoiceReference ?? ""} onChange={(v) => setManual({ ...manual, invoiceReference: v })} />
-              <Field label="Academic term" value={manual.academicTerm} onChange={(v) => setManual({ ...manual, academicTerm: v })} />
-              <Field label="Sponsor reference" value={manual.sponsorReference} onChange={(v) => setManual({ ...manual, sponsorReference: v })} />
-              <Field label="Payment purpose" value={manual.paymentPurpose} onChange={(v) => setManual({ ...manual, paymentPurpose: v })} />
+              <Field
+                label="Monthly amount"
+                value={String(manual.amount ?? "")}
+                onChange={(v) => setManual({ ...manual, amount: v })}
+              />
+              <Field
+                label="Start date (YYYY-MM-DD)"
+                value={manual.startDate}
+                onChange={(v) => setManual({ ...manual, startDate: v })}
+              />
+              <Field
+                label="Institution or provider name"
+                value={manual.beneficiaryName}
+                onChange={(v) => setManual({ ...manual, beneficiaryName: v })}
+              />
+              <Field
+                label="Invoice reference"
+                value={manual.invoiceReference ?? ""}
+                onChange={(v) => setManual({ ...manual, invoiceReference: v })}
+              />
+              <Field
+                label="Academic term"
+                value={manual.academicTerm}
+                onChange={(v) => setManual({ ...manual, academicTerm: v })}
+              />
+              <Field
+                label="Sponsor reference"
+                value={manual.sponsorReference}
+                onChange={(v) => setManual({ ...manual, sponsorReference: v })}
+              />
+              <Field
+                label="Payment purpose"
+                value={manual.paymentPurpose}
+                onChange={(v) => setManual({ ...manual, paymentPurpose: v })}
+              />
             </div>
           )}
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setManual(null)}>Cancel</Button>
-            <Button onClick={() => addManual.mutate()} disabled={addManual.isPending}>Add student</Button>
+            <Button variant="ghost" onClick={() => setManual(null)}>
+              Cancel
+            </Button>
+            <Button onClick={() => addManual.mutate()} disabled={addManual.isPending}>
+              Add student
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -690,11 +840,20 @@ function BatchDetail({ batchId, onBack }: { batchId: string; onBack: () => void 
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Send the batch back</DialogTitle>
-            <DialogDescription>The university will see this reason and can correct and resubmit.</DialogDescription>
+            <DialogDescription>
+              The university will see this reason and can correct and resubmit.
+            </DialogDescription>
           </DialogHeader>
-          <Textarea rows={4} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this batch being sent back?" />
+          <Textarea
+            rows={4}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Why is this batch being sent back?"
+          />
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setRejecting(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setRejecting(false)}>
+              Cancel
+            </Button>
             <Button
               onClick={() => decision.mutate({ decision: "reject", reason })}
               disabled={reason.trim().length < 10 || decision.isPending}

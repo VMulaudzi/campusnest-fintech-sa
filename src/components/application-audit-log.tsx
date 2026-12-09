@@ -39,8 +39,9 @@ const STATUS_BADGE: Record<string, string> = {
   withdrawn: "bg-muted text-foreground",
 };
 
-const label = (s: string | null) => (s ? STATUS_LABEL[s] ?? s.replaceAll("_", " ") : "New");
-const badge = (s: string | null) => (s ? STATUS_BADGE[s] ?? "bg-muted text-foreground" : "bg-muted text-foreground");
+const label = (s: string | null) => (s ? (STATUS_LABEL[s] ?? s.replaceAll("_", " ")) : "New");
+const badge = (s: string | null) =>
+  s ? (STATUS_BADGE[s] ?? "bg-muted text-foreground") : "bg-muted text-foreground";
 
 function relative(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -59,7 +60,9 @@ export function useApplicationAudit(applicationId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("application_events")
-        .select("id, created_at, from_status, to_status, note, reason_code, reason_detail, actor_email, actor_user_id")
+        .select(
+          "id, created_at, from_status, to_status, note, reason_code, reason_detail, actor_email, actor_user_id",
+        )
         .eq("application_id", applicationId)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -71,7 +74,12 @@ export function useApplicationAudit(applicationId: string) {
 /** Full status-change audit trail: who changed it, when, and why. */
 export function ApplicationAuditLog({ applicationId }: { applicationId: string }) {
   const { data, isLoading, error } = useApplicationAudit(applicationId);
-  const { clearance, canView, isMasked, isLoading: rolesLoading } = useAuditClearance("application");
+  const {
+    clearance,
+    canView,
+    isMasked,
+    isLoading: rolesLoading,
+  } = useAuditClearance("application");
 
   if (isLoading || rolesLoading) return <Skeleton className="h-24 w-full" />;
   if (!canView) {
@@ -96,61 +104,75 @@ export function ApplicationAuditLog({ applicationId }: { applicationId: string }
 
   return (
     <>
-    {isMasked && <MaskedAuditNotice className="mb-3" />}
-    <ol className="relative space-y-3 border-l pl-4">
-      {events.map((e) => {
-        const flagged = e.to_status === "rejected" || e.to_status === "withdrawn";
-        const needsReason = flagged || e.to_status === "waitlisted";
-        return (
-          <li key={e.id} className="relative">
-            <span
-              className={`absolute -left-[21px] top-2 h-2.5 w-2.5 rounded-full ring-2 ring-background ${
-                flagged ? "bg-destructive" : "bg-primary"
-              }`}
-            />
-            <div className={`rounded-md border p-2.5 text-xs ${flagged ? "border-destructive/40 bg-destructive-soft/50" : ""}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" className={badge(e.from_status)}>{label(e.from_status)}</Badge>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                <Badge variant="secondary" className={badge(e.to_status)}>{label(e.to_status)}</Badge>
-                <span className="ml-auto inline-flex items-center gap-1 text-muted-foreground">
-                  <Clock className="h-3 w-3" />
-                  <time dateTime={e.created_at} title={new Date(e.created_at).toLocaleString()}>
-                    {new Date(e.created_at).toLocaleString()} · {relative(e.created_at)}
-                  </time>
-                </span>
-              </div>
-
-              <p className="mt-1.5 inline-flex items-center gap-1 text-muted-foreground">
-                <UserCircle2 className="h-3 w-3" />
-                {maskField(clearance, "email", e.actor_email) ??
-                  (e.actor_user_id ? "Signed-in user" : "System")}
-              </p>
-
-              {e.reason_code && (
-                <div className="mt-1.5">
-                  <p className={`inline-flex items-center gap-1 font-medium ${flagged ? "text-destructive" : ""}`}>
-                    {flagged && <AlertTriangle className="h-3 w-3" />}
-                    Reason: {reasonLabel(e.reason_code)}
-                  </p>
-                  {maskField(clearance, "text", e.reason_detail) && (
-                    <p className="mt-1 whitespace-pre-wrap rounded border border-dashed p-2 text-muted-foreground">
-                      {maskField(clearance, "text", e.reason_detail)}
-                    </p>
-                  )}
+      {isMasked && <MaskedAuditNotice className="mb-3" />}
+      <ol className="relative space-y-3 border-l pl-4">
+        {events.map((e) => {
+          const flagged = e.to_status === "rejected" || e.to_status === "withdrawn";
+          const needsReason = flagged || e.to_status === "waitlisted";
+          return (
+            <li key={e.id} className="relative">
+              <span
+                className={`absolute -left-[21px] top-2 h-2.5 w-2.5 rounded-full ring-2 ring-background ${
+                  flagged ? "bg-destructive" : "bg-primary"
+                }`}
+              />
+              <div
+                className={`rounded-md border p-2.5 text-xs ${flagged ? "border-destructive/40 bg-destructive-soft/50" : ""}`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary" className={badge(e.from_status)}>
+                    {label(e.from_status)}
+                  </Badge>
+                  <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                  <Badge variant="secondary" className={badge(e.to_status)}>
+                    {label(e.to_status)}
+                  </Badge>
+                  <span className="ml-auto inline-flex items-center gap-1 text-muted-foreground">
+                    <Clock className="h-3 w-3" />
+                    <time dateTime={e.created_at} title={new Date(e.created_at).toLocaleString()}>
+                      {new Date(e.created_at).toLocaleString()} · {relative(e.created_at)}
+                    </time>
+                  </span>
                 </div>
-              )}
 
-              {e.note && <p className="mt-1.5 whitespace-pre-wrap rounded bg-muted p-2">{maskField(clearance, "text", e.note)}</p>}
+                <p className="mt-1.5 inline-flex items-center gap-1 text-muted-foreground">
+                  <UserCircle2 className="h-3 w-3" />
+                  {maskField(clearance, "email", e.actor_email) ??
+                    (e.actor_user_id ? "Signed-in user" : "System")}
+                </p>
 
-              {needsReason && !e.reason_code && !e.note && (
-                <p className="mt-1.5 text-muted-foreground">No reason or note captured for this change.</p>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+                {e.reason_code && (
+                  <div className="mt-1.5">
+                    <p
+                      className={`inline-flex items-center gap-1 font-medium ${flagged ? "text-destructive" : ""}`}
+                    >
+                      {flagged && <AlertTriangle className="h-3 w-3" />}
+                      Reason: {reasonLabel(e.reason_code)}
+                    </p>
+                    {maskField(clearance, "text", e.reason_detail) && (
+                      <p className="mt-1 whitespace-pre-wrap rounded border border-dashed p-2 text-muted-foreground">
+                        {maskField(clearance, "text", e.reason_detail)}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {e.note && (
+                  <p className="mt-1.5 whitespace-pre-wrap rounded bg-muted p-2">
+                    {maskField(clearance, "text", e.note)}
+                  </p>
+                )}
+
+                {needsReason && !e.reason_code && !e.note && (
+                  <p className="mt-1.5 text-muted-foreground">
+                    No reason or note captured for this change.
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </>
   );
 }
@@ -164,7 +186,15 @@ export function ApplicationStatusSummary({ applicationId }: { applicationId: str
   );
   if (events.length === 0) return null;
 
-  const milestones = ["submitted", "under_review", "approved", "room_allocated", "rejected", "withdrawn", "waitlisted"]
+  const milestones = [
+    "submitted",
+    "under_review",
+    "approved",
+    "room_allocated",
+    "rejected",
+    "withdrawn",
+    "waitlisted",
+  ]
     .map((s) => ({ status: s, event: events.find((e) => e.to_status === s) }))
     .filter((m) => m.event);
 
@@ -172,7 +202,9 @@ export function ApplicationStatusSummary({ applicationId }: { applicationId: str
     <div className="grid gap-1.5 rounded-md border bg-muted/30 p-2.5 text-xs sm:grid-cols-2">
       {milestones.map(({ status, event }) => (
         <div key={status} className="flex items-center gap-2">
-          <Badge variant="secondary" className={badge(status)}>{label(status)}</Badge>
+          <Badge variant="secondary" className={badge(status)}>
+            {label(status)}
+          </Badge>
           <span className="text-muted-foreground">
             {new Date(event!.created_at).toLocaleString()}
             {event!.actor_email ? ` · ${event!.actor_email}` : ""}

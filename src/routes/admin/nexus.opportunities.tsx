@@ -6,7 +6,9 @@ import { OpportunityDeletionLog } from "@/components/opportunity-deletion-log";
 import { CAREER_FIELDS, OPPORTUNITY_TYPES, opportunityTypeLabel } from "@/lib/nexus-fields";
 
 export const Route = createFileRoute("/admin/nexus/opportunities")({
-  head: () => ({ meta: [{ title: "Opportunities — Grow-Link Nexus" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Opportunities — Grow-Link Nexus" }, { name: "robots", content: "noindex" }],
+  }),
   component: Page,
 });
 
@@ -22,11 +24,21 @@ type Row = {
 };
 
 const TYPES = OPPORTUNITY_TYPES;
-const FIELD_OPTIONS = CAREER_FIELDS.map((f) => ({ value: f.label, label: `${f.label} — ${f.group}` }));
+const FIELD_OPTIONS = CAREER_FIELDS.map((f) => ({
+  value: f.label,
+  label: `${f.label} — ${f.group}`,
+}));
 
 function Page() {
   const fields: FieldDef[] = [
-    { name: "type", label: "Type", type: "select", required: true, options: TYPES, defaultValue: "bursary" },
+    {
+      name: "type",
+      label: "Type",
+      type: "select",
+      required: true,
+      options: TYPES,
+      defaultValue: "bursary",
+    },
     { name: "title", label: "Title", required: true },
     { name: "provider_org", label: "Provider / employer", required: true },
     { name: "sector", label: "Career field", type: "select", options: FIELD_OPTIONS },
@@ -53,16 +65,27 @@ function Page() {
           {
             header: "Title",
             render: (r) => (
-              <Link to="/opportunities/$id" params={{ id: r.id }} className="font-medium hover:underline">
+              <Link
+                to="/opportunities/$id"
+                params={{ id: r.id }}
+                className="font-medium hover:underline"
+              >
                 {r.title}
               </Link>
             ),
           },
-          { header: "Type", render: (r) => <Badge variant="secondary">{opportunityTypeLabel(r.type)}</Badge> },
+          {
+            header: "Type",
+            render: (r) => <Badge variant="secondary">{opportunityTypeLabel(r.type)}</Badge>,
+          },
           { header: "Provider", render: (r) => r.provider_org },
           { header: "Field", render: (r) => r.sector ?? "—" },
           { header: "Closes", render: (r) => r.closes_at ?? "—" },
-          { header: "Status", render: (r) => r.is_active ? <Badge>Active</Badge> : <Badge variant="outline">Inactive</Badge> },
+          {
+            header: "Status",
+            render: (r) =>
+              r.is_active ? <Badge>Active</Badge> : <Badge variant="outline">Inactive</Badge>,
+          },
         ]}
       />
       <div className="mt-6">

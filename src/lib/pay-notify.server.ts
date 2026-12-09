@@ -14,6 +14,8 @@ import {
   type PayEventType,
   type PayNotificationPref,
 } from "@/lib/pay-notification-prefs";
+import type { Database } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type PayNotifyRecipient = {
   userId: string | null;
@@ -37,15 +39,31 @@ export type PayNotifyVars = {
   notes?: string;
 };
 
-async function loadPref(db: any, userId: string | null, event: PayEventType): Promise<PayNotificationPref> {
+async function loadPref(
+  db: SupabaseClient<Database>,
+  userId: string | null,
+  event: PayEventType,
+): Promise<PayNotificationPref> {
   if (!userId) return defaultPayPref(event);
-  const { data } = await db
+  const { data, error } = await db
     .from("pay_notification_prefs")
-    .select("event_type, email, sms, in_portal, email_subject_template, email_body_template, sms_body_template")
+    .select(
+      "event_type, email, sms, in_portal, email_subject_template, email_body_template, sms_body_template",
+    )
     .eq("user_id", userId)
     .eq("event_type", event)
     .maybeSingle();
-  return (data as PayNotificationPref) ?? defaultPayPref(event);
+  if (error) throw new Error(error.message);
+  if (!data) return defaultPayPref(event);
+  return {
+    event_type: event,
+    email: data.email,
+    sms: data.sms,
+    in_portal: data.in_portal,
+    email_subject_template: data.email_subject_template,
+    email_body_template: data.email_body_template,
+    sms_body_template: data.sms_body_template,
+  };
 }
 
 async function sendEmail(to: string, subject: string, text: string) {
@@ -91,7 +109,7 @@ async function sendSms(to: string, body: string) {
  * chose. Returns the number of messages actually delivered.
  */
 export async function notifyPayEvent(
-  db: any,
+  db: SupabaseClient<Database>,
   event: PayEventType,
   recipient: PayNotifyRecipient,
   vars: PayNotifyVars,
@@ -107,10 +125,12 @@ export async function notifyPayEvent(
   if (pref.in_portal && recipient.userId) {
     // Only the service role may create notifications; callers may pass a user-scoped client.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await (supabaseAdmin as any).from("notifications").insert({
+    const { error } = await supabaseAdmin.from("notifications").insert({
       user_id: recipient.userId,
       title: renderPayTemplate(pref.email_subject_template || def.defaults.subject, tokens),
-      body: fallbackPortalBody ?? renderPayTemplate(pref.email_body_template || def.defaults.body, tokens),
+      body:
+        fallbackPortalBody ??
+        renderPayTemplate(pref.email_body_template || def.defaults.body, tokens),
       category: "payment",
       event_type: event,
       link: recipient.link ?? "/portal/pay",

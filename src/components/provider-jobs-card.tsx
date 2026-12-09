@@ -147,12 +147,14 @@ export function ProviderJobsCard({ contactPerson }: { contactPerson?: string | n
           <CalendarCheck className="h-4 w-4 text-primary" aria-hidden /> My bookings
         </CardTitle>
         <CardDescription>
-          Jobs booked for you. Confirm the visit so the residence knows you are coming, then keep the
-          status up to date as you work.
+          Jobs booked for you. Confirm the visit so the residence knows you are coming, then keep
+          the status up to date as you work.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {jobsQ.isLoading ? <p className="text-sm text-muted-foreground">Loading your bookings…</p> : null}
+        {jobsQ.isLoading ? (
+          <p className="text-sm text-muted-foreground">Loading your bookings…</p>
+        ) : null}
         {!jobsQ.isLoading && jobs.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No bookings yet. Once a residence books you for a job it appears here.
@@ -164,7 +166,9 @@ export function ProviderJobsCard({ contactPerson }: { contactPerson?: string | n
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{j.title}</span>
-                  <Badge className={TONE[j.status] ?? "bg-muted text-foreground"}>{label(j.status)}</Badge>
+                  <Badge className={TONE[j.status] ?? "bg-muted text-foreground"}>
+                    {label(j.status)}
+                  </Badge>
                   {j.priority ? <Badge variant="outline">{label(j.priority)}</Badge> : null}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -182,7 +186,11 @@ export function ProviderJobsCard({ contactPerson }: { contactPerson?: string | n
                 {j.provider_acknowledged_at ? (
                   <Badge variant="outline">Visit confirmed</Badge>
                 ) : (
-                  <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(j.id)}>
+                  <Button
+                    size="sm"
+                    disabled={confirm.isPending}
+                    onClick={() => confirm.mutate(j.id)}
+                  >
                     Confirm visit
                   </Button>
                 )}
@@ -205,7 +213,11 @@ export function ProviderJobsCard({ contactPerson }: { contactPerson?: string | n
                   requestId={j.id}
                   requestTitle={j.title}
                   side="contractor"
-                  trigger={<Button size="sm" variant="outline">Quote / invoice</Button>}
+                  trigger={
+                    <Button size="sm" variant="outline">
+                      Quote / invoice
+                    </Button>
+                  }
                 />
                 <RateStudentDialog job={j} />
               </div>
@@ -226,7 +238,8 @@ export function ProviderJobsCard({ contactPerson }: { contactPerson?: string | n
                   const v = e.currentTarget.value;
                   const prev = j.scheduled_for ? toLocalInput(j.scheduled_for) : "";
                   const year = Number(v.slice(0, 4));
-                  if (!v || v === prev || year < 2000 || Number.isNaN(new Date(v).getTime())) return;
+                  if (!v || v === prev || year < 2000 || Number.isNaN(new Date(v).getTime()))
+                    return;
                   schedule.mutate({ id: j.id, when: v });
                 }}
               />
@@ -237,7 +250,9 @@ export function ProviderJobsCard({ contactPerson }: { contactPerson?: string | n
             <p className="mt-2 text-xs text-muted-foreground">
               {[
                 j.assigned_at ? `Assigned ${formatDateTimeSA(j.assigned_at)}` : null,
-                j.provider_acknowledged_at ? `Accepted ${formatDateTimeSA(j.provider_acknowledged_at)}` : null,
+                j.provider_acknowledged_at
+                  ? `Accepted ${formatDateTimeSA(j.provider_acknowledged_at)}`
+                  : null,
                 j.work_started_at ? `Started ${formatDateTimeSA(j.work_started_at)}` : null,
                 j.completed_at ? `Finished ${formatDateTimeSA(j.completed_at)}` : null,
               ]
@@ -305,8 +320,8 @@ function RateStudentDialog({ job }: { job: Job }) {
         <DialogHeader>
           <DialogTitle>Rate this student</DialogTitle>
           <DialogDescription>
-            How did the visit go with {job.student_name ?? "the student"}? Only you and Grow-Link staff
-            can see this.
+            How did the visit go with {job.student_name ?? "the student"}? Only you and Grow-Link
+            staff can see this.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

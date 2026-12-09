@@ -8,7 +8,9 @@ describe("precise Apply links", () => {
     expect(isSpecificListingUrl(HOME)).toBe(false);
     expect(isSpecificListingUrl("https://www.careers24.com/jobs/kw-graduate/")).toBe(false);
     expect(isSpecificListingUrl("https://www.zabursaries.co.za/?s=takealot")).toBe(false);
-    expect(isSpecificListingUrl("https://www.zabursaries.co.za/learnerships/takealot-learnerships/")).toBe(true);
+    expect(
+      isSpecificListingUrl("https://www.zabursaries.co.za/learnerships/takealot-learnerships/"),
+    ).toBe(true);
   });
 
   it("finds the Takealot learnership page, not the list of all bursaries", () => {
@@ -24,7 +26,12 @@ describe("precise Apply links", () => {
   });
 
   it("never sends a student to another company's page", () => {
-    const links = [{ url: "https://www.zabursaries.co.za/learnerships/shoprite-learnerships/", text: "Shoprite Learnerships" }];
+    const links = [
+      {
+        url: "https://www.zabursaries.co.za/learnerships/shoprite-learnerships/",
+        text: "Shoprite Learnerships",
+      },
+    ];
     expect(pickListingLink("Takealot Learnership", "Takealot", links, HOME)).toBeNull();
   });
 
@@ -33,15 +40,26 @@ describe("precise Apply links", () => {
       `<a href="/jobs/adverts/2394229-engineering-graduate-johannesburg-cbd/?jobindex=5">Engineering Graduate</a>`,
       "https://www.careers24.com/jobs/kw-graduate/",
     );
-    expect(links[0]!.url).toBe("https://www.careers24.com/jobs/adverts/2394229-engineering-graduate-johannesburg-cbd/");
+    expect(links[0]!.url).toBe(
+      "https://www.careers24.com/jobs/adverts/2394229-engineering-graduate-johannesburg-cbd/",
+    );
   });
 });
 
 describe("vague job titles", () => {
   const links = [
-    { url: "https://www.careers24.com/jobs/adverts/2394167-junior-design-engineer-graduate-east-rand/", text: "" },
-    { url: "https://www.careers24.com/jobs/adverts/2353395-senior-trade-admin-assistant-somerset-west/", text: "" },
-    { url: "https://www.careers24.com/jobs/adverts/2347407-electrical-graduate-project-engineer-solar-centurion/", text: "" },
+    {
+      url: "https://www.careers24.com/jobs/adverts/2394167-junior-design-engineer-graduate-east-rand/",
+      text: "",
+    },
+    {
+      url: "https://www.careers24.com/jobs/adverts/2353395-senior-trade-admin-assistant-somerset-west/",
+      text: "",
+    },
+    {
+      url: "https://www.careers24.com/jobs/adverts/2347407-electrical-graduate-project-engineer-solar-centurion/",
+      text: "",
+    },
   ];
   it("does not guess a different job", () => {
     expect(pickListingLink("Graduate Engineer", null, links)).toBeNull();
@@ -49,6 +67,8 @@ describe("vague job titles", () => {
     expect(pickListingLink("Graduate", null, links)).toBeNull();
   });
   it("still finds the exact advert", () => {
-    expect(pickListingLink("Electrical Graduate Project Engineer (solar)", null, links)).toBe(links[2]!.url);
+    expect(pickListingLink("Electrical Graduate Project Engineer (solar)", null, links)).toBe(
+      links[2]!.url,
+    );
   });
 });

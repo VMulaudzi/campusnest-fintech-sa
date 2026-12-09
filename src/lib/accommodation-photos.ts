@@ -35,13 +35,16 @@ async function logPhotoAccess(params: {
   reason?: string | null;
 }) {
   try {
-    await supabase.rpc("log_residence_photo_access" as never, {
-      _accommodation_id: params.accommodationId ?? null,
-      _photo_count: params.photoCount,
-      _granted: params.granted,
-      _path: typeof window !== "undefined" ? window.location.pathname : null,
-      _reason: params.reason ?? null,
-    } as never);
+    await supabase.rpc(
+      "log_residence_photo_access" as never,
+      {
+        _accommodation_id: params.accommodationId ?? null,
+        _photo_count: params.photoCount,
+        _granted: params.granted,
+        _path: typeof window !== "undefined" ? window.location.pathname : null,
+        _reason: params.reason ?? null,
+      } as never,
+    );
   } catch {
     // auditing must never break rendering
   }
@@ -85,4 +88,3 @@ export function useSignedPhotos(
     },
   });
 }
-

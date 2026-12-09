@@ -38,5 +38,10 @@ export const saveResidenceLocation = createServerFn({ method: "POST" })
   }))
   .handler(async ({ context, data }) => {
     const { setResidenceLocation } = await import("@/server/living/residence-map.server");
-    return setResidenceLocation(context.supabase, data.accommodationId, data.latitude, data.longitude);
+    return setResidenceLocation(
+      context.supabase,
+      data.accommodationId,
+      data.latitude,
+      data.longitude,
+    );
   });

@@ -105,7 +105,10 @@ function MyFundingPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link to="/portal/bursary" className="text-sm font-medium text-primary underline underline-offset-4">
+            <Link
+              to="/portal/bursary"
+              className="text-sm font-medium text-primary underline underline-offset-4"
+            >
               See my bursary status
             </Link>
           </CardContent>
@@ -128,11 +131,14 @@ function MyFundingPage() {
                       {p.funderName ?? "Funder"} · {p.academicYear}
                     </CardTitle>
                     <CardDescription>
-                      {[p.fundingProgramme, p.universityName, p.qualification].filter(Boolean).join(" · ") ||
-                        "Funding profile"}
+                      {[p.fundingProgramme, p.universityName, p.qualification]
+                        .filter(Boolean)
+                        .join(" · ") || "Funding profile"}
                     </CardDescription>
                   </div>
-                  <Badge className={STATUS_TONE[p.fundingStatus] ?? "bg-muted text-muted-foreground"}>
+                  <Badge
+                    className={STATUS_TONE[p.fundingStatus] ?? "bg-muted text-muted-foreground"}
+                  >
                     {p.fundingStatus.replace(/_/g, " ")}
                   </Badge>
                 </div>
@@ -151,7 +157,9 @@ function MyFundingPage() {
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Accommodation</dt>
-                    <dd className="font-medium">{p.accommodationName ?? "Not staying in residence"}</dd>
+                    <dd className="font-medium">
+                      {p.accommodationName ?? "Not staying in residence"}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Funding period</dt>
@@ -190,8 +198,12 @@ function MyFundingPage() {
                               <td className="py-2 pr-3 text-right tabular-nums">
                                 {zar(a.approvedAmount + a.adjustments)}
                               </td>
-                              <td className="py-2 pr-3 text-right tabular-nums">{zar(a.paidAmount)}</td>
-                              <td className="py-2 pr-3 text-right tabular-nums">{zar(a.availableBalance)}</td>
+                              <td className="py-2 pr-3 text-right tabular-nums">
+                                {zar(a.paidAmount)}
+                              </td>
+                              <td className="py-2 pr-3 text-right tabular-nums">
+                                {zar(a.availableBalance)}
+                              </td>
                               <td className="py-2 pr-3 text-muted-foreground">
                                 {a.paymentFrequency.replace(/_/g, " ")}
                               </td>
@@ -212,14 +224,17 @@ function MyFundingPage() {
                 <Receipt className="h-4 w-4" /> Payments made to me
               </CardTitle>
               <CardDescription>
-                Every release from your funder, what was deducted in fees and whether the bank has confirmed it.
+                Every release from your funder, what was deducted in fees and whether the bank has
+                confirmed it.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {payments.isLoading ? (
                 <Skeleton className="h-24 rounded-lg" />
               ) : !payments.data?.lines.length ? (
-                <p className="text-sm text-muted-foreground">No payments have been released to you yet.</p>
+                <p className="text-sm text-muted-foreground">
+                  No payments have been released to you yet.
+                </p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[620px] text-sm">
@@ -240,9 +255,17 @@ function MyFundingPage() {
                           <td className="py-2 pr-3">{l.category.replace(/_/g, " ")}</td>
                           <td className="py-2 pr-3 text-right tabular-nums">{zar(l.gross)}</td>
                           <td className="py-2 pr-3 text-right tabular-nums">{zar(l.fee)}</td>
-                          <td className="py-2 pr-3 text-right font-medium tabular-nums">{zar(l.net)}</td>
+                          <td className="py-2 pr-3 text-right font-medium tabular-nums">
+                            {zar(l.net)}
+                          </td>
                           <td className="py-2 pr-3">
-                            <Badge className={STATUS_TONE[l.settlementStatus] ?? STATUS_TONE[l.status] ?? "bg-muted text-muted-foreground"}>
+                            <Badge
+                              className={
+                                STATUS_TONE[l.settlementStatus] ??
+                                STATUS_TONE[l.status] ??
+                                "bg-muted text-muted-foreground"
+                              }
+                            >
                               {(l.settlementStatus || l.status).replace(/_/g, " ")}
                             </Badge>
                           </td>
@@ -261,12 +284,17 @@ function MyFundingPage() {
                 <CardTitle className="flex items-center gap-2 text-base">
                   <History className="h-4 w-4" /> Every change to my funding
                 </CardTitle>
-                <CardDescription>Approvals, adjustments, holds and transfers between categories.</CardDescription>
+                <CardDescription>
+                  Approvals, adjustments, holds and transfers between categories.
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-3">
                   {data.ledger.map((e) => (
-                    <li key={e.id} className="flex flex-wrap items-start justify-between gap-2 border-b pb-3 last:border-0 last:pb-0">
+                    <li
+                      key={e.id}
+                      className="flex flex-wrap items-start justify-between gap-2 border-b pb-3 last:border-0 last:pb-0"
+                    >
                       <div>
                         <p className="text-sm font-medium">
                           {e.description ?? e.entryType.replace(/_/g, " ")}
@@ -277,7 +305,9 @@ function MyFundingPage() {
                         </p>
                       </div>
                       {e.amount !== 0 ? (
-                        <span className={`text-sm font-semibold tabular-nums ${e.amount < 0 ? "text-red-700" : "text-emerald-700"}`}>
+                        <span
+                          className={`text-sm font-semibold tabular-nums ${e.amount < 0 ? "text-red-700" : "text-emerald-700"}`}
+                        >
                           {e.amount < 0 ? "−" : "+"}
                           {zar(Math.abs(e.amount))}
                         </span>

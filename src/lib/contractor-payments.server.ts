@@ -7,8 +7,12 @@
  * at residences they look after. The audit row is written with the service
  * client so the trail cannot be skipped.
  */
+import type { Tables } from "@/integrations/supabase/types";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 const num = (v: unknown) => Number(v ?? 0) || 0;
 
@@ -37,12 +41,33 @@ export type ContractorPaymentsWorkspace = {
 };
 
 async function assertOperator(ctx: Ctx) {
-  const { data, error } = await ctx.supabase.rpc("is_maintenance_operator", { _user_id: ctx.userId });
+  const { data, error } = await ctx.supabase.rpc("is_maintenance_operator", {
+    _user_id: ctx.userId,
+  });
   if (error) throw new Error(error.message);
   if (!data) throw new Error("You do not have permission to record contractor payments.");
 }
 
-function mapRow(r: any): ContractorPaymentRow {
+type ContractorPaymentQueryRow = Pick<
+  Tables<"maintenance_requests">,
+  | "id"
+  | "title"
+  | "job_card_number"
+  | "status"
+  | "completed_at"
+  | "paid_at"
+  | "invoice_number"
+  | "invoice_amount"
+  | "quote_amount"
+  | "quoted_cost"
+  | "final_cost"
+  | "assigned_provider_id"
+> & {
+  accommodations: Pick<Tables<"accommodations">, "name"> | null;
+  service_providers: Pick<Tables<"service_providers">, "name" | "trade" | "email"> | null;
+};
+
+function mapRow(r: ContractorPaymentQueryRow): ContractorPaymentRow {
   const invoice = num(r.invoice_amount);
   const final = num(r.final_cost);
   const quoted = num(r.quote_amount) || num(r.quoted_cost);
@@ -90,8 +115,8 @@ export async function loadContractorPayments(ctx: Ctx): Promise<ContractorPaymen
   if (dueRes.error) throw new Error(dueRes.error.message);
   if (paidRes.error) throw new Error(paidRes.error.message);
 
-  const due = ((dueRes.data ?? []) as any[]).map(mapRow);
-  const paid = ((paidRes.data ?? []) as any[]).map(mapRow);
+  const due = (dueRes.data ?? []).map(mapRow);
+  const paid = (paidRes.data ?? []).map(mapRow);
 
   return {
     due,
@@ -107,11 +132,18 @@ export async function loadContractorPayments(ctx: Ctx): Promise<ContractorPaymen
 
 export async function recordContractorPayment(
   ctx: Ctx,
-  input: { requestId: string; amount: number; reference?: string | null; paidOn?: string | null; note?: string | null },
+  input: {
+    requestId: string;
+    amount: number;
+    reference?: string | null;
+    paidOn?: string | null;
+    note?: string | null;
+  },
 ) {
   await assertOperator(ctx);
   const amount = Number(input.amount);
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter the amount you paid the contractor.");
+  if (!Number.isFinite(amount) || amount <= 0)
+    throw new Error("Enter the amount you paid the contractor.");
 
   const { data: job, error: readError } = await ctx.supabase
     .from("maintenance_requests")
@@ -122,7 +154,9 @@ export async function recordContractorPayment(
   if (!job) throw new Error("That job could not be found, or it is not at one of your residences.");
   if (job.paid_at) throw new Error("This job has already been marked as paid.");
 
-  const paidAt = input.paidOn ? new Date(`${input.paidOn}T12:00:00Z`).toISOString() : new Date().toISOString();
+  const paidAt = input.paidOn
+    ? new Date(`${input.paidOn}T12:00:00Z`).toISOString()
+    : new Date().toISOString();
 
   const { data: updated, error } = await ctx.supabase
     .from("maintenance_requests")
@@ -140,7 +174,7 @@ export async function recordContractorPayment(
   if (!updated) throw new Error("The payment could not be recorded. Please refresh and try again.");
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await (supabaseAdmin as any).from("maintenance_request_audit").insert({
+  const { error: auditError } = await supabaseAdmin.from("maintenance_request_audit").insert({
     request_id: input.requestId,
     action: "payment_recorded",
     actor_user_id: ctx.userId,
@@ -149,8 +183,14 @@ export async function recordContractorPayment(
       input.reference ? ` (${input.reference})` : ""
     }${input.note ? ` — ${input.note}` : ""}`,
     old_value: { status: job.status, final_cost: job.final_cost ?? null, paid_at: null },
-    new_value: { status: "paid", final_cost: amount, paid_at: paidAt, reference: input.reference ?? null },
+    new_value: {
+      status: "paid",
+      final_cost: amount,
+      paid_at: paidAt,
+      reference: input.reference ?? null,
+    },
   });
+  if (auditError) throw new Error(auditError.message);
 
   return { ok: true as const, paidAt };
 }

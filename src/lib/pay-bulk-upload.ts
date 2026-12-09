@@ -117,7 +117,7 @@ const KEY_BY_HEADER: Record<string, string> = {
   "monthly amount": "amount",
   "approved amount": "approvedAmount",
   "payment month": "periodMonth",
-  "month": "periodMonth",
+  month: "periodMonth",
   "target month": "periodMonth",
   "period month": "periodMonth",
   "start date": "startDate",
@@ -170,11 +170,20 @@ export function mapRecord(record: Record<string, unknown>, sourceRow: number): F
   const out: FundedRowInput = { sourceRow };
   for (const [header, value] of Object.entries(record)) {
     const key = KEY_BY_HEADER[header.toLowerCase().replace(/[_-]+/g, " ").trim()];
-    if (key) (out as any)[key] = (isPlaceholderCell(value) ? null : value) as any;
+    if (key) {
+      const cell = isPlaceholderCell(value) ? null : value;
+      const normalized =
+        cell == null ||
+        typeof cell === "string" ||
+        typeof cell === "number" ||
+        typeof cell === "boolean"
+          ? cell
+          : String(cell);
+      Object.assign(out, { [key]: normalized });
+    }
   }
   return out;
 }
-
 
 export const text = (v: unknown): string | null => {
   const t = typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim();
@@ -231,8 +240,8 @@ export type RowNote = { field: string; message: string };
 
 /** How many months this row funds — drives the yearly figure the student sees. */
 export function fundingMonths(row: FundedRowInput): number {
-  const start = text(row['startDate']);
-  const end = text(row['endDate']);
+  const start = text(row["startDate"]);
+  const end = text(row["endDate"]);
   if (start && end) {
     const a = new Date(`${start.length === 7 ? `${start}-01` : start}T00:00:00Z`);
     const b = new Date(`${end.length === 7 ? `${end}-01` : end}T00:00:00Z`);
@@ -264,7 +273,6 @@ export type PreviewRow = {
   source: string;
   errors: RowNote[];
   warnings: RowNote[];
-
 };
 
 /** One line of the residence → merchant mapping audit shown with the preview. */
@@ -297,7 +305,6 @@ export type PreviewResult = {
   total: number;
 };
 
-
 export type ApplyResult = {
   batchId: string;
   batchCreated: boolean;
@@ -326,10 +333,10 @@ export function quickCheck(rows: FundedRowInput[]): RowError[] {
 export function tickedCategories(row: FundedRowInput): PayBatchCategory[] {
   const out: PayBatchCategory[] = [];
   for (const c of CATEGORY_COLUMNS) {
-    if (truthy((row as any)[c.key], false)) out.push(c.category);
+    if (truthy(row[c.key], false)) out.push(c.category);
   }
   if (!out.length) {
-    const legacy = text(row['category'])?.toLowerCase() as PayBatchCategory | undefined;
+    const legacy = text(row["category"])?.toLowerCase() as PayBatchCategory | undefined;
     if (legacy && (PAY_CATEGORIES as readonly string[]).includes(legacy)) out.push(legacy);
   }
   return out;
@@ -341,13 +348,14 @@ export function tickedCategories(row: FundedRowInput): PayBatchCategory[] {
  */
 export function hasCategoryChoices(row: FundedRowInput): boolean {
   for (const c of CATEGORY_COLUMNS) {
-    if (text((row as any)[c.key])) return true;
+    if (text(row[c.key])) return true;
   }
-  return !!text(row['category']);
+  return !!text(row["category"]);
 }
 
-
-export function fundedTemplateRows() {
+export function fundedTemplateRows(): Partial<
+  Record<(typeof FUNDED_HEADERS)[number], string | number>
+>[] {
   /** One student = one row. Tick Yes on each category the funder pays. */
   const base = {
     "Record Action": "add",
@@ -370,7 +378,9 @@ export function fundedTemplateRows() {
   };
 
   const ticks = (on: string[]) =>
-    Object.fromEntries(CATEGORY_COLUMNS.map((c) => [c.header, on.includes(c.category) ? "Yes" : "No"]));
+    Object.fromEntries(
+      CATEGORY_COLUMNS.map((c) => [c.header, on.includes(c.category) ? "Yes" : "No"]),
+    );
 
   return [
     {
@@ -409,6 +419,5 @@ export function fundedTemplateRows() {
     },
   ];
 }
-
 
 export type { CleanRow };

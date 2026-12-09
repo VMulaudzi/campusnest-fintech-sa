@@ -7,8 +7,25 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCheck, Check, Search, Settings, Bell, Inbox, FileSpreadsheet, ChevronLeft, ChevronRight, Columns3 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  CheckCheck,
+  Check,
+  Search,
+  Settings,
+  Bell,
+  Inbox,
+  FileSpreadsheet,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { downloadCSV } from "@/lib/table-export";
@@ -48,7 +65,11 @@ const ALL_COLUMNS: { key: ColKey; header: string; value: (n: Notification) => st
   { key: "title", header: "Title", value: (n) => n.title },
   { key: "body", header: "Body", value: (n) => n.body ?? "" },
   { key: "status", header: "Status", value: (n) => (n.read_at ? "read" : "unread") },
-  { key: "read_at", header: "Read at", value: (n) => (n.read_at ? new Date(n.read_at).toISOString() : "") },
+  {
+    key: "read_at",
+    header: "Read at",
+    value: (n) => (n.read_at ? new Date(n.read_at).toISOString() : ""),
+  },
   { key: "link", header: "Link", value: (n) => n.link ?? "" },
 ];
 const DEFAULT_COLS: ColKey[] = ALL_COLUMNS.map((c) => c.key);
@@ -100,7 +121,9 @@ function NotificationCenter() {
   const unreadCount = notifications.filter((n) => !n.read_at).length;
   const filteredUnread = filtered.filter((n) => !n.read_at);
 
-  useEffect(() => { setPage(1); }, [search, status, eventType, pageSize]);
+  useEffect(() => {
+    setPage(1);
+  }, [search, status, eventType, pageSize]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const pageStart = (currentPage - 1) * pageSize;
@@ -108,8 +131,10 @@ function NotificationCenter() {
 
   const exportCsv = () => {
     if (filtered.length === 0 || exportCols.length === 0) return;
-    const cols = ALL_COLUMNS.filter((c) => exportCols.includes(c.key))
-      .map(({ header, value }) => ({ header, value }));
+    const cols = ALL_COLUMNS.filter((c) => exportCols.includes(c.key)).map(({ header, value }) => ({
+      header,
+      value,
+    }));
     downloadCSV("notifications", filtered, cols);
     toast.success(`Exported ${filtered.length} notification${filtered.length === 1 ? "" : "s"}`);
   };
@@ -169,7 +194,12 @@ function NotificationCenter() {
               </Button>
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" size="icon" className="rounded-l-none" aria-label="Choose columns">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-l-none"
+                    aria-label="Choose columns"
+                  >
                     <Columns3 className="h-4 w-4" />
                   </Button>
                 </PopoverTrigger>
@@ -177,10 +207,22 @@ function NotificationCenter() {
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-sm font-medium">Columns</span>
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" className="h-6 px-2 text-xs"
-                        onClick={() => setExportCols(DEFAULT_COLS)}>All</Button>
-                      <Button variant="ghost" size="sm" className="h-6 px-2 text-xs"
-                        onClick={() => setExportCols([])}>None</Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-xs"
+                        onClick={() => setExportCols(DEFAULT_COLS)}
+                      >
+                        All
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-xs"
+                        onClick={() => setExportCols([])}
+                      >
+                        None
+                      </Button>
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -191,7 +233,10 @@ function NotificationCenter() {
                           checked={exportCols.includes(c.key)}
                           onCheckedChange={() => toggleCol(c.key)}
                         />
-                        <Label htmlFor={`col-${c.key}`} className="cursor-pointer text-sm font-normal">
+                        <Label
+                          htmlFor={`col-${c.key}`}
+                          className="cursor-pointer text-sm font-normal"
+                        >
                           {c.header}
                         </Label>
                       </div>
@@ -222,7 +267,9 @@ function NotificationCenter() {
           />
         </div>
         <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-          <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[140px]">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All</SelectItem>
             <SelectItem value="unread">Unread</SelectItem>
@@ -230,11 +277,15 @@ function NotificationCenter() {
           </SelectContent>
         </Select>
         <Select value={eventType} onValueChange={setEventType}>
-          <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[200px]">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All event types</SelectItem>
             {eventTypes.map((t) => (
-              <SelectItem key={t} value={t}>{EVENT_LABELS[t] ?? t}</SelectItem>
+              <SelectItem key={t} value={t}>
+                {EVENT_LABELS[t] ?? t}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -317,27 +368,44 @@ function NotificationCenter() {
       {filtered.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
           <div>
-            Showing {pageStart + 1}–{Math.min(pageStart + pageSize, filtered.length)} of {filtered.length}
+            Showing {pageStart + 1}–{Math.min(pageStart + pageSize, filtered.length)} of{" "}
+            {filtered.length}
           </div>
           <div className="flex items-center gap-2">
             <span>Rows per page</span>
             <Select value={String(pageSize)} onValueChange={(v) => setPageSize(Number(v))}>
-              <SelectTrigger className="h-8 w-[80px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-[80px]">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 {[10, 25, 50, 100].map((n) => (
-                  <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                  <SelectItem key={n} value={String(n)}>
+                    {n}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="icon" className="h-8 w-8"
-              onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}
-              aria-label="Previous page">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage <= 1}
+              aria-label="Previous page"
+            >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="tabular-nums">Page {currentPage} / {totalPages}</span>
-            <Button variant="outline" size="icon" className="h-8 w-8"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}
-              aria-label="Next page">
+            <span className="tabular-nums">
+              Page {currentPage} / {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage >= totalPages}
+              aria-label="Next page"
+            >
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>

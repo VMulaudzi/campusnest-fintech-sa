@@ -3,8 +3,8 @@
  *
  * Proves that only an authenticated provider user who OWNS an accredited
  * residence can reach that residence's provider data:
- *   - anonymous visitors may browse the accredited listing but cannot open
- *     the provider-side data (rooms) or edit the residence
+ *   - anonymous visitors cannot browse the residence table or access
+ *     provider-side data (rooms) or edit the residence
  *   - the signed-in owner can read + edit their own residence and its rooms
  *   - another accommodation provider cannot read/edit the residence's rooms
  *     nor update the residence record
@@ -113,7 +113,10 @@ async function seedResidence(ownerId: string | null, label: string) {
 }
 
 async function canReadRooms(client: SupabaseClient, accommodationId: string) {
-  const { data, error } = await client.from("rooms").select("id").eq("accommodation_id", accommodationId);
+  const { data, error } = await client
+    .from("rooms")
+    .select("id")
+    .eq("accommodation_id", accommodationId);
   return { rows: data?.length ?? 0, error };
 }
 
@@ -143,11 +146,11 @@ async function main() {
   const foreign = await seedResidence(otherProvider.userId, "foreign");
 
   // ---------- anonymous ----------
-  const anonList = await anon.from("accommodations").select("id").eq("id", residence.id);
+  const anonList = await anon.from("accommodations_public").select("id").eq("id", residence.id);
   check(
-    "anonymous visitor may browse the accredited residence listing",
-    (anonList.data ?? []).length === 1,
-    anonList.error?.message ?? "",
+    "anonymous visitor cannot browse accredited residence listings",
+    Boolean(anonList.error) || (anonList.data ?? []).length === 0,
+    anonList.error?.message ?? "public listing unexpectedly readable",
   );
 
   const anonRooms = await canReadRooms(anon, residence.id);
@@ -209,7 +212,11 @@ async function main() {
     foreignRooms.error?.message ?? `${foreignRooms.rows} rooms leaked cross-provider`,
   );
 
-  const foreignEdit = await canRenameResidence(otherProvider.client, residence.id, `foreign-${stamp}`);
+  const foreignEdit = await canRenameResidence(
+    otherProvider.client,
+    residence.id,
+    `foreign-${stamp}`,
+  );
   check(
     "another provider cannot edit this residence",
     foreignEdit.changed === 0,

@@ -46,21 +46,27 @@ export function validateAccommodation(payload: AccommodationPayload): string[] {
     if (!ref) errors.push("Accredited residences need an accreditation reference number.");
     if (!expires) errors.push("Accredited residences need an accreditation expiry date.");
     else if (expires < today())
-      errors.push("Accreditation expiry date is in the past — set the status to “Expired” or extend the date.");
+      errors.push(
+        "Accreditation expiry date is in the past — set the status to “Expired” or extend the date.",
+      );
     const missing = [
       !fire && "fire safety",
       !health && "health & safety",
       !zoning && "zoning",
     ].filter(Boolean) as string[];
     if (missing.length)
-      errors.push(`Accredited residences must have these certificates ticked: ${missing.join(", ")}.`);
+      errors.push(
+        `Accredited residences must have these certificates ticked: ${missing.join(", ")}.`,
+      );
     if (!str(payload.campus_id)) errors.push("Accredited residences must be linked to a campus.");
   }
 
   if (status === "expired") {
     if (!expires) errors.push("Expired residences need the accreditation expiry date that lapsed.");
     else if (expires >= today())
-      errors.push("Expiry date is in the future — use “Accredited” or “Pending” instead of “Expired”.");
+      errors.push(
+        "Expiry date is in the future — use “Accredited” or “Pending” instead of “Expired”.",
+      );
   }
 
   if (status === "rejected" && expires)
@@ -68,7 +74,6 @@ export function validateAccommodation(payload: AccommodationPayload): string[] {
 
   // A draft may already carry a reference number (e.g. from a previous NSFAS
   // registration) — that is harmless, so it no longer blocks saving.
-
 
   const rooms = num(payload.total_rooms);
   if (rooms !== null && (!Number.isFinite(rooms) || rooms < 0))

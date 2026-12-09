@@ -8,7 +8,11 @@ export type AlertType = "security" | "medical" | "fire" | "other";
 export type AlertStatus = "open" | "acknowledged" | "resolved" | "false_alarm" | "cancelled";
 
 export const ALERT_TYPES: Array<{ value: AlertType; label: string; hint: string }> = [
-  { value: "security", label: "Security threat", hint: "Intruder, break-in, assault or theft happening now" },
+  {
+    value: "security",
+    label: "Security threat",
+    hint: "Intruder, break-in, assault or theft happening now",
+  },
   { value: "medical", label: "Medical", hint: "Someone is hurt or seriously ill" },
   { value: "fire", label: "Fire or smoke", hint: "Fire, smoke or a gas smell" },
   { value: "other", label: "Other emergency", hint: "Anything else that needs help now" },
@@ -21,6 +25,15 @@ export const STATUS_LABEL: Record<AlertStatus, string> = {
   false_alarm: "Closed as a false alarm",
   cancelled: "Cancelled — student is safe",
 };
+
+export function isAlertStatus(value: string): value is AlertStatus {
+  return Object.prototype.hasOwnProperty.call(STATUS_LABEL, value);
+}
+
+export function parseAlertStatus(value: string): AlertStatus {
+  if (!isAlertStatus(value)) throw new Error(`Unknown security alert status: ${value}`);
+  return value;
+}
 
 export const STAFF_STATUS_LABEL: Record<AlertStatus, string> = {
   open: "New",
@@ -67,8 +80,12 @@ export function telHref(phone: string | null | undefined): string | null {
   return digits.length >= 3 ? `tel:${digits}` : null;
 }
 
-export function mapLink(lat: number | string | null | undefined, lng: number | string | null | undefined): string | null {
-  const la = Number(lat), ln = Number(lng);
+export function mapLink(
+  lat: number | string | null | undefined,
+  lng: number | string | null | undefined,
+): string | null {
+  const la = Number(lat),
+    ln = Number(lng);
   if (lat == null || lng == null || !Number.isFinite(la) || !Number.isFinite(ln)) return null;
   if (Math.abs(la) > 90 || Math.abs(ln) > 180) return null;
   return `https://www.google.com/maps?q=${la.toFixed(6)},${ln.toFixed(6)}`;
@@ -83,7 +100,11 @@ export function minutesAgo(iso: string, now = Date.now()): string {
 }
 
 export function saTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg", dateStyle: "medium", timeStyle: "short" });
+  return new Date(iso).toLocaleString("en-ZA", {
+    timeZone: "Africa/Johannesburg",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 
 /* ── U-Alert security company dispatch ─────────────────────────────── */
@@ -105,7 +126,10 @@ export const COMPANY_ACCEPT_TIMEOUT_MINUTES = 3;
 export const MAX_ETA_MINUTES = 180;
 
 /** What the security company control room may do next. Closing is only allowed once they have accepted. */
-export function companyNextActions(alertStatus: AlertStatus, companyStatus: CompanyStatus): CompanyAction[] {
+export function companyNextActions(
+  alertStatus: AlertStatus,
+  companyStatus: CompanyStatus,
+): CompanyAction[] {
   if (!isActiveAlert(alertStatus)) return [];
   if (companyStatus === "notified") return ["accept"];
   if (companyStatus === "accepted") return ["on_scene", "resolved", "false_alarm"];
@@ -115,22 +139,36 @@ export function companyNextActions(alertStatus: AlertStatus, companyStatus: Comp
 
 /** Accepting needs who is coming and a whole-minute arrival time between 1 and 180. */
 export function validEta(minutes: number | null | undefined): boolean {
-  return typeof minutes === "number" && Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_ETA_MINUTES;
+  return (
+    typeof minutes === "number" &&
+    Number.isInteger(minutes) &&
+    minutes >= 1 &&
+    minutes <= MAX_ETA_MINUTES
+  );
 }
 
 /** True when the company was alerted but still hasn't accepted after the timeout — show "call them now". */
 export function companyAcceptOverdue(
-  companyStatus: CompanyStatus, notifiedAt: string | null | undefined, now = Date.now(),
+  companyStatus: CompanyStatus,
+  notifiedAt: string | null | undefined,
+  now = Date.now(),
 ): boolean {
   if (companyStatus !== "notified" || !notifiedAt) return false;
   return now - new Date(notifiedAt).getTime() >= COMPANY_ACCEPT_TIMEOUT_MINUTES * 60_000;
 }
 
 /** Expected arrival clock time (SA time) from when the company accepted. */
-export function etaClock(acceptedAt: string | null | undefined, etaMinutes: number | null | undefined): string | null {
+export function etaClock(
+  acceptedAt: string | null | undefined,
+  etaMinutes: number | null | undefined,
+): string | null {
   if (!acceptedAt || !validEta(etaMinutes ?? null)) return null;
   const t = new Date(new Date(acceptedAt).getTime() + (etaMinutes as number) * 60_000);
-  return t.toLocaleTimeString("en-ZA", { timeZone: "Africa/Johannesburg", hour: "2-digit", minute: "2-digit" });
+  return t.toLocaleTimeString("en-ZA", {
+    timeZone: "Africa/Johannesburg",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 /** Timeline step titles (the database writes the step and its detail; the app only names it). */

@@ -1,25 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site-layout";
 import { Button } from "@/components/ui/button";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 
 export const Route = createFileRoute("/funders")({
-  head: () => ({
-    meta: [
-      { title: "For funders — Grow-Link" },
-      { name: "description", content: "How bursary funders use Grow-Link to disburse to students with full traceability." },
-      { property: "og:title", content: "Grow-Link for funders" },
-      { property: "og:description", content: "Bulk-fund receipt, per-student allocation, and category-level disbursement with an audit trail." },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "For funders — Grow-Link" }, { name: "description", content: "Bulk-fund receipt and traceable per-student disbursement." }] }),
   component: Funders,
 });
 
 const points = [
   "Bulk fund receipt with reference-level tracking",
   "Per-student bursary allocation across four categories",
-  "Category limits: accommodation, transport, books, living allowance",
-  "Full ledger + reconciliation reports at institution level",
+  "Accommodation, transport, books and living allowance rules",
+  "Ledger and reconciliation reports at institution level",
   "Every disbursement traceable back to the source funder",
   "Aligned with bursary funder reporting requirements",
 ];
@@ -27,47 +20,27 @@ const points = [
 function Funders() {
   return (
     <SiteLayout>
-      <section className="bg-hero text-primary-foreground">
-        <div className="mx-auto max-w-5xl px-4 py-20 sm:px-6">
-          <p className="text-xs uppercase tracking-wider text-primary-foreground/70">For funders</p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold sm:text-5xl">
-            Fund students. Trace every rand.
-          </h1>
-          <p className="mt-4 max-w-2xl text-primary-foreground/80">
-            Grow-Link gives bursary funders a clear line of sight from bulk
-            deposit through per-student disbursement to reconciled institutional accounts.
-          </p>
-        </div>
-      </section>
-      <section className="mx-auto grid max-w-5xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-2">
-        <div>
-          <h2 className="font-serif text-2xl font-semibold">What you get</h2>
-          <ul className="mt-6 space-y-3">
-            {points.map((p) => (
-              <li key={p} className="flex items-start gap-3 text-sm">
-                <span className="mt-0.5 grid h-5 w-5 place-items-center rounded-full bg-gold text-gold-foreground"><Check className="h-3 w-3" /></span>
-                <span>{p}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Disbursement categories</p>
-          <div className="mt-4 space-y-3 text-sm">
-            {["Accommodation", "Transport", "Books", "Living allowance"].map((k) => (
-              <div key={k} className="flex items-center justify-between border-b border-border pb-2 last:border-none">
-                <span className="text-muted-foreground">{k}</span>
-                <span className="font-medium">Set by funder</span>
-              </div>
-            ))}
-            <div className="mt-3 flex items-center justify-between rounded-md bg-primary/8 px-3 py-2 text-primary">
-              <span className="text-sm font-semibold">Monthly total</span>
-              <span className="text-sm font-medium">Per your bursary rules</span>
+      <div className="gl-editorial">
+        <section className="gl-editorial-hero gl-editorial-hero-pay">
+          <div className="gl-editorial-hero-grid">
+            <div className="gl-editorial-hero-copy">
+              <p className="gl-editorial-kicker">[ FOR FUNDERS ]</p>
+              <h1>Fund students.<br /><span>Trace every rand.</span></h1>
+              <p className="gl-editorial-lede">A clear line of sight from bulk deposit through per-student disbursement to reconciled institutional accounts.</p>
+              <div className="gl-editorial-actions"><Button asChild size="lg" className="gl-editorial-primary"><Link to="/contact">Partner with Grow-Link <ArrowRight /></Link></Button></div>
             </div>
+            <div className="gl-editorial-hero-index"><span>RECEIVE</span><span>ALLOCATE</span><span>DISBURSE</span><span>RECONCILE</span></div>
           </div>
-          <Button asChild className="mt-6 w-full"><Link to="/contact">Partner with Grow-Link</Link></Button>
-        </div>
-      </section>
+        </section>
+        <section className="gl-editorial-section">
+          <div className="gl-editorial-heading"><p>[ FUNDER CONTROL ]</p><h2>Clarity in.<br />Accountability out.</h2></div>
+          <div className="gl-editorial-card-grid gl-editorial-card-grid-3">
+            {points.map((point, i) => (
+              <article className="gl-editorial-feature" key={point}><div className="gl-editorial-feature-top"><span>{String(i + 1).padStart(2, "0")}</span><Check /></div><h3>{point}</h3></article>
+            ))}
+          </div>
+        </section>
+      </div>
     </SiteLayout>
   );
 }

@@ -1,7 +1,16 @@
 import { DocumentOrPhotoPicker } from "@/components/document-or-photo-picker";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Clock, FileText, Loader2, ListChecks, Upload, X } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Loader2,
+  ListChecks,
+  Upload,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +23,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 
 const BUCKET = "partner-verification-docs";
@@ -68,7 +82,10 @@ function ReviewBadge({ doc }: { doc: DocRow | undefined }) {
     );
   }
   return (
-    <Badge variant="outline" className="gap-1 border-amber-500/50 font-normal text-amber-700 dark:text-amber-400">
+    <Badge
+      variant="outline"
+      className="gap-1 border-amber-500/50 font-normal text-amber-700 dark:text-amber-400"
+    >
       <Clock className="h-3.5 w-3.5" aria-hidden /> Waiting for an admin
     </Badge>
   );
@@ -122,7 +139,9 @@ export function ProviderDocumentChecklist({
         if (!uid) return [] as DocRow[];
         const { data, error } = await supabase
           .from("provider_compliance_documents")
-          .select("id, user_id, doc_type, title, file_name, file_path, expires_on, review_status, review_reason, reviewed_at, created_at")
+          .select(
+            "id, user_id, doc_type, title, file_name, file_path, expires_on, review_status, review_reason, reviewed_at, created_at",
+          )
           .eq("user_id", uid)
           .order("created_at", { ascending: false });
         if (error) throw error;
@@ -132,12 +151,14 @@ export function ProviderDocumentChecklist({
       if (!scope) return [] as DocRow[];
       const { data, error } = await supabase
         .from("provider_compliance_documents")
-        .select("id, user_id, accommodation_id, doc_type, title, file_name, file_path, expires_on, review_status, review_reason, reviewed_at, created_at")
+        .select(
+          "id, user_id, accommodation_id, doc_type, title, file_name, file_path, expires_on, review_status, review_reason, reviewed_at, created_at",
+        )
         .or(scope)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return ((data ?? []) as unknown as (DocRow & { accommodation_id: string | null })[]).filter((d) =>
-        docBelongsToBuildings(d, ids, owners),
+      return ((data ?? []) as unknown as (DocRow & { accommodation_id: string | null })[]).filter(
+        (d) => docBelongsToBuildings(d, ids, owners),
       );
     },
   });
@@ -206,11 +227,14 @@ export function ProviderDocumentChecklist({
               <ListChecks className="h-4 w-4 text-primary" aria-hidden /> Document checklist
             </CardTitle>
             <CardDescription>
-              Everything we need before you can be listed and paid. Each item shows whether it is approved, waiting on us, or rejected — and why.
+              Everything we need before you can be listed and paid. Each item shows whether it is
+              approved, waiting on us, or rejected — and why.
             </CardDescription>
           </div>
           <span className="text-xs text-muted-foreground">
-            {outstanding === 0 ? "All required documents approved" : `${outstanding} still outstanding`}
+            {outstanding === 0
+              ? "All required documents approved"
+              : `${outstanding} still outstanding`}
           </span>
         </CardHeader>
         <CardContent className="grid gap-3">
@@ -220,14 +244,23 @@ export function ProviderDocumentChecklist({
             requirements.map((r) => {
               const doc = latest[r.doc_type];
               return (
-                <div key={r.id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  key={r.id}
+                  className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium">{r.label}</span>
-                      {r.is_required ? <Badge variant="secondary" className="text-[10px] font-normal">Required</Badge> : null}
+                      {r.is_required ? (
+                        <Badge variant="secondary" className="text-[10px] font-normal">
+                          Required
+                        </Badge>
+                      ) : null}
                       <ReviewBadge doc={doc} />
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground break-words">{r.description ?? ""}</p>
+                    <p className="mt-1 text-xs text-muted-foreground break-words">
+                      {r.description ?? ""}
+                    </p>
                     {doc?.review_status === "rejected" && doc.review_reason ? (
                       <p className="mt-1 text-xs text-destructive">Rejected: {doc.review_reason}</p>
                     ) : null}
@@ -240,11 +273,29 @@ export function ProviderDocumentChecklist({
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {doc?.file_path ? (
-                      <Button size="sm" variant="outline" onClick={() => preview({ kind: "storage", bucket: BUCKET, path: doc.file_path as string })}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          preview({
+                            kind: "storage",
+                            bucket: BUCKET,
+                            path: doc.file_path as string,
+                          })
+                        }
+                      >
                         View
                       </Button>
                     ) : null}
-                    <Button size="sm" variant={doc ? "ghost" : "outline"} onClick={() => { setOpenType(r); setFile(null); setExpiresOn(""); }}>
+                    <Button
+                      size="sm"
+                      variant={doc ? "ghost" : "outline"}
+                      onClick={() => {
+                        setOpenType(r);
+                        setFile(null);
+                        setExpiresOn("");
+                      }}
+                    >
                       <Upload className="mr-1 h-4 w-4" aria-hidden /> {doc ? "Replace" : "Upload"}
                     </Button>
                   </div>
@@ -255,24 +306,45 @@ export function ProviderDocumentChecklist({
         </CardContent>
       </Card>
 
-      <Dialog open={openType !== null} onOpenChange={(o) => { if (!o) setOpenType(null); }}>
+      <Dialog
+        open={openType !== null}
+        onOpenChange={(o) => {
+          if (!o) setOpenType(null);
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Upload — {openType?.label}</DialogTitle>
-            <DialogDescription>PDF or a live photo, up to 15 MB. Only you and the Grow-Link review team can open it.</DialogDescription>
+            <DialogDescription>
+              PDF or a live photo, up to 15 MB. Only you and the Grow-Link review team can open it.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="pdc-file">File</Label>
-              <DocumentOrPhotoPicker id="pdc-file" ref={fileRef} file={file} onPick={setFile} context="Provider document" accept="application/pdf,.pdf" />
+              <DocumentOrPhotoPicker
+                id="pdc-file"
+                ref={fileRef}
+                file={file}
+                onPick={setFile}
+                context="Provider document"
+                accept="application/pdf,.pdf"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pdc-expiry">Expiry date (if it has one)</Label>
-              <Input id="pdc-expiry" type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} />
+              <Input
+                id="pdc-expiry"
+                type="date"
+                value={expiresOn}
+                onChange={(e) => setExpiresOn(e.target.value)}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpenType(null)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setOpenType(null)}>
+              Cancel
+            </Button>
             <Button onClick={() => upload.mutate()} disabled={upload.isPending}>
               {upload.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Upload
             </Button>
@@ -297,7 +369,9 @@ export function ProviderDocumentReviewQueue() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("provider_compliance_documents")
-        .select("id, user_id, doc_type, title, file_name, file_path, expires_on, review_status, review_reason, reviewed_at, created_at")
+        .select(
+          "id, user_id, doc_type, title, file_name, file_path, expires_on, review_status, review_reason, reviewed_at, created_at",
+        )
         .order("created_at", { ascending: false })
         .limit(200);
       if (error) throw error;
@@ -305,9 +379,15 @@ export function ProviderDocumentReviewQueue() {
       const ids = [...new Set(rows.map((r) => r.user_id).filter(Boolean))] as string[];
       let people: Record<string, string> = {};
       if (ids.length > 0) {
-        const { data: profs } = await supabase.from("profiles").select("id, full_name, email").in("id", ids);
+        const { data: profs } = await supabase
+          .from("profiles")
+          .select("id, full_name, email")
+          .in("id", ids);
         people = Object.fromEntries(
-          (profs ?? []).map((p) => [p.id as string, (p.full_name as string) || (p.email as string) || "Provider"]),
+          (profs ?? []).map((p) => [
+            p.id as string,
+            (p.full_name as string) || (p.email as string) || "Provider",
+          ]),
         );
       }
       return { rows, people };
@@ -320,15 +400,27 @@ export function ProviderDocumentReviewQueue() {
   const review = useMutation({
     mutationFn: async ({ id, approve }: { id: string; approve: boolean }) => {
       const reason = (reasons[id] ?? "").trim();
-      if (!approve && !reason) throw new Error("Give the provider a reason for rejecting this document.");
-      const { error } = await (supabase as unknown as {
-        rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
-      }).rpc("review_provider_document", { _document_id: id, _approve: approve, _reason: reason || null });
+      if (!approve && !reason)
+        throw new Error("Give the provider a reason for rejecting this document.");
+      const { error } = await (
+        supabase as unknown as {
+          rpc: (
+            fn: string,
+            args: Record<string, unknown>,
+          ) => Promise<{ error: { message: string } | null }>;
+        }
+      ).rpc("review_provider_document", {
+        _document_id: id,
+        _approve: approve,
+        _reason: reason || null,
+      });
       if (error) throw new Error(error.message);
       return approve;
     },
     onSuccess: (approve) => {
-      toast.success(approve ? "Document approved." : "Document rejected — the provider was told why.");
+      toast.success(
+        approve ? "Document approved." : "Document rejected — the provider was told why.",
+      );
       setReasons({});
       void qc.invalidateQueries({ queryKey: ["provider-doc-review-queue"] });
     },
@@ -347,7 +439,9 @@ export function ProviderDocumentReviewQueue() {
             <FileText className="h-4 w-4 text-primary" aria-hidden /> Provider documents to review
           </CardTitle>
           <CardDescription>
-            {pending.length === 0 ? "Nothing is waiting on you right now." : `${pending.length} document(s) waiting for a decision.`}
+            {pending.length === 0
+              ? "Nothing is waiting on you right now."
+              : `${pending.length} document(s) waiting for a decision.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
@@ -363,13 +457,24 @@ export function ProviderDocumentReviewQueue() {
                       <ReviewBadge doc={d} />
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {(d.user_id ? people[d.user_id] : null) ?? "Provider"} · {d.file_name} · uploaded {when(d.created_at)}
+                      {(d.user_id ? people[d.user_id] : null) ?? "Provider"} · {d.file_name} ·
+                      uploaded {when(d.created_at)}
                       {d.expires_on ? ` · expires ${d.expires_on}` : ""}
                     </p>
-                    {d.review_reason ? <p className="mt-1 text-xs text-muted-foreground">Reason on file: {d.review_reason}</p> : null}
+                    {d.review_reason ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Reason on file: {d.review_reason}
+                      </p>
+                    ) : null}
                   </div>
                   {d.file_path ? (
-                    <Button size="sm" variant="outline" onClick={() => preview({ kind: "storage", bucket: BUCKET, path: d.file_path as string })}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        preview({ kind: "storage", bucket: BUCKET, path: d.file_path as string })
+                      }
+                    >
                       View
                     </Button>
                   ) : null}
@@ -377,7 +482,9 @@ export function ProviderDocumentReviewQueue() {
 
                 {d.review_status === "pending" ? (
                   <div className="mt-3 space-y-2">
-                    <Label htmlFor={`dr-${d.id}`} className="text-xs">Reason (required to reject)</Label>
+                    <Label htmlFor={`dr-${d.id}`} className="text-xs">
+                      Reason (required to reject)
+                    </Label>
                     <Textarea
                       id={`dr-${d.id}`}
                       rows={2}
@@ -386,10 +493,19 @@ export function ProviderDocumentReviewQueue() {
                       placeholder="Expired certificate / wrong company name / unreadable scan…"
                     />
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => review.mutate({ id: d.id, approve: true })} disabled={review.isPending}>
+                      <Button
+                        size="sm"
+                        onClick={() => review.mutate({ id: d.id, approve: true })}
+                        disabled={review.isPending}
+                      >
                         <CheckCircle2 className="mr-1 h-4 w-4" /> Approve
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => review.mutate({ id: d.id, approve: false })} disabled={review.isPending}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => review.mutate({ id: d.id, approve: false })}
+                        disabled={review.isPending}
+                      >
                         <X className="mr-1 h-4 w-4" /> Reject
                       </Button>
                     </div>

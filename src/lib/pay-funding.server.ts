@@ -12,12 +12,14 @@
  * allowance instead, which a reviewer approves before it can be loaded.
  */
 import { resolveScope, type EscrowScope } from "@/lib/pay-escrow.server";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Tables } from "@/integrations/supabase/types";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = AuthenticatedSessionContext;
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
 const num = (v: unknown) => Number(v ?? 0) || 0;
@@ -54,7 +56,7 @@ async function allowanceCategoryOptions(
     .order("sort_order")
     .order("name");
 
-  const visible = ((data ?? []) as any[]).filter((c) => {
+  const visible = (data ?? []).filter((c) => {
     if (!c.funder_id) return true;
     if (funderId) return c.funder_id === funderId;
     return scope.isAdmin || scope.funderIds.includes(c.funder_id);
@@ -137,7 +139,14 @@ export async function loadAllowanceWorkspace(
   const [fundersRes, unisRes] = await Promise.all([
     scope.isAdmin
       ? db.from("funders").select("id, name").order("name")
-      : db.from("funders").select("id, name").in("id", scope.funderIds.length ? scope.funderIds : ["00000000-0000-0000-0000-000000000000"]).order("name"),
+      : db
+          .from("funders")
+          .select("id, name")
+          .in(
+            "id",
+            scope.funderIds.length ? scope.funderIds : ["00000000-0000-0000-0000-000000000000"],
+          )
+          .order("name"),
     db.from("universities").select("id, name").order("name"),
   ]);
   if (fundersRes.error) throw new Error(fundersRes.error.message);
@@ -152,7 +161,11 @@ export async function loadAllowanceWorkspace(
     .select("*")
     .eq("academic_year", year)
     .order("category");
-  if (!scope.isAdmin) query = query.in("funder_id", visibleFunderIds.length ? visibleFunderIds : ["00000000-0000-0000-0000-000000000000"]);
+  if (!scope.isAdmin)
+    query = query.in(
+      "funder_id",
+      visibleFunderIds.length ? visibleFunderIds : ["00000000-0000-0000-0000-000000000000"],
+    );
   if (input.funderId) query = query.eq("funder_id", input.funderId);
   const { data: rules, error } = await query;
   if (error) throw new Error(error.message);
@@ -168,12 +181,12 @@ export async function loadAllowanceWorkspace(
     funders,
     universities,
     categories,
-    rules: ((rules ?? []) as any[]).map<AllowanceRule>((r) => ({
+    rules: (rules ?? []).map<AllowanceRule>((r) => ({
       id: r.id,
       funderId: r.funder_id,
       funderName: fName.get(r.funder_id) ?? null,
       universityId: r.university_id,
-      universityName: r.university_id ? uName.get(r.university_id) ?? null : null,
+      universityName: r.university_id ? (uName.get(r.university_id) ?? null) : null,
       academicYear: r.academic_year,
       category: r.category,
       appliesTo: r.applies_to,
@@ -221,7 +234,10 @@ export async function saveAllowanceRule(
 
   // Written through the caller's own client so the lock rules apply to them.
   if (input.id) {
-    const { error } = await ctx.supabase.from("funder_allowance_rules").update(row).eq("id", input.id);
+    const { error } = await ctx.supabase
+      .from("funder_allowance_rules")
+      .update(row)
+      .eq("id", input.id);
     if (error) throw new Error(error.message);
     return { ok: true, id: input.id };
   }
@@ -262,13 +278,13 @@ export async function loadAllowanceRuleHistory(ctx: Ctx, ruleId: string) {
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw new Error(error.message);
-  return (data ?? []) as any[];
+  return data ?? [];
 }
 
 /* --------------------------- Funded student projection --------------------------- */
 
 function pickRule(
-  rules: any[],
+  rules: Tables<"funder_allowance_rules">[],
   category: string,
   universityId: string | null,
   resident: boolean,
@@ -295,7 +311,9 @@ export async function previewFundedStudents(
   const [{ data: bursaries }, { data: rules }] = await Promise.all([
     db
       .from("bursaries")
-      .select("id, student_id, accommodation_amount, transport_amount, books_amount, living_allowance_amount, total_amount, status")
+      .select(
+        "id, student_id, accommodation_amount, transport_amount, books_amount, living_allowance_amount, total_amount, status",
+      )
       .eq("funder_id", input.funderId)
       .eq("academic_year", input.academicYear),
     db
@@ -305,7 +323,7 @@ export async function previewFundedStudents(
       .eq("academic_year", input.academicYear),
   ]);
 
-  const active = ((bursaries ?? []) as any[]).filter((b) => b.status !== "closed");
+  const active = (bursaries ?? []).filter((b) => b.status !== "closed");
   const studentIds = Array.from(new Set(active.map((b) => b.student_id).filter(Boolean)));
   if (!studentIds.length) return { rows: [], periodMonth: input.periodMonth, locked: false };
 
@@ -313,11 +331,15 @@ export async function previewFundedStudents(
     await Promise.all([
       db
         .from("students")
-        .select("id, first_name, last_name, student_number, campus_id, campuses(name, university_id, universities(name))")
+        .select(
+          "id, first_name, last_name, student_number, campus_id, campuses(name, university_id, universities(name))",
+        )
         .in("id", studentIds),
       db
         .from("allocations")
-        .select("id, student_id, monthly_rate, bed_label, status, rooms(room_number, accommodations(name))")
+        .select(
+          "id, student_id, monthly_rate, bed_label, status, rooms(room_number, accommodations(name))",
+        )
         .in("student_id", studentIds)
         .eq("status", "active"),
       db.from("pay_wallets").select("id, student_id").in("student_id", studentIds),
@@ -329,25 +351,23 @@ export async function previewFundedStudents(
         .eq("status", "approved"),
     ]);
 
-  const walletByStudent = new Map(((wallets ?? []) as any[]).map((w) => [w.student_id, w.id]));
-  const walletIds = ((wallets ?? []) as any[]).map((w) => w.id);
+  const walletByStudent = new Map((wallets ?? []).map((w) => [w.student_id, w.id]));
+  const walletIds = (wallets ?? []).map((w) => w.id);
   const { data: existing } = walletIds.length
     ? await db
         .from("pay_allocations")
         .select("wallet_id, category, period_month")
         .in("wallet_id", walletIds)
         .eq("period_month", input.periodMonth)
-    : { data: [] as any[] };
-  const loadedKey = new Set(
-    ((existing ?? []) as any[]).map((r) => `${r.wallet_id}:${r.category}`),
-  );
+    : { data: [] };
+  const loadedKey = new Set((existing ?? []).map((r) => `${r.wallet_id}:${r.category}`));
 
-  const allocByStudent = new Map(((allocations ?? []) as any[]).map((a) => [a.student_id, a]));
+  const allocByStudent = new Map((allocations ?? []).map((a) => [a.student_id, a]));
   const transportByStudent = new Map(
-    ((transport ?? []) as any[]).map((t) => [t.student_id, num(t.approved_amount)]),
+    (transport ?? []).map((t) => [t.student_id, num(t.approved_amount)]),
   );
   const bursaryByStudent = new Map(active.map((b) => [b.student_id, b]));
-  const ruleRows = (rules ?? []) as any[];
+  const ruleRows = rules ?? [];
 
   // Categories come from the Funding categories setup, plus anything a rule already uses.
   const options = await allowanceCategoryOptions(scope, input.funderId);
@@ -355,7 +375,7 @@ export async function previewFundedStudents(
     new Set([...options.map((o) => o.code), ...ruleRows.map((r) => String(r.category))]),
   ).filter((c) => c !== "accommodation" && c !== "transport");
 
-  const rows: StudentAllowanceRow[] = ((students ?? []) as any[]).map((s) => {
+  const rows: StudentAllowanceRow[] = (students ?? []).map((s) => {
     const alloc = allocByStudent.get(s.id);
     const resident = !!alloc;
     const universityId = s.campuses?.university_id ?? null;
@@ -379,7 +399,11 @@ export async function previewFundedStudents(
       const rule = pickRule(ruleRows, "accommodation", universityId, true);
       const cap = rule ? num(rule.monthly_amount) : 0;
       const amount = cap > 0 ? Math.min(rent, cap) : rent;
-      push("accommodation", amount, cap > 0 && rent > cap ? "Lease rate capped by funder rule" : "Lease rate");
+      push(
+        "accommodation",
+        amount,
+        cap > 0 && rent > cap ? "Lease rate capped by funder rule" : "Lease rate",
+      );
     }
 
     // Transport only for students who are not in a funded residence.
@@ -389,7 +413,12 @@ export async function previewFundedStudents(
       const amount = approved > 0 ? approved : 0;
       if (amount > 0) push("transport", amount, "Approved transport application");
       else if (rule && num(rule.monthly_amount) > 0) {
-        lines.push({ category: "transport", amount: 0, source: "Awaiting transport application", alreadyLoaded: false });
+        lines.push({
+          category: "transport",
+          amount: 0,
+          source: "Awaiting transport application",
+          alreadyLoaded: false,
+        });
       }
     }
 
@@ -415,7 +444,9 @@ export async function previewFundedStudents(
       universityName: s.campuses?.universities?.name ?? null,
       resident,
       residenceName: alloc?.rooms?.accommodations?.name ?? null,
-      roomLabel: alloc ? `${alloc.rooms?.room_number ?? ""}${alloc.bed_label ? ` ${alloc.bed_label}` : ""}`.trim() : null,
+      roomLabel: alloc
+        ? `${alloc.rooms?.room_number ?? ""}${alloc.bed_label ? ` ${alloc.bed_label}` : ""}`.trim()
+        : null,
       monthlyRent: alloc ? num(alloc.monthly_rate) : 0,
       bursaryId: bursary?.id ?? null,
       walletId,
@@ -505,7 +536,7 @@ export async function listTransportApplications(
   const { data, error } = await q;
   if (error) throw new Error(error.message);
 
-  return ((data ?? []) as any[]).map((r) => ({
+  return (data ?? []).map((r) => ({
     id: r.id,
     studentId: r.student_id,
     studentName: `${r.students?.first_name ?? ""} ${r.students?.last_name ?? ""}`.trim(),
@@ -559,7 +590,8 @@ export async function applyForTransport(
     .eq("academic_year", input.academicYear)
     .in("status", ["submitted", "under_review", "approved"])
     .limit(1);
-  if ((open ?? []).length) throw new Error("You already have a transport application for this year.");
+  if ((open ?? []).length)
+    throw new Error("You already have a transport application for this year.");
 
   const { data: bursary } = await db
     .from("bursaries")
@@ -587,21 +619,28 @@ export async function myTransportApplications(ctx: Ctx) {
     .select("id")
     .eq("user_id", ctx.userId)
     .maybeSingle();
-  if (!student) return { resident: false, applications: [] as any[] };
+  if (!student) return { resident: false, applications: [] };
 
   const db = await admin();
   const [{ data: alloc }, { data: apps }] = await Promise.all([
-    db.from("allocations").select("id").eq("student_id", student.id).eq("status", "active").limit(1),
+    db
+      .from("allocations")
+      .select("id")
+      .eq("student_id", student.id)
+      .eq("status", "active")
+      .limit(1),
     db
       .from("pay_transport_applications")
-      .select("id, academic_year, status, requested_amount, approved_amount, decision_reason, created_at")
+      .select(
+        "id, academic_year, status, requested_amount, approved_amount, decision_reason, created_at",
+      )
       .eq("student_id", student.id)
       .order("created_at", { ascending: false }),
   ]);
 
   return {
     resident: (alloc ?? []).length > 0,
-    applications: ((apps ?? []) as any[]).map((a) => ({
+    applications: (apps ?? []).map((a) => ({
       id: a.id,
       academicYear: a.academic_year,
       status: a.status,
@@ -615,7 +654,12 @@ export async function myTransportApplications(ctx: Ctx) {
 
 export async function decideTransportApplication(
   ctx: Ctx,
-  input: { id: string; decision: "approve" | "reject"; amount: number | null; reason: string | null },
+  input: {
+    id: string;
+    decision: "approve" | "reject";
+    amount: number | null;
+    reason: string | null;
+  },
 ) {
   const scope = await resolveScope(ctx);
   const db = await admin();
@@ -660,7 +704,7 @@ export async function decideTransportApplication(
       body:
         input.decision === "approve"
           ? `R${Number(input.amount).toFixed(2)} a month has been approved for transport.`
-          : input.reason ?? "Your transport allowance application was not approved.",
+          : (input.reason ?? "Your transport allowance application was not approved."),
       category: "payment",
       event_type: "pay_transport_decision",
       link: "/portal/pay",

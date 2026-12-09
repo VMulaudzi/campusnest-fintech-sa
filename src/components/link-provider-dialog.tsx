@@ -69,16 +69,19 @@ export function LinkProviderDialog({
     enabled: open,
     queryKey: ["link-provider", "accounts"],
     queryFn: async (): Promise<Account[]> => {
-      const [{ data: profiles, error: pErr }, { data: roles, error: rErr }, { data: vers, error: vErr }] =
-        await Promise.all([
-          supabase.from("profiles").select("id, email, full_name, organization_name").order("email"),
-          supabase.from("user_roles").select("user_id, role").eq("role", "accommodation_provider"),
-          supabase
-            .from("partner_verifications")
-            .select("user_id, status, updated_at")
-            .eq("partner_kind", "accommodation_provider")
-            .order("updated_at", { ascending: false }),
-        ]);
+      const [
+        { data: profiles, error: pErr },
+        { data: roles, error: rErr },
+        { data: vers, error: vErr },
+      ] = await Promise.all([
+        supabase.from("profiles").select("id, email, full_name, organization_name").order("email"),
+        supabase.from("user_roles").select("user_id, role").eq("role", "accommodation_provider"),
+        supabase
+          .from("partner_verifications")
+          .select("user_id, status, updated_at")
+          .eq("partner_kind", "accommodation_provider")
+          .order("updated_at", { ascending: false }),
+      ]);
       if (pErr) throw pErr;
       if (rErr) throw rErr;
       if (vErr) throw vErr;
@@ -105,13 +108,18 @@ export function LinkProviderDialog({
     },
   });
 
-  const accounts = accountsQ.data ?? [];
-  const owner = useMemo(() => accounts.find((a) => a.id === ownerUserId) ?? null, [accounts, ownerUserId]);
+  const accounts = useMemo(() => accountsQ.data ?? [], [accountsQ.data]);
+  const owner = useMemo(
+    () => accounts.find((a) => a.id === ownerUserId) ?? null,
+    [accounts, ownerUserId],
+  );
 
   const filtered = accounts.filter((a) => {
     const t = search.trim().toLowerCase();
     if (!t) return true;
-    return [a.email, a.full_name, a.organization_name].some((v) => (v ?? "").toLowerCase().includes(t));
+    return [a.email, a.full_name, a.organization_name].some((v) =>
+      (v ?? "").toLowerCase().includes(t),
+    );
   });
 
   const invalidate = (affected: (string | null | undefined)[] = []) => {
@@ -120,7 +128,6 @@ export function LinkProviderDialog({
     // Push the change to the affected provider's open session(s).
     notifyAccessChanged([...affected, ownerUserId]);
   };
-
 
   const link = useMutation({
     mutationFn: async (userId: string) => {
@@ -147,7 +154,11 @@ export function LinkProviderDialog({
       if (rErr) throw rErr;
       if (vErr) throw vErr;
 
-      const live: Account = { ...account, isProvider: Boolean(role), verification: (ver?.status as string) ?? null };
+      const live: Account = {
+        ...account,
+        isProvider: Boolean(role),
+        verification: (ver?.status as string) ?? null,
+      };
       const check = eligibility(live);
       if (!check.ok) throw new Error(`${labelOf(account)} can't be linked: ${check.reason}`);
 
@@ -166,7 +177,6 @@ export function LinkProviderDialog({
     },
     onError: (e: Error) => toast.error(e.message),
   });
-
 
   const unlink = useMutation({
     mutationFn: async (reason: string) => {
@@ -213,7 +223,6 @@ export function LinkProviderDialog({
             Only accounts with the accommodation provider role and an approved (active) partner
             verification can be linked. Others are shown but cannot be selected.
           </DialogDescription>
-
         </DialogHeader>
 
         {ownerUserId ? (
@@ -243,7 +252,9 @@ export function LinkProviderDialog({
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </li>
           ) : accountsQ.isError ? (
-            <li className="p-3 text-sm text-destructive">Could not load accounts. Please try again.</li>
+            <li className="p-3 text-sm text-destructive">
+              Could not load accounts. Please try again.
+            </li>
           ) : filtered.length === 0 ? (
             <li className="p-3 text-sm text-muted-foreground">No matching accounts.</li>
           ) : (
@@ -276,13 +287,17 @@ export function LinkProviderDialog({
                 </li>
               );
             })
-
           )}
         </ul>
 
         <DialogFooter className="gap-2 sm:justify-between">
           {ownerUserId ? (
-            <Button variant="ghost" disabled={busy} onClick={() => setUnlinkOpen(true)} className="gap-2">
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setUnlinkOpen(true)}
+              className="gap-2"
+            >
               <Link2Off className="h-4 w-4" /> Unlink current provider
             </Button>
           ) : (
@@ -293,11 +308,13 @@ export function LinkProviderDialog({
               !picked ||
               picked === ownerUserId ||
               busy ||
-              !eligibility(accounts.find((a) => a.id === picked) ?? ({ isProvider: false, verification: null } as Account)).ok
+              !eligibility(
+                accounts.find((a) => a.id === picked) ??
+                  ({ isProvider: false, verification: null } as Account),
+              ).ok
             }
             onClick={() => picked && link.mutate(picked)}
           >
-
             {link.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Grant access
           </Button>

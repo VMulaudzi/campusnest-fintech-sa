@@ -19,7 +19,12 @@ import { toast } from "sonner";
 
 const fmt = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleString("en-ZA", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+    ? new Date(iso).toLocaleString("en-ZA", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
     : "—";
 
 /**
@@ -35,8 +40,14 @@ export function MaintenanceAlertCard() {
   const runNow = useServerFn(runAlertCheckNow);
   const loadEvents = useServerFn(listAlertEvents);
 
-  const settings = useQuery({ queryKey: ["maintenance-alert-settings"], queryFn: () => load({ data: undefined }) });
-  const events = useQuery({ queryKey: ["maintenance-alert-events"], queryFn: () => loadEvents({ data: undefined }) });
+  const settings = useQuery({
+    queryKey: ["maintenance-alert-settings"],
+    queryFn: () => load({ data: undefined }),
+  });
+  const events = useQuery({
+    queryKey: ["maintenance-alert-events"],
+    queryFn: () => loadEvents({ data: undefined }),
+  });
 
   const [enabled, setEnabled] = useState(false);
   const [openThreshold, setOpenThreshold] = useState("5");
@@ -97,7 +108,8 @@ export function MaintenanceAlertCard() {
     mutationFn: () => runNow({ data: undefined }),
     onSuccess: (res) => {
       if (res.status === "failed") toast.error(res.error || "Alert could not be delivered");
-      else if (res.alerted.length === 0) toast.success(`Checked ${res.checked} building(s) — nothing above threshold`);
+      else if (res.alerted.length === 0)
+        toast.success(`Checked ${res.checked} building(s) — nothing above threshold`);
       else toast.success(`Alert sent for ${res.alerted.join(", ")}`);
       void qc.invalidateQueries({ queryKey: ["maintenance-alert-events"] });
       void qc.invalidateQueries({ queryKey: ["maintenance-alert-settings"] });
@@ -115,8 +127,8 @@ export function MaintenanceAlertCard() {
           Spike alerts
         </CardTitle>
         <CardDescription>
-          Get notified when a building's open issues, urgent issues or demand score over the last 30 days crosses your
-          thresholds. Last checked {fmt(settings.data?.lastCheckedAt ?? null)}.
+          Get notified when a building's open issues, urgent issues or demand score over the last 30
+          days crosses your thresholds. Last checked {fmt(settings.data?.lastCheckedAt ?? null)}.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -184,11 +196,15 @@ export function MaintenanceAlertCard() {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex items-center justify-between rounded-md border p-3">
-            <Label htmlFor="alert-email" className="text-sm">Email me</Label>
+            <Label htmlFor="alert-email" className="text-sm">
+              Email me
+            </Label>
             <Switch id="alert-email" checked={emailEnabled} onCheckedChange={setEmailEnabled} />
           </div>
           <div className="flex items-center justify-between rounded-md border p-3">
-            <Label htmlFor="alert-inapp" className="text-sm">In-app notice</Label>
+            <Label htmlFor="alert-inapp" className="text-sm">
+              In-app notice
+            </Label>
             <Switch id="alert-inapp" checked={inAppEnabled} onCheckedChange={setInAppEnabled} />
           </div>
         </div>
@@ -215,7 +231,9 @@ export function MaintenanceAlertCard() {
             Save thresholds
           </Button>
           <Button variant="outline" onClick={() => check.mutate()} disabled={check.isPending}>
-            {check.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            {check.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : null}
             Check against thresholds
           </Button>
           <Button variant="outline" onClick={() => sendNow.mutate()} disabled={sendNow.isPending}>
@@ -238,14 +256,26 @@ export function MaintenanceAlertCard() {
             {previewRows.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
-                  <caption className="sr-only">Buildings scored against the alert thresholds</caption>
+                  <caption className="sr-only">
+                    Buildings scored against the alert thresholds
+                  </caption>
                   <thead>
                     <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                      <th scope="col" className="py-2 pr-3">Building</th>
-                      <th scope="col" className="py-2 pr-3">Open</th>
-                      <th scope="col" className="py-2 pr-3">Urgent</th>
-                      <th scope="col" className="py-2 pr-3">Demand</th>
-                      <th scope="col" className="py-2">Status</th>
+                      <th scope="col" className="py-2 pr-3">
+                        Building
+                      </th>
+                      <th scope="col" className="py-2 pr-3">
+                        Open
+                      </th>
+                      <th scope="col" className="py-2 pr-3">
+                        Urgent
+                      </th>
+                      <th scope="col" className="py-2 pr-3">
+                        Demand
+                      </th>
+                      <th scope="col" className="py-2">
+                        Status
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -281,8 +311,12 @@ export function MaintenanceAlertCard() {
                 <li key={e.id} className="rounded-md border p-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{e.building_name}</span>
-                    <Badge variant={e.status === "sent" ? "secondary" : "destructive"}>{e.status}</Badge>
-                    <span className="text-xs text-muted-foreground">{fmt(e.created_at)} · {e.channel}</span>
+                    <Badge variant={e.status === "sent" ? "secondary" : "destructive"}>
+                      {e.status}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {fmt(e.created_at)} · {e.channel}
+                    </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {e.open_count} open · {e.urgent_count} urgent · demand {e.risk_score}

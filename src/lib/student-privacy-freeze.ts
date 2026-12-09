@@ -8,15 +8,34 @@
  */
 export const FREEZE_STUDENT_DATA = false;
 
-const ALWAYS = new Set(["first_name", "last_name", "student_number", "id_number", "sa_id_number", "student_name", "funded_name", "id_document_number"]);
+const ALWAYS = new Set([
+  "first_name",
+  "last_name",
+  "student_number",
+  "id_number",
+  "sa_id_number",
+  "student_name",
+  "funded_name",
+  "id_document_number",
+]);
 // full_name is also used for staff, so only mask it on student-centred tables / RPCs.
-const STUDENT_SOURCES = ["students", "student_profiles", "funded_list_entries", "pay_batch_items", "provider_applicant_reviews", "residence_reps", "funded_match_for_building", "rpc/"];
+const STUDENT_SOURCES = [
+  "students",
+  "student_profiles",
+  "funded_list_entries",
+  "pay_batch_items",
+  "provider_applicant_reviews",
+  "residence_reps",
+  "funded_match_for_building",
+  "rpc/",
+];
 const ROOM_KEYS = ["room_number", "room_label", "room_name"];
 
 function roomOf(o: any): string | null {
   for (const k of ROOM_KEYS) if (o?.[k]) return String(o[k]);
   const r = o?.room ?? o?.rooms;
-  if (r && typeof r === "object" && !Array.isArray(r)) for (const k of [...ROOM_KEYS, "number", "label", "name"]) if (r[k]) return String(r[k]);
+  if (r && typeof r === "object" && !Array.isArray(r))
+    for (const k of [...ROOM_KEYS, "number", "label", "name"]) if (r[k]) return String(r[k]);
   return null;
 }
 
@@ -29,7 +48,12 @@ function mask(v: any, studentCtx: boolean, room: string | null = null): any {
   const out: any = {};
   for (const [k, val] of Object.entries(v)) {
     if (val != null && val !== "" && (ALWAYS.has(k) || (k === "full_name" && looksStudent))) {
-      out[k] = k === "first_name" || k === "full_name" || k === "student_name" || k === "funded_name" ? label : k === "last_name" ? "" : "Hidden";
+      out[k] =
+        k === "first_name" || k === "full_name" || k === "student_name" || k === "funded_name"
+          ? label
+          : k === "last_name"
+            ? ""
+            : "Hidden";
     } else {
       const child = k === "student" || k === "students" || k === "student_profile";
       out[k] = mask(val, studentCtx || child, here);
@@ -59,19 +83,25 @@ export function stripMaskedStudentFields<T extends Record<string, unknown>>(payl
 }
 
 export function installStudentPrivacyFreeze() {
-  if (!FREEZE_STUDENT_DATA || typeof window === "undefined" || (window as any).__studentFreeze) return;
+  if (!FREEZE_STUDENT_DATA || typeof window === "undefined" || (window as any).__studentFreeze)
+    return;
   (window as any).__studentFreeze = true;
   const orig = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const res = await orig(input as any, init);
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    if (!url.includes("/rest/v1/") || !(res.headers.get("content-type") ?? "").includes("json")) return res;
+    if (!url.includes("/rest/v1/") || !(res.headers.get("content-type") ?? "").includes("json"))
+      return res;
     try {
       const data = await res.clone().json();
       const ctx = STUDENT_SOURCES.some((s) => url.includes(`/rest/v1/${s}`));
       const headers = new Headers(res.headers);
       headers.delete("content-length");
-      return new Response(JSON.stringify(mask(data, ctx)), { status: res.status, statusText: res.statusText, headers });
+      return new Response(JSON.stringify(mask(data, ctx)), {
+        status: res.status,
+        statusText: res.statusText,
+        headers,
+      });
     } catch {
       return res;
     }

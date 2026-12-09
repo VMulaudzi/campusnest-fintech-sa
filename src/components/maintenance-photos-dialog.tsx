@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Trash2, Upload } from "lucide-react";
@@ -18,7 +23,10 @@ import { Trash2, Upload } from "lucide-react";
  * Used by admins and accommodation providers on their own residences.
  */
 export function MaintenancePhotosDialog({
-  requestId, requestTitle, trigger, canEdit = true,
+  requestId,
+  requestTitle,
+  trigger,
+  canEdit = true,
 }: {
   requestId: string;
   requestTitle: string;
@@ -43,7 +51,8 @@ export function MaintenancePhotosDialog({
       const out: Array<{ path: string; url: string }> = [];
       for (const p of paths) {
         const { data: signed } = await supabase.storage
-          .from("maintenance-photos").createSignedUrl(p, 3600);
+          .from("maintenance-photos")
+          .createSignedUrl(p, 3600);
         if (signed?.signedUrl) out.push({ path: p, url: signed.signedUrl });
       }
       return { paths, items: out };
@@ -52,7 +61,9 @@ export function MaintenancePhotosDialog({
 
   const savePaths = async (paths: string[]) => {
     const { error } = await supabase
-      .from("maintenance_requests").update({ photo_paths: paths }).eq("id", requestId);
+      .from("maintenance_requests")
+      .update({ photo_paths: paths })
+      .eq("id", requestId);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: ["maintenance-photos", requestId] });
     qc.invalidateQueries({ queryKey: ["table", "maintenance_requests"] });
@@ -106,20 +117,30 @@ export function MaintenancePhotosDialog({
 
         {photos.isLoading ? (
           <div className="grid grid-cols-3 gap-2">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="aspect-square w-full" />)}
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="aspect-square w-full" />
+            ))}
           </div>
         ) : photos.data?.items.length ? (
           <div className="grid grid-cols-3 gap-2">
             {photos.data.items.map((p) => (
               <div key={p.path} className="relative group">
                 <a href={p.url} target="_blank" rel="noreferrer">
-                  <img src={p.url} alt="Maintenance evidence"
-                    className="aspect-square w-full rounded border object-cover" />
+                  <img
+                    src={p.url}
+                    alt="Maintenance evidence"
+                    className="aspect-square w-full rounded border object-cover"
+                  />
                 </a>
                 {canEdit ? (
-                  <Button variant="destructive" size="icon" disabled={busy}
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    disabled={busy}
                     className="absolute right-1 top-1 h-7 w-7 opacity-90"
-                    onClick={() => remove(p.path)} title="Remove photo">
+                    onClick={() => remove(p.path)}
+                    title="Remove photo"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 ) : null}
@@ -135,8 +156,15 @@ export function MaintenancePhotosDialog({
             <Label className="flex items-center gap-2">
               <Upload className="h-4 w-4" /> Add photos
             </Label>
-            <StampedCameraButton multiple disabled={busy} context="Maintenance" onCapture={(f) => upload(f)} />
-            <p className="text-xs text-muted-foreground">Photos are taken live and stamped with location, date, time and device.</p>
+            <StampedCameraButton
+              multiple
+              disabled={busy}
+              context="Maintenance"
+              onCapture={(f) => upload(f)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Photos are taken live and stamped with location, date, time and device.
+            </p>
           </div>
         ) : null}
       </DialogContent>

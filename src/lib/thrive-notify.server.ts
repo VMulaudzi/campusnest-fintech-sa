@@ -35,7 +35,9 @@ async function loadPref(
   if (!userId) return defaultThrivePref(event);
   const { data } = await db
     .from("thrive_notification_prefs")
-    .select("event_type, email, sms, in_portal, email_subject_template, email_body_template, sms_body_template")
+    .select(
+      "event_type, email, sms, in_portal, email_subject_template, email_body_template, sms_body_template",
+    )
     .eq("user_id", userId)
     .eq("event_type", event)
     .maybeSingle();

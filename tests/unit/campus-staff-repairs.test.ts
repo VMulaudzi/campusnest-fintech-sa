@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { REPORT_ZONES, itemsForZone, jobUpdateProblem, reportProblem, requestStage } from "@/lib/campus-staff-repairs";
+import {
+  REPORT_ZONES,
+  itemsForZone,
+  jobUpdateProblem,
+  reportProblem,
+  requestStage,
+} from "@/lib/campus-staff-repairs";
 
 describe("Staff repair reporting", () => {
   it("staff can report staff accommodation, offices and wider campus — never student residences", () => {
@@ -18,10 +24,18 @@ describe("Staff repair reporting", () => {
   });
 
   it("a report needs a place, a fault and the exact spot", () => {
-    expect(reportProblem({ zone: "office", itemCode: "off_socket", title: "", locationDetail: "B204" })).toBeNull();
-    expect(reportProblem({ zone: "office", itemCode: "off_socket", title: "", locationDetail: " " })).toMatch(/exactly where/);
-    expect(reportProblem({ zone: "office", itemCode: "other", title: "", locationDetail: "B204" })).toBe("Describe the problem");
-    expect(reportProblem({ zone: "student_residence", itemCode: "x", title: "t", locationDetail: "y" })).toBe("Choose where the problem is");
+    expect(
+      reportProblem({ zone: "office", itemCode: "off_socket", title: "", locationDetail: "B204" }),
+    ).toBeNull();
+    expect(
+      reportProblem({ zone: "office", itemCode: "off_socket", title: "", locationDetail: " " }),
+    ).toMatch(/exactly where/);
+    expect(
+      reportProblem({ zone: "office", itemCode: "other", title: "", locationDetail: "B204" }),
+    ).toBe("Describe the problem");
+    expect(
+      reportProblem({ zone: "student_residence", itemCode: "x", title: "t", locationDetail: "y" }),
+    ).toBe("Choose where the problem is");
   });
 
   it("maintenance staff must say what was done to close a job", () => {
@@ -31,7 +45,9 @@ describe("Staff repair reporting", () => {
   });
 
   it("a closed job cannot be changed again, and cost can't be negative", () => {
-    expect(jobUpdateProblem("resolved", "in_progress", "", "")).toBe("This request is already closed");
+    expect(jobUpdateProblem("resolved", "in_progress", "", "")).toBe(
+      "This request is already closed",
+    );
     expect(jobUpdateProblem("open", "resolved", "done", "-5")).toMatch(/zero or more/);
   });
 

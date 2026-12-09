@@ -8,7 +8,8 @@ export const Route = createFileRoute("/admin/pay-merchants")({
       { title: "Merchants — Grow-Link Pay" },
       {
         name: "description",
-        content: "View and manage the merchants registered to receive Grow-Link Pay student funding payments.",
+        content:
+          "View and manage the merchants registered to receive Grow-Link Pay student funding payments.",
       },
       { property: "og:title", content: "Merchants — Grow-Link Pay" },
       {

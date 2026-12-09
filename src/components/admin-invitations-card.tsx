@@ -9,9 +9,20 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "sonner";
 import { ROLE_LABELS, type AppRole } from "@/lib/rbac";
 import { PRESETS } from "@/lib/role-presets";
@@ -81,7 +92,7 @@ export function AdminInvitationsCard() {
           ? "The link is single-use and expires in 14 days."
           : res.actionLink
             ? "Email delivery is not configured — copy the one-time link below."
-            : res.linkError ?? "Could not generate a signup link.",
+            : (res.linkError ?? "Could not generate a signup link."),
       });
       qc.invalidateQueries({ queryKey: ["admin-invitations"] });
     },
@@ -119,9 +130,15 @@ export function AdminInvitationsCard() {
           <div className="space-y-1.5">
             <Label>Access level</Label>
             <Select value={presetKey} onValueChange={setPresetKey}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
-                {PRESETS.map((p) => <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>)}
+                {PRESETS.map((p) => (
+                  <SelectItem key={p.key} value={p.key}>
+                    {p.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -165,7 +182,9 @@ export function AdminInvitationsCard() {
           {invitesQ.isLoading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Loading invitations…</p>
           ) : (invitesQ.data ?? []).length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No invitations sent yet.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No invitations sent yet.
+            </p>
           ) : (
             <Table>
               <TableHeader>
@@ -187,7 +206,9 @@ export function AdminInvitationsCard() {
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
                         {inv.roles.map((r) => (
-                          <Badge key={r} variant="outline" className="text-[11px]">{ROLE_LABELS[r]}</Badge>
+                          <Badge key={r} variant="outline" className="text-[11px]">
+                            {ROLE_LABELS[r]}
+                          </Badge>
                         ))}
                       </div>
                     </TableCell>
@@ -220,4 +241,6 @@ export function AdminInvitationsCard() {
   );
 }
 
-type CreateRoles = Parameters<typeof createAdminInvite>[0] extends { data: { roles: infer R } } ? R : never;
+type CreateRoles = Parameters<typeof createAdminInvite>[0] extends { data: { roles: infer R } }
+  ? R
+  : never;

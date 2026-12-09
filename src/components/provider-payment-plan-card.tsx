@@ -50,7 +50,8 @@ export function ProviderPaymentPlanCard({ balanceCents = 0 }: { balanceCents?: n
     mutationFn: async () => {
       const totalCents = Math.round(Number(total || balanceCents / 100) * 100);
       const n = Math.max(1, Math.min(10, Math.round(Number(months) || 10)));
-      if (!Number.isFinite(totalCents) || totalCents <= 0) throw new Error("Enter the amount you want to spread.");
+      if (!Number.isFinite(totalCents) || totalCents <= 0)
+        throw new Error("Enter the amount you want to spread.");
       const payload = {
         total_amount_cents: totalCents,
         monthly_amount_cents: Math.ceil(totalCents / n),
@@ -95,8 +96,8 @@ export function ProviderPaymentPlanCard({ balanceCents = 0 }: { balanceCents?: n
           <CalendarClock className="h-4 w-4" aria-hidden /> Monthly payment plan
         </CardTitle>
         <CardDescription>
-          Charges run for ten months a year, February to November — nothing is charged in December or
-          January. Spread what you owe across those months.
+          Charges run for ten months a year, February to November — nothing is charged in December
+          or January. Spread what you owe across those months.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -106,12 +107,20 @@ export function ProviderPaymentPlanCard({ balanceCents = 0 }: { balanceCents?: n
           <div className="rounded-lg border p-3">
             <p className="text-sm text-muted-foreground">Your plan</p>
             <p className="text-2xl font-semibold">
-              {rand(plan.data.monthly_amount_cents)} <span className="text-base font-normal">a month</span>
+              {rand(plan.data.monthly_amount_cents)}{" "}
+              <span className="text-base font-normal">a month</span>
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {rand(plan.data.total_amount_cents)} over {plan.data.months} months ({MONTHS.slice(0, plan.data.months).join(", ")}).
+              {rand(plan.data.total_amount_cents)} over {plan.data.months} months (
+              {MONTHS.slice(0, plan.data.months).join(", ")}).
             </p>
-            <Button className="mt-3" variant="ghost" size="sm" onClick={() => cancel.mutate()} disabled={cancel.isPending}>
+            <Button
+              className="mt-3"
+              variant="ghost"
+              size="sm"
+              onClick={() => cancel.mutate()}
+              disabled={cancel.isPending}
+            >
               Cancel plan
             </Button>
           </div>

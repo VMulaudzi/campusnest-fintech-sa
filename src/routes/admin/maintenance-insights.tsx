@@ -3,22 +3,34 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { getMaintenanceIntel, type Hotspot, type MaintenanceIntel } from "@/lib/maintenance-insights.functions";
+import {
+  getMaintenanceIntel,
+  type Hotspot,
+  type MaintenanceIntel,
+} from "@/lib/maintenance-insights.functions";
 import { PageHeader } from "@/components/page-header";
 import { RequireModule } from "@/components/require-module";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Activity, Download } from "lucide-react";
 import { downloadCSV } from "@/lib/table-export";
-import { MaintenanceForecastFeedback, type FeedbackTarget } from "@/components/maintenance-forecast-feedback";
+import {
+  MaintenanceForecastFeedback,
+  type FeedbackTarget,
+} from "@/components/maintenance-forecast-feedback";
 import { MaintenanceDigestCard } from "@/components/maintenance-digest-card";
 import { MaintenanceAlertCard } from "@/components/maintenance-alert-card";
 import { BuildingDrilldownDialog } from "@/components/maintenance-building-drilldown-dialog";
 import { BuildingRankingPanel } from "@/components/maintenance-building-ranking-panel";
-
 
 export const Route = createFileRoute("/admin/maintenance-insights")({
   head: () => ({
@@ -26,7 +38,8 @@ export const Route = createFileRoute("/admin/maintenance-insights")({
       { title: "Maintenance demand insights — Grow-Link" },
       {
         name: "description",
-        content: "See which rooms, items, common areas and services drive maintenance demand across your buildings.",
+        content:
+          "See which rooms, items, common areas and services drive maintenance demand across your buildings.",
       },
       { name: "robots", content: "noindex" },
     ],
@@ -69,16 +82,36 @@ function HotspotTable({ rows, unitLabel }: { rows: Hotspot[]; unitLabel: string 
         <caption className="sr-only">{unitLabel} ranked by maintenance demand</caption>
         <thead>
           <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-            <th scope="col" className="py-2 pr-3">{unitLabel}</th>
-            <th scope="col" className="py-2 pr-3">Building</th>
-            <th scope="col" className="py-2 pr-3">Requests</th>
-            <th scope="col" className="py-2 pr-3">Open</th>
-            <th scope="col" className="py-2 pr-3">Repeat issues</th>
-            <th scope="col" className="py-2 pr-3">Avg days to close</th>
-            <th scope="col" className="py-2 pr-3">Last reported</th>
-            <th scope="col" className="py-2 pr-3">Main item</th>
-            <th scope="col" className="py-2 pr-3">Spend</th>
-            <th scope="col" className="py-2">Demand</th>
+            <th scope="col" className="py-2 pr-3">
+              {unitLabel}
+            </th>
+            <th scope="col" className="py-2 pr-3">
+              Building
+            </th>
+            <th scope="col" className="py-2 pr-3">
+              Requests
+            </th>
+            <th scope="col" className="py-2 pr-3">
+              Open
+            </th>
+            <th scope="col" className="py-2 pr-3">
+              Repeat issues
+            </th>
+            <th scope="col" className="py-2 pr-3">
+              Avg days to close
+            </th>
+            <th scope="col" className="py-2 pr-3">
+              Last reported
+            </th>
+            <th scope="col" className="py-2 pr-3">
+              Main item
+            </th>
+            <th scope="col" className="py-2 pr-3">
+              Spend
+            </th>
+            <th scope="col" className="py-2">
+              Demand
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -92,7 +125,9 @@ function HotspotTable({ rows, unitLabel }: { rows: Hotspot[]; unitLabel: string 
                 <td className="py-2 pr-3">{r.open}</td>
                 <td className="py-2 pr-3">{r.repeats}</td>
                 <td className="py-2 pr-3">{r.avgDaysToClose ?? "—"}</td>
-                <td className="py-2 pr-3">{r.lastReportedDays === null ? "—" : `${r.lastReportedDays}d ago`}</td>
+                <td className="py-2 pr-3">
+                  {r.lastReportedDays === null ? "—" : `${r.lastReportedDays}d ago`}
+                </td>
                 <td className="py-2 pr-3">{catLabel(r.topCategory)}</td>
                 <td className="py-2 pr-3">{money(r.cost)}</td>
                 <td className="py-2">
@@ -131,7 +166,8 @@ function MaintenanceInsightsPage() {
 
   const accs = useQuery({
     queryKey: ["maintenance-intel-accs"],
-    queryFn: async () => (await supabase.from("accommodations").select("id, name").order("name")).data ?? [],
+    queryFn: async () =>
+      (await supabase.from("accommodations").select("id, name").order("name")).data ?? [],
   });
 
   const generate = async () => {
@@ -247,21 +283,31 @@ function MaintenanceInsightsPage() {
         </CardHeader>
         <CardContent className="flex flex-wrap items-end gap-3">
           <div className="min-w-[180px] flex-1">
-            <label htmlFor="mi-building" className="mb-1 block text-xs text-muted-foreground">Building</label>
+            <label htmlFor="mi-building" className="mb-1 block text-xs text-muted-foreground">
+              Building
+            </label>
             <Select value={accommodationId} onValueChange={setAccommodationId}>
-              <SelectTrigger id="mi-building"><SelectValue placeholder="All buildings" /></SelectTrigger>
+              <SelectTrigger id="mi-building">
+                <SelectValue placeholder="All buildings" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All buildings</SelectItem>
                 {(accs.data ?? []).map((a) => (
-                  <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                  <SelectItem key={a.id} value={a.id}>
+                    {a.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="min-w-[150px]">
-            <label htmlFor="mi-window" className="mb-1 block text-xs text-muted-foreground">Period</label>
+            <label htmlFor="mi-window" className="mb-1 block text-xs text-muted-foreground">
+              Period
+            </label>
             <Select value={months} onValueChange={setMonths}>
-              <SelectTrigger id="mi-window"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="mi-window">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="3">Last 3 months</SelectItem>
                 <SelectItem value="6">Last 6 months</SelectItem>
@@ -271,7 +317,11 @@ function MaintenanceInsightsPage() {
             </Select>
           </div>
           <Button onClick={() => void generate()} disabled={busy}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Activity className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {busy ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Activity className="mr-2 h-4 w-4" aria-hidden="true" />
+            )}
             {busy ? "Analysing…" : "Analyse demand"}
           </Button>
         </CardContent>
@@ -289,16 +339,26 @@ function MaintenanceInsightsPage() {
         onOpenChange={(v) => !v && setDrillId(null)}
       />
 
-
-
-
       <div aria-live="polite">
         {intel && (
           <div className="space-y-6">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <Kpi label="Requests" value={String(intel.totals.requests)} hint={`Since ${intel.window.from}`} />
-              <Kpi label="Still open" value={String(intel.totals.open)} hint={`${intel.totals.urgent} urgent`} />
-              <Kpi label="Avg days to close" value={intel.totals.avgDaysToClose === null ? "—" : String(intel.totals.avgDaysToClose)} />
+              <Kpi
+                label="Requests"
+                value={String(intel.totals.requests)}
+                hint={`Since ${intel.window.from}`}
+              />
+              <Kpi
+                label="Still open"
+                value={String(intel.totals.open)}
+                hint={`${intel.totals.urgent} urgent`}
+              />
+              <Kpi
+                label="Avg days to close"
+                value={
+                  intel.totals.avgDaysToClose === null ? "—" : String(intel.totals.avgDaysToClose)
+                }
+              />
               <Kpi label="Rooms affected" value={String(intel.totals.roomsAffected)} />
               <Kpi label="Maintenance spend" value={money(intel.totals.cost)} />
             </div>
@@ -334,7 +394,6 @@ function MaintenanceInsightsPage() {
                     />
                   </TabsContent>
 
-
                   <TabsContent value="rooms" className="mt-4">
                     <HotspotTable rows={intel.rooms} unitLabel="Room" />
                   </TabsContent>
@@ -352,12 +411,24 @@ function MaintenanceInsightsPage() {
                           <caption className="sr-only">Maintenance load by item category</caption>
                           <thead>
                             <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                              <th scope="col" className="py-2 pr-3">Item</th>
-                              <th scope="col" className="py-2 pr-3">Requests</th>
-                              <th scope="col" className="py-2 pr-3">Open</th>
-                              <th scope="col" className="py-2 pr-3">Urgent</th>
-                              <th scope="col" className="py-2 pr-3">Avg days to close</th>
-                              <th scope="col" className="py-2">Spend</th>
+                              <th scope="col" className="py-2 pr-3">
+                                Item
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Requests
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Open
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Urgent
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Avg days to close
+                              </th>
+                              <th scope="col" className="py-2">
+                                Spend
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
@@ -379,26 +450,44 @@ function MaintenanceInsightsPage() {
 
                   <TabsContent value="services" className="mt-4">
                     {intel.providers.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No jobs were assigned to a service provider in this period.</p>
+                      <p className="text-sm text-muted-foreground">
+                        No jobs were assigned to a service provider in this period.
+                      </p>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full min-w-[560px] text-sm">
-                          <caption className="sr-only">Service provider workload and turnaround</caption>
+                          <caption className="sr-only">
+                            Service provider workload and turnaround
+                          </caption>
                           <thead>
                             <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                              <th scope="col" className="py-2 pr-3">Service provider</th>
-                              <th scope="col" className="py-2 pr-3">Trade</th>
-                              <th scope="col" className="py-2 pr-3">Jobs</th>
-                              <th scope="col" className="py-2 pr-3">Open</th>
-                              <th scope="col" className="py-2 pr-3">Avg days to close</th>
-                              <th scope="col" className="py-2">Spend</th>
+                              <th scope="col" className="py-2 pr-3">
+                                Service provider
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Trade
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Jobs
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Open
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Avg days to close
+                              </th>
+                              <th scope="col" className="py-2">
+                                Spend
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
                             {intel.providers.map((p) => (
                               <tr key={p.provider} className="border-b last:border-0">
                                 <td className="py-2 pr-3 font-medium">{p.provider}</td>
-                                <td className="py-2 pr-3 text-muted-foreground">{p.trade ?? "—"}</td>
+                                <td className="py-2 pr-3 text-muted-foreground">
+                                  {p.trade ?? "—"}
+                                </td>
                                 <td className="py-2 pr-3">{p.jobs}</td>
                                 <td className="py-2 pr-3">{p.open}</td>
                                 <td className="py-2 pr-3">{p.avgDaysToClose ?? "—"}</td>
@@ -413,7 +502,9 @@ function MaintenanceInsightsPage() {
 
                   <TabsContent value="trend" className="mt-4">
                     {intel.trend.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Not enough history to plot a trend.</p>
+                      <p className="text-sm text-muted-foreground">
+                        Not enough history to plot a trend.
+                      </p>
                     ) : (
                       <ul className="space-y-2">
                         {intel.trend.map((t) => {
@@ -422,7 +513,10 @@ function MaintenanceInsightsPage() {
                             <li key={t.month} className="flex items-center gap-3 text-sm">
                               <span className="w-20 shrink-0 text-muted-foreground">{t.month}</span>
                               <span className="h-2 flex-1 rounded bg-muted" aria-hidden="true">
-                                <span className="block h-2 rounded bg-primary" style={{ width: `${(t.total / max) * 100}%` }} />
+                                <span
+                                  className="block h-2 rounded bg-primary"
+                                  style={{ width: `${(t.total / max) * 100}%` }}
+                                />
                               </span>
                               <span className="w-32 shrink-0 text-right text-muted-foreground">
                                 {t.total} logged · {t.completed} closed
@@ -438,7 +532,6 @@ function MaintenanceInsightsPage() {
             </Card>
 
             <MaintenanceForecastFeedback targets={feedbackTargets} windowMonths={Number(months)} />
-
           </div>
         )}
       </div>

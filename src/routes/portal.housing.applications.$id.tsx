@@ -1,4 +1,9 @@
-import { DOCUMENT_ACCEPT, GALLERY_PHOTO_REFUSED, isImageFile, refuseGalleryPhotos } from "@/lib/photo-stamp";
+import {
+  DOCUMENT_ACCEPT,
+  GALLERY_PHOTO_REFUSED,
+  isImageFile,
+  refuseGalleryPhotos,
+} from "@/lib/photo-stamp";
 import { StampedCameraButton } from "@/components/stamped-camera";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,7 +30,11 @@ export const Route = createFileRoute("/portal/housing/applications/$id")({
   head: () => ({
     meta: [
       { title: "My application — Grow-Link" },
-      { name: "description", content: "Track your accommodation application, upload documents and see what happens next." },
+      {
+        name: "description",
+        content:
+          "Track your accommodation application, upload documents and see what happens next.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -37,19 +46,39 @@ const MAX_BYTES = 10 * 1024 * 1024;
 
 const REQUIRED_DOCS = [
   { key: "id_copy", label: "Copy of ID", hint: "ID document, smart card or passport" },
-  { key: "proof_of_registration", label: "Proof of registration", hint: "Official university registration letter" },
-  { key: "proof_of_funding", label: "Proof of funding", hint: "Bursary award letter, NSFAS confirmation or sponsor letter" },
+  {
+    key: "proof_of_registration",
+    label: "Proof of registration",
+    hint: "Official university registration letter",
+  },
+  {
+    key: "proof_of_funding",
+    label: "Proof of funding",
+    hint: "Bursary award letter, NSFAS confirmation or sponsor letter",
+  },
 ] as const;
 
 const OPTIONAL_DOCS = [
-  { key: "lease_agreement", label: "Signed lease agreement", hint: "Upload once your lease is signed" },
+  {
+    key: "lease_agreement",
+    label: "Signed lease agreement",
+    hint: "Upload once your lease is signed",
+  },
 ] as const;
 
 /** The journey every application follows, in order. */
 const STEPS = [
   { key: "submitted", label: "Application submitted", detail: "We have your application." },
-  { key: "documents", label: "Documents received", detail: "ID, registration and funding proof uploaded." },
-  { key: "under_review", label: "Under review", detail: "Student Housing staff are checking your details." },
+  {
+    key: "documents",
+    label: "Documents received",
+    detail: "ID, registration and funding proof uploaded.",
+  },
+  {
+    key: "under_review",
+    label: "Under review",
+    detail: "Student Housing staff are checking your details.",
+  },
   { key: "approved", label: "Approved", detail: "Your application was accepted." },
   { key: "room_allocated", label: "Room allocated", detail: "You have a room and a lease." },
   { key: "rent", label: "Rent payable", detail: "Pay your monthly rent from the portal." },
@@ -66,7 +95,9 @@ function ApplicationTracker() {
       const [app, docs] = await Promise.all([
         supabase
           .from("applications")
-          .select("id, academic_year, status, submitted_at, approved_at, allocated_at, reviewed_at, rejected_at, reason_detail, preferred_room_type, student_id")
+          .select(
+            "id, academic_year, status, submitted_at, approved_at, allocated_at, reviewed_at, rejected_at, reason_detail, preferred_room_type, student_id",
+          )
           .eq("id", id)
           .maybeSingle(),
         supabase
@@ -81,7 +112,18 @@ function ApplicationTracker() {
   });
 
   const app = q.data?.app as
-    | { id: string; academic_year: number; status: string; submitted_at: string; approved_at: string | null; allocated_at: string | null; reviewed_at: string | null; rejected_at: string | null; reason_detail: string | null; student_id: string }
+    | {
+        id: string;
+        academic_year: number;
+        status: string;
+        submitted_at: string;
+        approved_at: string | null;
+        allocated_at: string | null;
+        reviewed_at: string | null;
+        rejected_at: string | null;
+        reason_detail: string | null;
+        student_id: string;
+      }
     | null
     | undefined;
   const docs = q.data?.docs ?? [];
@@ -147,7 +189,9 @@ function ApplicationTracker() {
         <BackButton />
         <p className="text-sm text-muted-foreground">
           We could not find that application.{" "}
-          <Link to="/portal/housing" className="text-primary underline underline-offset-2">Back to my housing</Link>
+          <Link to="/portal/housing" className="text-primary underline underline-offset-2">
+            Back to my housing
+          </Link>
         </p>
       </div>
     );
@@ -164,7 +208,9 @@ function ApplicationTracker() {
       case "documents":
         return docsComplete;
       case "under_review":
-        return !!app.reviewed_at || ["under_review", "approved", "room_allocated"].includes(app.status);
+        return (
+          !!app.reviewed_at || ["under_review", "approved", "room_allocated"].includes(app.status)
+        );
       case "approved":
         return !!app.approved_at || ["approved", "room_allocated"].includes(app.status);
       case "room_allocated":
@@ -195,11 +241,15 @@ function ApplicationTracker() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">This application was not successful</CardTitle>
-            <CardDescription>{app.reason_detail || "Student Housing staff closed this application."}</CardDescription>
+            <CardDescription>
+              {app.reason_detail || "Student Housing staff closed this application."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild size="sm">
-              <Link to="/portal/housing/apply" search={{ accommodation: undefined }}>Start a new application</Link>
+              <Link to="/portal/housing/apply" search={{ accommodation: undefined }}>
+                Start a new application
+              </Link>
             </Button>
           </CardContent>
         </Card>
@@ -218,10 +268,15 @@ function ApplicationTracker() {
                     {done ? (
                       <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
                     ) : (
-                      <CircleDot className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                      <CircleDot
+                        className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground"
+                        aria-hidden
+                      />
                     )}
                     <div>
-                      <div className={done ? "font-medium" : "font-medium text-muted-foreground"}>{step.label}</div>
+                      <div className={done ? "font-medium" : "font-medium text-muted-foreground"}>
+                        {step.label}
+                      </div>
                       <p className="text-xs text-muted-foreground">{step.detail}</p>
                     </div>
                   </li>
@@ -280,9 +335,20 @@ function ApplicationTracker() {
                     ) : (
                       <Badge variant="outline">{required ? "Missing" : "Not needed yet"}</Badge>
                     )}
-                    <StampedCameraButton context="Housing application document" disabled={busy === d.key}
-                      onCapture={(f) => { if (f[0]) void upload(d.key, f[0]); }} />
-                    <Button type="button" size="sm" variant="outline" asChild disabled={busy === d.key}>
+                    <StampedCameraButton
+                      context="Housing application document"
+                      disabled={busy === d.key}
+                      onCapture={(f) => {
+                        if (f[0]) void upload(d.key, f[0]);
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      asChild
+                      disabled={busy === d.key}
+                    >
                       <label htmlFor={inputId} className="cursor-pointer">
                         {busy === d.key ? (
                           <Loader2 className="mr-1 h-4 w-4 animate-spin" />
@@ -300,7 +366,10 @@ function ApplicationTracker() {
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         e.target.value = "";
-                        if (f && isImageFile(f)) { toast.error(GALLERY_PHOTO_REFUSED); return; }
+                        if (f && isImageFile(f)) {
+                          toast.error(GALLERY_PHOTO_REFUSED);
+                          return;
+                        }
                         if (f) void upload(d.key, f);
                       }}
                     />
@@ -318,16 +387,21 @@ function ApplicationTracker() {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline">
-            <Link to="/portal/housing/tenancy"><KeyRound className="mr-1 h-4 w-4" /> My tenancy</Link>
+            <Link to="/portal/housing/tenancy">
+              <KeyRound className="mr-1 h-4 w-4" /> My tenancy
+            </Link>
           </Button>
           <Button asChild size="sm" variant="outline">
-            <Link to="/portal/lease"><KeyRound className="mr-1 h-4 w-4" /> Lease &amp; house rules</Link>
+            <Link to="/portal/lease">
+              <KeyRound className="mr-1 h-4 w-4" /> Lease &amp; house rules
+            </Link>
           </Button>
           <Button asChild size="sm">
-            <Link to="/portal/housing/rent"><CreditCard className="mr-1 h-4 w-4" /> Pay my rent</Link>
+            <Link to="/portal/housing/rent">
+              <CreditCard className="mr-1 h-4 w-4" /> Pay my rent
+            </Link>
           </Button>
         </CardContent>
-
       </Card>
     </div>
   );

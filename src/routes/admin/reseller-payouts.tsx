@@ -10,8 +10,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CalendarClock, CheckCircle2, Layers, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { formatZar, COMMISSION_STATUS_LABELS } from "@/lib/reseller";
@@ -71,7 +84,9 @@ function Page() {
   const qc = useQueryClient();
   const [reseller, setReseller] = useState<string>("all");
   const [failNote, setFailNote] = useState<Record<string, string>>({});
-  const [pay, setPay] = useState<Record<string, { date?: string; ref?: string; method?: string }>>({});
+  const [pay, setPay] = useState<Record<string, { date?: string; ref?: string; method?: string }>>(
+    {},
+  );
 
   const resellers = useQuery({
     queryKey: ["payouts", "resellers"],
@@ -114,10 +129,7 @@ function Page() {
   });
 
   const rows = useMemo(
-    () =>
-      (commissions.data ?? []).filter(
-        (c) => reseller === "all" || c.reseller_id === reseller,
-      ),
+    () => (commissions.data ?? []).filter((c) => reseller === "all" || c.reseller_id === reseller),
     [commissions.data, reseller],
   );
 
@@ -179,13 +191,15 @@ function Page() {
       const { batch, status } = args;
       const p = pay[batch.id] ?? {};
       const date = p.date || new Date().toISOString().slice(0, 10);
-      if (status === "processed" && !p.ref?.trim()) throw new Error("Enter the bank payment reference first.");
+      if (status === "processed" && !p.ref?.trim())
+        throw new Error("Enter the bank payment reference first.");
       const { error } = await supabase
         .from("reseller_payout_batches")
         .update({
           status,
           processed_at: status === "processed" ? new Date().toISOString() : null,
-          failure_reason: status === "failed" ? failNote[batch.id]?.trim() || "Payment failed" : null,
+          failure_reason:
+            status === "failed" ? failNote[batch.id]?.trim() || "Payment failed" : null,
           payment_reference: status === "processed" ? p.ref!.trim() : null,
           payment_date: status === "processed" ? date : null,
           payment_method: status === "processed" ? p.method?.trim() || "EFT" : null,
@@ -212,7 +226,7 @@ function Page() {
   const selectedName =
     reseller === "all"
       ? "All resellers"
-      : resellers.data?.find((r) => r.id === reseller)?.full_name ?? "Reseller";
+      : (resellers.data?.find((r) => r.id === reseller)?.full_name ?? "Reseller");
 
   const scheduleTable = (list: Commission[], emptyText: string) =>
     list.length === 0 ? (
@@ -304,7 +318,8 @@ function Page() {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Across {batches.data?.filter((b) => b.status === "processed").length ?? 0} processed batch(es)
+            Across {batches.data?.filter((b) => b.status === "processed").length ?? 0} processed
+            batch(es)
           </CardContent>
         </Card>
       </div>
@@ -319,7 +334,10 @@ function Page() {
               Every unpaid commission with the date it becomes eligible for payout.
             </CardDescription>
           </div>
-          <Button onClick={() => createBatch.mutate()} disabled={createBatch.isPending || !dueNow.length}>
+          <Button
+            onClick={() => createBatch.mutate()}
+            disabled={createBatch.isPending || !dueNow.length}
+          >
             <Layers className="mr-2 h-4 w-4" aria-hidden /> Create payout batch
           </Button>
         </CardHeader>
@@ -377,9 +395,13 @@ function Page() {
                       <TableCell>{batch.entry_count}</TableCell>
                       <TableCell className="font-medium">{formatZar(batch.total_cents)}</TableCell>
                       <TableCell>
-                        <Badge variant={STATUS_VARIANT[batch.status] ?? "outline"}>{batch.status}</Badge>
+                        <Badge variant={STATUS_VARIANT[batch.status] ?? "outline"}>
+                          {batch.status}
+                        </Badge>
                         {batch.failure_reason ? (
-                          <div className="mt-1 text-xs text-muted-foreground">{batch.failure_reason}</div>
+                          <div className="mt-1 text-xs text-muted-foreground">
+                            {batch.failure_reason}
+                          </div>
                         ) : null}
                       </TableCell>
                       <TableCell>
@@ -387,8 +409,12 @@ function Page() {
                           {batch.status === "processed" ? (
                             <div className="text-xs">
                               <div>Paid {batch.payment_date ? day(batch.payment_date) : "—"}</div>
-                              <div className="font-mono">{batch.payment_reference ?? "No reference"}</div>
-                              {batch.payment_method ? <div className="text-muted-foreground">{batch.payment_method}</div> : null}
+                              <div className="font-mono">
+                                {batch.payment_reference ?? "No reference"}
+                              </div>
+                              {batch.payment_method ? (
+                                <div className="text-muted-foreground">{batch.payment_method}</div>
+                              ) : null}
                             </div>
                           ) : (
                             <>
@@ -397,21 +423,36 @@ function Page() {
                                 className="h-9 w-36"
                                 aria-label={`Payment date for ${batch.reference}`}
                                 value={pay[batch.id]?.date ?? new Date().toISOString().slice(0, 10)}
-                                onChange={(e) => setPay({ ...pay, [batch.id]: { ...pay[batch.id], date: e.target.value } })}
+                                onChange={(e) =>
+                                  setPay({
+                                    ...pay,
+                                    [batch.id]: { ...pay[batch.id], date: e.target.value },
+                                  })
+                                }
                               />
                               <Input
                                 className="h-9 w-40"
                                 placeholder="Bank reference"
                                 aria-label={`Bank reference for ${batch.reference}`}
                                 value={pay[batch.id]?.ref ?? ""}
-                                onChange={(e) => setPay({ ...pay, [batch.id]: { ...pay[batch.id], ref: e.target.value } })}
+                                onChange={(e) =>
+                                  setPay({
+                                    ...pay,
+                                    [batch.id]: { ...pay[batch.id], ref: e.target.value },
+                                  })
+                                }
                               />
                               <Input
                                 className="h-9 w-32"
                                 placeholder="Method (EFT)"
                                 aria-label={`Payment method for ${batch.reference}`}
                                 value={pay[batch.id]?.method ?? ""}
-                                onChange={(e) => setPay({ ...pay, [batch.id]: { ...pay[batch.id], method: e.target.value } })}
+                                onChange={(e) =>
+                                  setPay({
+                                    ...pay,
+                                    [batch.id]: { ...pay[batch.id], method: e.target.value },
+                                  })
+                                }
                               />
                               <Button
                                 size="sm"
@@ -428,7 +469,9 @@ function Page() {
                             placeholder="Failure reason"
                             aria-label={`Failure reason for ${batch.reference}`}
                             value={failNote[batch.id] ?? ""}
-                            onChange={(e) => setFailNote({ ...failNote, [batch.id]: e.target.value })}
+                            onChange={(e) =>
+                              setFailNote({ ...failNote, [batch.id]: e.target.value })
+                            }
                           />
                           <Button
                             size="sm"

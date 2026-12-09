@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSessionAuth } from "@/lib/session-auth-middleware";
-import type { StaffPaymentBatch, StaffPaymentRow, StaffPaymentsWorkspace } from "@/lib/staff-payments.server";
+import type {
+  StaffPaymentBatch,
+  StaffPaymentRow,
+  StaffPaymentsWorkspace,
+} from "@/lib/staff-payments.server";
 
 export type { StaffPaymentBatch, StaffPaymentRow, StaffPaymentsWorkspace };
 
@@ -9,7 +13,7 @@ export const getStaffPayments = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId?: string | null }) => data ?? {})
   .handler(async ({ data, context }) => {
     const { loadStaffPayments } = await import("@/lib/staff-payments.server");
-    return loadStaffPayments(context as any, data ?? {});
+    return loadStaffPayments(context, data ?? {});
   });
 
 export const scheduleStaffMonthPayments = createServerFn({ method: "POST" })
@@ -17,7 +21,7 @@ export const scheduleStaffMonthPayments = createServerFn({ method: "POST" })
   .inputValidator((data: { batchId: string; payOn: string }) => data)
   .handler(async ({ data, context }) => {
     const { scheduleStaffPayments } = await import("@/lib/staff-payments.server");
-    return scheduleStaffPayments(context as any, data);
+    return scheduleStaffPayments(context, data);
   });
 
 export const recordStaffStudentPayment = createServerFn({ method: "POST" })
@@ -33,5 +37,5 @@ export const recordStaffStudentPayment = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { recordStaffPayment } = await import("@/lib/staff-payments.server");
-    return recordStaffPayment(context as any, data);
+    return recordStaffPayment(context, data);
   });

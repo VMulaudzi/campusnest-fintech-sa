@@ -11,8 +11,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
   getStudentFunding,
@@ -39,7 +52,8 @@ export const Route = createFileRoute("/admin/pay-student-funding")({
   component: Page,
 });
 
-const money = (n: number) => `R${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n: number) =>
+  `R${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const pretty = (v: string) => v.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 const blankProfile = {
@@ -71,13 +85,23 @@ function Page() {
   const [funderFilter, setFunderFilter] = useState("all");
   const [form, setForm] = useState(blankProfile);
   const [open, setOpen] = useState<FundingProfile | null>(null);
-  const [alloc, setAlloc] = useState({ categoryId: "", amount: "", frequency: "monthly", notes: "" });
+  const [alloc, setAlloc] = useState({
+    categoryId: "",
+    amount: "",
+    frequency: "monthly",
+    notes: "",
+  });
   const [move, setMove] = useState({ from: "", to: "", amount: "", reason: "" });
 
   const q = useQuery({
     queryKey: ["pay-student-funding", year, funderFilter],
     queryFn: () =>
-      load({ data: { academicYear: Number(year) || null, funderId: funderFilter === "all" ? null : funderFilter } }),
+      load({
+        data: {
+          academicYear: Number(year) || null,
+          funderId: funderFilter === "all" ? null : funderFilter,
+        },
+      }),
   });
 
   const ledger = useQuery({
@@ -139,7 +163,8 @@ function Page() {
   });
 
   const mStatus = useMutation({
-    mutationFn: (vars: { profileId: string; status: string; reason?: string }) => setStatusFn({ data: vars }),
+    mutationFn: (vars: { profileId: string; status: string; reason?: string }) =>
+      setStatusFn({ data: vars }),
     onSuccess: () => {
       toast.success("Funding status updated");
       refresh();
@@ -179,15 +204,26 @@ function Page() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid gap-2">
           <Label htmlFor="year">Funding year</Label>
-          <Input id="year" className="w-32" value={year} onChange={(e) => setYear(e.target.value)} />
+          <Input
+            id="year"
+            className="w-32"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+          />
         </div>
         <div className="grid gap-2">
           <Label>Funder</Label>
           <Select value={funderFilter} onValueChange={setFunderFilter}>
-            <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-56">
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All funders</SelectItem>
-              {(data?.funders ?? []).map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+              {(data?.funders ?? []).map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {f.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -219,16 +255,24 @@ function Page() {
 
           <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
             <Card>
-              <CardHeader><CardTitle>Add a funded student</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>Add a funded student</CardTitle>
+              </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-2">
                   <Label>Student</Label>
-                  <Select value={form.studentId} onValueChange={(v) => setForm((f) => ({ ...f, studentId: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Choose a student" /></SelectTrigger>
+                  <Select
+                    value={form.studentId}
+                    onValueChange={(v) => setForm((f) => ({ ...f, studentId: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a student" />
+                    </SelectTrigger>
                     <SelectContent>
                       {(data?.students ?? []).map((s) => (
                         <SelectItem key={s.id} value={s.id}>
-                          {s.name}{s.studentNumber ? ` · ${s.studentNumber}` : ""}
+                          {s.name}
+                          {s.studentNumber ? ` · ${s.studentNumber}` : ""}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -236,45 +280,84 @@ function Page() {
                 </div>
                 <div className="grid gap-2">
                   <Label>Funder</Label>
-                  <Select value={form.funderId} onValueChange={(v) => setForm((f) => ({ ...f, funderId: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Choose a funder" /></SelectTrigger>
+                  <Select
+                    value={form.funderId}
+                    onValueChange={(v) => setForm((f) => ({ ...f, funderId: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a funder" />
+                    </SelectTrigger>
                     <SelectContent>
-                      {(data?.funders ?? []).map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                      {(data?.funders ?? []).map((f) => (
+                        <SelectItem key={f.id} value={f.id}>
+                          {f.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="grid gap-2">
                   <Label>Institution</Label>
-                  <Select value={form.universityId} onValueChange={(v) => setForm((f) => ({ ...f, universityId: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                  <Select
+                    value={form.universityId}
+                    onValueChange={(v) => setForm((f) => ({ ...f, universityId: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">Not linked</SelectItem>
-                      {(data?.universities ?? []).map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+                      {(data?.universities ?? []).map((u) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="grid gap-2">
                     <Label htmlFor="p-year">Funding year</Label>
-                    <Input id="p-year" value={form.academicYear} onChange={(e) => setForm((f) => ({ ...f, academicYear: e.target.value }))} />
+                    <Input
+                      id="p-year"
+                      value={form.academicYear}
+                      onChange={(e) => setForm((f) => ({ ...f, academicYear: e.target.value }))}
+                    />
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="p-study">Year of study</Label>
-                    <Input id="p-study" value={form.yearOfStudy} onChange={(e) => setForm((f) => ({ ...f, yearOfStudy: e.target.value }))} />
+                    <Input
+                      id="p-study"
+                      value={form.yearOfStudy}
+                      onChange={(e) => setForm((f) => ({ ...f, yearOfStudy: e.target.value }))}
+                    />
                   </div>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="p-prog">Funding programme</Label>
-                  <Input id="p-prog" value={form.fundingProgramme} onChange={(e) => setForm((f) => ({ ...f, fundingProgramme: e.target.value }))} />
+                  <Input
+                    id="p-prog"
+                    value={form.fundingProgramme}
+                    onChange={(e) => setForm((f) => ({ ...f, fundingProgramme: e.target.value }))}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="p-qual">Qualification</Label>
-                  <Input id="p-qual" value={form.qualification} onChange={(e) => setForm((f) => ({ ...f, qualification: e.target.value }))} />
+                  <Input
+                    id="p-qual"
+                    value={form.qualification}
+                    onChange={(e) => setForm((f) => ({ ...f, qualification: e.target.value }))}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <Label>Residence status</Label>
-                  <Select value={form.residenceStatus} onValueChange={(v) => setForm((f) => ({ ...f, residenceStatus: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                  <Select
+                    value={form.residenceStatus}
+                    onValueChange={(v) => setForm((f) => ({ ...f, residenceStatus: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="resident">Staying in accommodation</SelectItem>
                       <SelectItem value="non_resident">Not in accommodation</SelectItem>
@@ -284,9 +367,17 @@ function Page() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="p-notes">Notes</Label>
-                  <Textarea id="p-notes" rows={2} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+                  <Textarea
+                    id="p-notes"
+                    rows={2}
+                    value={form.notes}
+                    onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+                  />
                 </div>
-                <Button onClick={() => mProfile.mutate()} disabled={mProfile.isPending || !data?.canManage}>
+                <Button
+                  onClick={() => mProfile.mutate()}
+                  disabled={mProfile.isPending || !data?.canManage}
+                >
                   {mProfile.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Save funding profile
                 </Button>
@@ -294,7 +385,9 @@ function Page() {
             </Card>
 
             <Card>
-              <CardHeader><CardTitle>Funded students ({data?.profiles.length ?? 0})</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>Funded students ({data?.profiles.length ?? 0})</CardTitle>
+              </CardHeader>
               <CardContent className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -315,7 +408,10 @@ function Page() {
                         <TableCell>
                           <div className="font-medium">{p.studentName}</div>
                           <div className="text-xs text-muted-foreground">
-                            {p.studentNumber ?? "—"} · {p.residenceStatus === "resident" ? "In accommodation" : "Not in accommodation"}
+                            {p.studentNumber ?? "—"} ·{" "}
+                            {p.residenceStatus === "resident"
+                              ? "In accommodation"
+                              : "Not in accommodation"}
                           </div>
                         </TableCell>
                         <TableCell className="text-sm">{p.funderName ?? "—"}</TableCell>
@@ -325,11 +421,17 @@ function Page() {
                             {pretty(p.fundingStatus)}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right text-sm">{money(p.totals.approved + p.totals.adjustments)}</TableCell>
+                        <TableCell className="text-right text-sm">
+                          {money(p.totals.approved + p.totals.adjustments)}
+                        </TableCell>
                         <TableCell className="text-right text-sm">{money(p.totals.paid)}</TableCell>
-                        <TableCell className="text-right text-sm">{money(p.totals.available)}</TableCell>
+                        <TableCell className="text-right text-sm">
+                          {money(p.totals.available)}
+                        </TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" variant="ghost" onClick={() => setOpen(p)}>Manage</Button>
+                          <Button size="sm" variant="ghost" onClick={() => setOpen(p)}>
+                            Manage
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -372,7 +474,9 @@ function Page() {
                     {open.allocations.map((a: FundingProfile["allocations"][number]) => (
                       <TableRow key={a.id}>
                         <TableCell>{a.categoryName}</TableCell>
-                        <TableCell className="text-right">{money(a.approvedAmount + a.adjustments)}</TableCell>
+                        <TableCell className="text-right">
+                          {money(a.approvedAmount + a.adjustments)}
+                        </TableCell>
                         <TableCell className="text-right">{money(a.committedAmount)}</TableCell>
                         <TableCell className="text-right">{money(a.paidAmount)}</TableCell>
                         <TableCell className="text-right">{money(a.availableBalance)}</TableCell>
@@ -392,30 +496,54 @@ function Page() {
               <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
                 <div className="grid gap-2 sm:col-span-2">
                   <Label>Set an allocation</Label>
-                  <Select value={alloc.categoryId} onValueChange={(v) => setAlloc((a) => ({ ...a, categoryId: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Choose a category" /></SelectTrigger>
+                  <Select
+                    value={alloc.categoryId}
+                    onValueChange={(v) => setAlloc((a) => ({ ...a, categoryId: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a category" />
+                    </SelectTrigger>
                     <SelectContent>
-                      {(data?.categories ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      {(data?.categories ?? []).map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="a-amount">Approved amount</Label>
-                  <Input id="a-amount" inputMode="decimal" value={alloc.amount} onChange={(e) => setAlloc((a) => ({ ...a, amount: e.target.value }))} />
+                  <Input
+                    id="a-amount"
+                    inputMode="decimal"
+                    value={alloc.amount}
+                    onChange={(e) => setAlloc((a) => ({ ...a, amount: e.target.value }))}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <Label>Frequency</Label>
-                  <Select value={alloc.frequency} onValueChange={(v) => setAlloc((a) => ({ ...a, frequency: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                  <Select
+                    value={alloc.frequency}
+                    onValueChange={(v) => setAlloc((a) => ({ ...a, frequency: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       {["once_off", "monthly", "termly", "annual"].map((v) => (
-                        <SelectItem key={v} value={v}>{pretty(v)}</SelectItem>
+                        <SelectItem key={v} value={v}>
+                          {pretty(v)}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="sm:col-span-2">
-                  <Button onClick={() => mAlloc.mutate()} disabled={mAlloc.isPending || !alloc.categoryId}>
+                  <Button
+                    onClick={() => mAlloc.mutate()}
+                    disabled={mAlloc.isPending || !alloc.categoryId}
+                  >
                     {mAlloc.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Save allocation
                   </Button>
@@ -425,32 +553,60 @@ function Page() {
               <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label>Move funding from</Label>
-                  <Select value={move.from} onValueChange={(v) => setMove((m) => ({ ...m, from: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+                  <Select
+                    value={move.from}
+                    onValueChange={(v) => setMove((m) => ({ ...m, from: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Category" />
+                    </SelectTrigger>
                     <SelectContent>
-                      {open.allocations.map((a: FundingProfile["allocations"][number]) => <SelectItem key={a.id} value={a.categoryId}>{a.categoryName}</SelectItem>)}
+                      {open.allocations.map((a: FundingProfile["allocations"][number]) => (
+                        <SelectItem key={a.id} value={a.categoryId}>
+                          {a.categoryName}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="grid gap-2">
                   <Label>To</Label>
                   <Select value={move.to} onValueChange={(v) => setMove((m) => ({ ...m, to: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Category" />
+                    </SelectTrigger>
                     <SelectContent>
-                      {(data?.categories ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      {(data?.categories ?? []).map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="m-amount">Amount</Label>
-                  <Input id="m-amount" inputMode="decimal" value={move.amount} onChange={(e) => setMove((m) => ({ ...m, amount: e.target.value }))} />
+                  <Input
+                    id="m-amount"
+                    inputMode="decimal"
+                    value={move.amount}
+                    onChange={(e) => setMove((m) => ({ ...m, amount: e.target.value }))}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="m-reason">Reason</Label>
-                  <Input id="m-reason" value={move.reason} onChange={(e) => setMove((m) => ({ ...m, reason: e.target.value }))} />
+                  <Input
+                    id="m-reason"
+                    value={move.reason}
+                    onChange={(e) => setMove((m) => ({ ...m, reason: e.target.value }))}
+                  />
                 </div>
                 <div className="sm:col-span-2">
-                  <Button variant="outline" onClick={() => mMove.mutate()} disabled={mMove.isPending || !move.from || !move.to}>
+                  <Button
+                    variant="outline"
+                    onClick={() => mMove.mutate()}
+                    disabled={mMove.isPending || !move.from || !move.to}
+                  >
                     {mMove.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Move funding
                   </Button>
@@ -462,18 +618,27 @@ function Page() {
                   <Button
                     variant="outline"
                     onClick={() => {
-                      const reason = window.prompt("Why is this student's funding being suspended?");
-                      if (reason) mStatus.mutate({ profileId: open.id, status: "suspended", reason });
+                      const reason = window.prompt(
+                        "Why is this student's funding being suspended?",
+                      );
+                      if (reason)
+                        mStatus.mutate({ profileId: open.id, status: "suspended", reason });
                     }}
                   >
                     Suspend funding
                   </Button>
                 ) : (
-                  <Button variant="outline" onClick={() => mStatus.mutate({ profileId: open.id, status: "active" })}>
+                  <Button
+                    variant="outline"
+                    onClick={() => mStatus.mutate({ profileId: open.id, status: "active" })}
+                  >
                     Reinstate funding
                   </Button>
                 )}
-                <Button variant="outline" onClick={() => mStatus.mutate({ profileId: open.id, status: "completed" })}>
+                <Button
+                  variant="outline"
+                  onClick={() => mStatus.mutate({ profileId: open.id, status: "completed" })}
+                >
                   Mark completed
                 </Button>
               </div>
@@ -496,7 +661,9 @@ function Page() {
                     <TableBody>
                       {(ledger.data ?? []).map((e) => (
                         <TableRow key={e.id}>
-                          <TableCell className="text-xs">{new Date(e.createdAt).toLocaleString("en-ZA")}</TableCell>
+                          <TableCell className="text-xs">
+                            {new Date(e.createdAt).toLocaleString("en-ZA")}
+                          </TableCell>
                           <TableCell className="text-sm">{pretty(e.entryType)}</TableCell>
                           <TableCell className="text-sm">{e.categoryName ?? "—"}</TableCell>
                           <TableCell className="text-right text-sm">{money(e.amount)}</TableCell>
@@ -505,7 +672,9 @@ function Page() {
                       ))}
                       {!ledger.data?.length && (
                         <TableRow>
-                          <TableCell colSpan={5} className="text-center text-muted-foreground">No history yet.</TableCell>
+                          <TableCell colSpan={5} className="text-center text-muted-foreground">
+                            No history yet.
+                          </TableCell>
                         </TableRow>
                       )}
                     </TableBody>

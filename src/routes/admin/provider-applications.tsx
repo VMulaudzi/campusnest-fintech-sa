@@ -6,7 +6,12 @@ import { ProviderQuotationDialog } from "@/components/provider-quotation-dialog"
 import { ProviderDocumentReviewQueue } from "@/components/provider-document-checklist";
 
 export const Route = createFileRoute("/admin/provider-applications")({
-  head: () => ({ meta: [{ title: "Provider applications — Grow-Link Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Provider applications — Grow-Link Admin" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: Page,
 });
 
@@ -56,7 +61,11 @@ function Page() {
     { name: "total_rooms", label: "Total rooms", type: "number" },
     { name: "monthly_rate_min", label: "Rate from (R)", type: "number" },
     { name: "monthly_rate_max", label: "Rate to (R)", type: "number" },
-    { name: "agreed_fee_per_student", label: "Quoted monthly fee per building (R)", type: "number" },
+    {
+      name: "agreed_fee_per_student",
+      label: "Quoted monthly fee per building (R)",
+      type: "number",
+    },
     { name: "status", label: "Status", type: "select", options: STATUS, defaultValue: "submitted" },
     { name: "reviewer_notes", label: "Reviewer notes", type: "textarea" },
   ];
@@ -72,15 +81,21 @@ function Page() {
         title="Applications"
         fields={fields}
         orderBy="created_at"
-        searchText={(r) => `${r.company_name} ${r.property_name} ${r.contact_person ?? ""} ${r.city ?? ""}`}
+        searchText={(r) =>
+          `${r.company_name} ${r.property_name} ${r.contact_person ?? ""} ${r.city ?? ""}`
+        }
         searchPlaceholder="Search company, property, city…"
-        filters={[{
-          key: "status",
-          label: "Status",
-          options: STATUS,
-          match: (r, v) => r.status === v,
-        }]}
-        rowActions={(r) => <ProviderQuotationDialog row={r} onDone={() => window.location.reload()} />}
+        filters={[
+          {
+            key: "status",
+            label: "Status",
+            options: STATUS,
+            match: (r, v) => r.status === v,
+          },
+        ]}
+        rowActions={(r) => (
+          <ProviderQuotationDialog row={r} onDone={() => window.location.reload()} />
+        )}
         exportFilename="provider-applications"
         exportColumns={[
           { header: "Company", value: (r) => r.company_name },
@@ -92,27 +107,50 @@ function Page() {
           { header: "Status", value: (r) => r.status },
         ]}
         columns={[
-          { header: "Property", render: (r) => (
-            <div>
-              <div className="font-medium">{r.property_name}</div>
-              <div className="text-xs text-muted-foreground">{r.company_name}</div>
-            </div>
-          ) },
-          { header: "Contact", render: (r) => (
-            <div className="text-sm">
-              <div>{r.contact_person ?? "—"}</div>
-              <div className="text-xs text-muted-foreground">{r.contact_email ?? r.contact_phone ?? ""}</div>
-            </div>
-          ) },
-          { header: "Location", render: (r) => [r.city, r.province].filter(Boolean).join(", ") || "—" },
+          {
+            header: "Property",
+            render: (r) => (
+              <div>
+                <div className="font-medium">{r.property_name}</div>
+                <div className="text-xs text-muted-foreground">{r.company_name}</div>
+              </div>
+            ),
+          },
+          {
+            header: "Contact",
+            render: (r) => (
+              <div className="text-sm">
+                <div>{r.contact_person ?? "—"}</div>
+                <div className="text-xs text-muted-foreground">
+                  {r.contact_email ?? r.contact_phone ?? ""}
+                </div>
+              </div>
+            ),
+          },
+          {
+            header: "Location",
+            render: (r) => [r.city, r.province].filter(Boolean).join(", ") || "—",
+          },
           { header: "Rooms", render: (r) => r.total_rooms ?? "—" },
-          { header: "Rate", render: (r) => r.monthly_rate_min ? `R${r.monthly_rate_min}${r.monthly_rate_max ? ` – R${r.monthly_rate_max}` : ""}` : "—" },
-          { header: "Quoted fee", render: (r) => r.agreed_fee_per_student ? `R${r.agreed_fee_per_student}` : "—" },
-          { header: "Status", render: (r) => (
-            <Badge className={TONE[r.status] ?? "bg-muted text-foreground"}>
-              {STATUS.find((s) => s.value === r.status)?.label ?? r.status}
-            </Badge>
-          ) },
+          {
+            header: "Rate",
+            render: (r) =>
+              r.monthly_rate_min
+                ? `R${r.monthly_rate_min}${r.monthly_rate_max ? ` – R${r.monthly_rate_max}` : ""}`
+                : "—",
+          },
+          {
+            header: "Quoted fee",
+            render: (r) => (r.agreed_fee_per_student ? `R${r.agreed_fee_per_student}` : "—"),
+          },
+          {
+            header: "Status",
+            render: (r) => (
+              <Badge className={TONE[r.status] ?? "bg-muted text-foreground"}>
+                {STATUS.find((s) => s.value === r.status)?.label ?? r.status}
+              </Badge>
+            ),
+          },
         ]}
       />
       <div className="mt-6">

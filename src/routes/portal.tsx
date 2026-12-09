@@ -209,18 +209,18 @@ function PortalLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="gl-app-shell min-h-screen bg-background">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:ring-2 focus:ring-ring"
       >
         Skip to main content
       </a>
-      <header className="border-b bg-background/85 backdrop-blur sticky top-0 z-30">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-white/75 backdrop-blur-xl">
 
         <div className="mx-auto w-full max-w-5xl px-4 py-2 sm:py-3">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-            <img src={BRAND_LOGO_URL} alt="Grow-Link" className="h-10 w-auto shrink-0 object-contain sm:h-16 md:h-20" />
+            <img src={BRAND_LOGO_URL} alt="Grow-Link" className="h-9 w-9 shrink-0 object-contain sm:h-11 sm:w-11" />
             <div className="min-w-0">
               <div className="truncate font-serif text-base font-semibold leading-tight sm:text-lg md:text-xl">
                 {persona === "graduate" ? "Graduate Portal" : "Student Portal"}

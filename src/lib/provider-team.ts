@@ -129,7 +129,9 @@ export function useMyProviderTeam() {
       if (!uid) return [];
       const { data, error } = await supabase
         .from("provider_team_members")
-        .select("id, owner_user_id, member_user_id, email, full_name, access_level, status, accepted_at, created_at")
+        .select(
+          "id, owner_user_id, member_user_id, email, full_name, access_level, status, accepted_at, created_at",
+        )
         .eq("owner_user_id", uid)
         .order("created_at", { ascending: false });
       if (error) throw error;

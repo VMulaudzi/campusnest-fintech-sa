@@ -62,7 +62,9 @@ export const getCoachMessageDebug = createServerFn({ method: "POST" })
         .limit(3000),
       supabaseAdmin
         .from("coach_error_log")
-        .select("id, user_id, conversation_id, stage, error_message, error_code, is_permission_error, created_at")
+        .select(
+          "id, user_id, conversation_id, stage, error_message, error_code, is_permission_error, created_at",
+        )
         .order("created_at", { ascending: false })
         .limit(2000),
       supabaseAdmin.from("profiles").select("id, email, full_name").limit(5000),

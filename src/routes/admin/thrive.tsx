@@ -107,7 +107,11 @@ export const THRIVE_CYCLE = [
 ];
 
 export const THRIVE_RISK = [
-  { band: "Green", tone: "bg-primary/10 text-primary", detail: "Performing well; routine monitoring." },
+  {
+    band: "Green",
+    tone: "bg-primary/10 text-primary",
+    detail: "Performing well; routine monitoring.",
+  },
   {
     band: "Amber",
     tone: "bg-accent/20 text-accent-ink",

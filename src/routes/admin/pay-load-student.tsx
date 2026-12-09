@@ -10,16 +10,36 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Loader2, UserPlus } from "lucide-react";
 import { CATEGORY_COLUMNS } from "@/lib/pay-bulk-upload";
 import type { FundedRowInput, PreviewResult } from "@/lib/pay-bulk-upload";
-import { applyFundedStudentUpload, previewFundedStudentUpload } from "@/lib/pay-bulk-upload.functions";
 import {
-  getFundedProfiles, getStudentLoadOptions, linkFundedStudentsPortal, reinstateStudentFunding, removeStudentFunding,
+  applyFundedStudentUpload,
+  previewFundedStudentUpload,
+} from "@/lib/pay-bulk-upload.functions";
+import {
+  getFundedProfiles,
+  getStudentLoadOptions,
+  linkFundedStudentsPortal,
+  reinstateStudentFunding,
+  removeStudentFunding,
   suspendStudentFunding,
 } from "@/lib/pay-student-load.functions";
 
@@ -27,9 +47,16 @@ export const Route = createFileRoute("/admin/pay-load-student")({
   head: () => ({
     meta: [
       { title: "Load a student — Grow-Link Pay" },
-      { name: "description", content: "Load one newly funded student category by category, and suspend or remove students who should no longer be on the funded list." },
+      {
+        name: "description",
+        content:
+          "Load one newly funded student category by category, and suspend or remove students who should no longer be on the funded list.",
+      },
       { property: "og:title", content: "Load a student — Grow-Link Pay" },
-      { property: "og:description", content: "Single student funding load and funded-list housekeeping." },
+      {
+        property: "og:description",
+        content: "Single student funding load and funded-list housekeeping.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -38,8 +65,11 @@ export const Route = createFileRoute("/admin/pay-load-student")({
   component: Page,
 });
 
-const money = (n: number) => `R${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n: number) =>
+  `R${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const thisMonth = () => new Date().toISOString().slice(0, 7);
+const mutationErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
 
 type CatState = { on: boolean; amount: string };
 
@@ -63,9 +93,19 @@ function Page() {
   const [funderId, setFunderId] = useState("");
   const [month, setMonth] = useState(thisMonth());
   const [student, setStudent] = useState({
-    studentNumber: "", idNumber: "", fullName: "", email: "", mobileNumber: "",
-    qualification: "", yearOfStudy: "", residenceStatus: "resident", residenceName: "",
-    bankName: "", accountHolder: "", accountNumber: "", branchCode: "",
+    studentNumber: "",
+    idNumber: "",
+    fullName: "",
+    email: "",
+    mobileNumber: "",
+    qualification: "",
+    yearOfStudy: "",
+    residenceStatus: "resident",
+    residenceName: "",
+    bankName: "",
+    accountHolder: "",
+    accountNumber: "",
+    branchCode: "",
   });
   const [cats, setCats] = useState<Record<string, CatState>>(
     Object.fromEntries(CATEGORY_COLUMNS.map((c) => [c.key, { on: false, amount: "" }])),
@@ -106,27 +146,49 @@ function Page() {
       const row: FundedRowInput = { ...base, sourceRow: i + 2 };
       for (const other of CATEGORY_COLUMNS) row[other.key] = other.key === c.key ? "Yes" : "No";
       const amount = cats[c.key]?.amount?.trim();
-      if (amount) row['amount'] = Number(amount);
+      if (amount) row["amount"] = Number(amount);
       return row;
     });
   };
 
-  const ready = universityId && funderName && student.fullName.trim() && student.studentNumber.trim();
+  const ready =
+    universityId && funderName && student.fullName.trim() && student.studentNumber.trim();
 
   const runPreview = useMutation({
-    mutationFn: () => previewFn({ data: { universityId, funderId: funderId || null, periodMonth: `${month}-01`, rows: buildRows() } }),
-    onSuccess: (r) => { setPreview(r); toast.success("Checked. Review the lines below."); },
-    onError: (e: any) => toast.error(e?.message ?? "Could not check this student."),
+    mutationFn: () =>
+      previewFn({
+        data: {
+          universityId,
+          funderId: funderId || null,
+          periodMonth: `${month}-01`,
+          rows: buildRows(),
+        },
+      }),
+    onSuccess: (r) => {
+      setPreview(r);
+      toast.success("Checked. Review the lines below.");
+    },
+    onError: (error: unknown) =>
+      toast.error(mutationErrorMessage(error, "Could not check this student.")),
   });
 
   const runApply = useMutation({
-    mutationFn: () => applyFn({ data: { universityId, funderId: funderId || null, periodMonth: `${month}-01`, rows: buildRows() } }),
+    mutationFn: () =>
+      applyFn({
+        data: {
+          universityId,
+          funderId: funderId || null,
+          periodMonth: `${month}-01`,
+          rows: buildRows(),
+        },
+      }),
     onSuccess: () => {
       toast.success("Student loaded. The allowances now show on their funding page.");
       setPreview(null);
       qc.invalidateQueries({ queryKey: ["pay-funded-profiles"] });
     },
-    onError: (e: any) => toast.error(e?.message ?? "Could not load this student."),
+    onError: (error: unknown) =>
+      toast.error(mutationErrorMessage(error, "Could not load this student.")),
   });
 
   // ---- funded list housekeeping ----
@@ -143,29 +205,42 @@ function Page() {
 
   const suspend = useMutation({
     mutationFn: (v: { profileId: string; reason: string }) => suspendFn({ data: v }),
-    onSuccess: () => { toast.success("Funding suspended."); refreshList(); },
-    onError: (e: any) => toast.error(e?.message ?? "Could not suspend this student."),
+    onSuccess: () => {
+      toast.success("Funding suspended.");
+      refreshList();
+    },
+    onError: (error: unknown) =>
+      toast.error(mutationErrorMessage(error, "Could not suspend this student.")),
   });
   const reinstate = useMutation({
     mutationFn: (profileId: string) => reinstateFn({ data: { profileId } }),
-    onSuccess: () => { toast.success("Funding reinstated."); refreshList(); },
-    onError: (e: any) => toast.error(e?.message ?? "Could not reinstate this student."),
+    onSuccess: () => {
+      toast.success("Funding reinstated.");
+      refreshList();
+    },
+    onError: (error: unknown) =>
+      toast.error(mutationErrorMessage(error, "Could not reinstate this student.")),
   });
   const remove = useMutation({
     mutationFn: (v: { profileId: string; reason: string }) => removeFn({ data: v }),
-    onSuccess: () => { toast.success("Student removed from the funded list."); refreshList(); },
-    onError: (e: any) => toast.error(e?.message ?? "Could not remove this student."),
+    onSuccess: () => {
+      toast.success("Student removed from the funded list.");
+      refreshList();
+    },
+    onError: (error: unknown) =>
+      toast.error(mutationErrorMessage(error, "Could not remove this student.")),
   });
 
   const linkPortal = useMutation({
     mutationFn: () => linkFn({ data: { universityId: listUniversity || null } }),
-    onSuccess: (r: any) => {
+    onSuccess: (r) => {
       toast.success(
         `${r.linked} student(s) linked to a portal login. ${r.alreadyLinked} already linked, ${r.noAccount} have no account yet, ${r.noEmail} have no email address.`,
       );
       refreshList();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Could not link portal logins."),
+    onError: (error: unknown) =>
+      toast.error(mutationErrorMessage(error, "Could not link portal logins.")),
   });
 
   const rows = (funded ?? []).filter((r) => {
@@ -216,10 +291,14 @@ function Page() {
                   <div className="space-y-1.5">
                     <Label>Institution</Label>
                     <Select value={universityId} onValueChange={setUniversityId}>
-                      <SelectTrigger><SelectValue placeholder="Choose" /></SelectTrigger>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose" />
+                      </SelectTrigger>
                       <SelectContent>
                         {(options?.universities ?? []).map((u) => (
-                          <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                          <SelectItem key={u.id} value={u.id}>
+                            {u.name}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -227,17 +306,26 @@ function Page() {
                   <div className="space-y-1.5">
                     <Label>Funder</Label>
                     <Select value={funderId} onValueChange={setFunderId}>
-                      <SelectTrigger><SelectValue placeholder="Choose" /></SelectTrigger>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose" />
+                      </SelectTrigger>
                       <SelectContent>
                         {(options?.funders ?? []).map((f) => (
-                          <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                          <SelectItem key={f.id} value={f.id}>
+                            {f.name}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="month">Payment month</Label>
-                    <Input id="month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+                    <Input
+                      id="month"
+                      type="month"
+                      value={month}
+                      onChange={(e) => setMonth(e.target.value)}
+                    />
                   </div>
 
                   <div className="space-y-1.5">
@@ -266,13 +354,22 @@ function Page() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="ys">Year of study</Label>
-                    <Input id="ys" inputMode="numeric" value={student.yearOfStudy} onChange={set("yearOfStudy")} />
+                    <Input
+                      id="ys"
+                      inputMode="numeric"
+                      value={student.yearOfStudy}
+                      onChange={set("yearOfStudy")}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label>Residence status</Label>
-                    <Select value={student.residenceStatus}
-                      onValueChange={(v) => setStudent({ ...student, residenceStatus: v })}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                    <Select
+                      value={student.residenceStatus}
+                      onValueChange={(v) => setStudent({ ...student, residenceStatus: v })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="resident">Resident</SelectItem>
                         <SelectItem value="non_resident">Non-resident</SelectItem>
@@ -294,16 +391,29 @@ function Page() {
                 <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {CATEGORY_COLUMNS.map((c) => (
                     <div key={c.key} className="flex items-center gap-3 rounded-md border p-3">
-                      <Checkbox id={c.key} checked={cats[c.key]?.on ?? false}
+                      <Checkbox
+                        id={c.key}
+                        checked={cats[c.key]?.on ?? false}
                         onCheckedChange={(v) =>
-                          setCats({ ...cats, [c.key]: { ...(cats[c.key] ?? { amount: "" }), on: !!v } })} />
+                          setCats({
+                            ...cats,
+                            [c.key]: { ...(cats[c.key] ?? { amount: "" }), on: !!v },
+                          })
+                        }
+                      />
                       <Label htmlFor={c.key} className="flex-1 cursor-pointer text-sm">
                         {c.header.replace(/^Fund:\s*/, "")}
                       </Label>
-                      <Input className="w-28" inputMode="decimal" placeholder="Rule"
+                      <Input
+                        className="w-28"
+                        inputMode="decimal"
+                        placeholder="Rule"
                         disabled={!cats[c.key]?.on}
                         value={cats[c.key]?.amount ?? ""}
-                        onChange={(e) => setCats({ ...cats, [c.key]: { on: true, amount: e.target.value } })} />
+                        onChange={(e) =>
+                          setCats({ ...cats, [c.key]: { on: true, amount: e.target.value } })
+                        }
+                      />
                     </div>
                   ))}
                 </CardContent>
@@ -312,7 +422,9 @@ function Page() {
               <Card>
                 <CardHeader>
                   <CardTitle>Bank account (optional)</CardTitle>
-                  <CardDescription>Needed for categories paid straight to the student.</CardDescription>
+                  <CardDescription>
+                    Needed for categories paid straight to the student.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4 sm:grid-cols-4">
                   <div className="space-y-1.5">
@@ -325,21 +437,40 @@ function Page() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="an">Account number</Label>
-                    <Input id="an" inputMode="numeric" value={student.accountNumber} onChange={set("accountNumber")} />
+                    <Input
+                      id="an"
+                      inputMode="numeric"
+                      value={student.accountNumber}
+                      onChange={set("accountNumber")}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="bc">Branch code</Label>
-                    <Input id="bc" inputMode="numeric" value={student.branchCode} onChange={set("branchCode")} />
+                    <Input
+                      id="bc"
+                      inputMode="numeric"
+                      value={student.branchCode}
+                      onChange={set("branchCode")}
+                    />
                   </div>
                 </CardContent>
               </Card>
 
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={!ready || runPreview.isPending} onClick={() => runPreview.mutate()}>
-                  {runPreview.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Check first
+                <Button
+                  variant="outline"
+                  disabled={!ready || runPreview.isPending}
+                  onClick={() => runPreview.mutate()}
+                >
+                  {runPreview.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  Check first
                 </Button>
                 <Button disabled={!ready || runApply.isPending} onClick={() => runApply.mutate()}>
-                  {runApply.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                  {runApply.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <UserPlus className="mr-2 h-4 w-4" />
+                  )}
                   Load this student
                 </Button>
               </div>
@@ -348,7 +479,9 @@ function Page() {
                 <Card>
                   <CardHeader>
                     <CardTitle>Check result</CardTitle>
-                    <CardDescription>{preview.rows.length} line(s) prepared for {month}.</CardDescription>
+                    <CardDescription>
+                      {preview.rows.length} line(s) prepared for {month}.
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="overflow-x-auto">
                     <Table>
@@ -362,16 +495,24 @@ function Page() {
                       <TableBody>
                         {preview.rows.map((r, i) => (
                           <TableRow key={i}>
-                            <TableCell className="capitalize">{r.category.replace(/_/g, " ")}</TableCell>
+                            <TableCell className="capitalize">
+                              {r.category.replace(/_/g, " ")}
+                            </TableCell>
                             <TableCell className="text-right">{money(r.amount)}</TableCell>
                             <TableCell className="text-xs">
                               {r.errors.map((e, k) => (
-                                <div key={`e${k}`} className="text-destructive">{e.field}: {e.message}</div>
+                                <div key={`e${k}`} className="text-destructive">
+                                  {e.field}: {e.message}
+                                </div>
                               ))}
                               {r.warnings.map((w, k) => (
-                                <div key={`w${k}`} className="text-muted-foreground">{w.field}: {w.message}</div>
+                                <div key={`w${k}`} className="text-muted-foreground">
+                                  {w.field}: {w.message}
+                                </div>
                               ))}
-                              {!r.errors.length && !r.warnings.length ? <span className="text-muted-foreground">Ready</span> : null}
+                              {!r.errors.length && !r.warnings.length ? (
+                                <span className="text-muted-foreground">Ready</span>
+                              ) : null}
                             </TableCell>
                           </TableRow>
                         ))}
@@ -389,25 +530,39 @@ function Page() {
             <CardContent className="flex flex-wrap items-end gap-3 pt-6">
               <div className="space-y-1.5">
                 <Label>Institution</Label>
-                <Select value={listUniversity || "all"} onValueChange={(v) => setListUniversity(v === "all" ? "" : v)}>
-                  <SelectTrigger className="w-64"><SelectValue /></SelectTrigger>
+                <Select
+                  value={listUniversity || "all"}
+                  onValueChange={(v) => setListUniversity(v === "all" ? "" : v)}
+                >
+                  <SelectTrigger className="w-64">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All institutions</SelectItem>
                     {(options?.universities ?? []).map((u) => (
-                      <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                      <SelectItem key={u.id} value={u.id}>
+                        {u.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="q">Search</Label>
-                <Input id="q" className="w-64" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Name, student number, ID or email" />
+                <Input
+                  id="q"
+                  className="w-64"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Name, student number, ID or email"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Show</Label>
                 <Select value={stateFilter} onValueChange={setStateFilter}>
-                  <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-56">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Everyone uploaded</SelectItem>
                     <SelectItem value="funded">Allowances loaded</SelectItem>
@@ -418,7 +573,11 @@ function Page() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button variant="outline" disabled={linkPortal.isPending} onClick={() => linkPortal.mutate()}>
+              <Button
+                variant="outline"
+                disabled={linkPortal.isPending}
+                onClick={() => linkPortal.mutate()}
+              >
                 {linkPortal.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Link portal logins
               </Button>
@@ -447,7 +606,10 @@ function Page() {
                   <TableBody>
                     {rows.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
+                        <TableCell
+                          colSpan={9}
+                          className="py-8 text-center text-sm text-muted-foreground"
+                        >
                           No funded students match.
                         </TableCell>
                       </TableRow>
@@ -457,16 +619,19 @@ function Page() {
                           <TableCell>
                             <div className="font-medium">{r.name}</div>
                             <div className="text-xs text-muted-foreground">
-                              {r.studentNumber ?? "—"} · {r.idNumber ?? "no ID"} · {r.universityName ?? "—"} · {r.academicYear}
+                              {r.studentNumber ?? "—"} · {r.idNumber ?? "no ID"} ·{" "}
+                              {r.universityName ?? "—"} · {r.academicYear}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {r.email ?? "no email"} · {r.mobile ?? "no mobile"} · {r.residenceStatus === "resident" ? "Resident" : "Non-resident"}
+                              {r.email ?? "no email"} · {r.mobile ?? "no mobile"} ·{" "}
+                              {r.residenceStatus === "resident" ? "Resident" : "Non-resident"}
                             </div>
                           </TableCell>
                           <TableCell className="text-sm">
                             <div>{r.qualification ?? "—"}</div>
                             <div className="text-xs text-muted-foreground">
-                              {r.programmeCode ?? "—"}{r.yearOfStudy ? ` · Year ${r.yearOfStudy}` : ""}
+                              {r.programmeCode ?? "—"}
+                              {r.yearOfStudy ? ` · Year ${r.yearOfStudy}` : ""}
                             </div>
                           </TableCell>
                           <TableCell className="text-sm">{r.funderName ?? "—"}</TableCell>
@@ -475,8 +640,12 @@ function Page() {
                               <Badge variant="destructive">No bank details</Badge>
                             ) : (
                               <>
-                                <div>{r.bankName ?? "—"} ••••{r.accountLast4 ?? "----"}</div>
-                                <div className="text-xs capitalize text-muted-foreground">{r.bankStatus}</div>
+                                <div>
+                                  {r.bankName ?? "—"} ••••{r.accountLast4 ?? "----"}
+                                </div>
+                                <div className="text-xs capitalize text-muted-foreground">
+                                  {r.bankStatus}
+                                </div>
                               </>
                             )}
                           </TableCell>
@@ -490,35 +659,64 @@ function Page() {
                           <TableCell>
                             <Badge
                               variant={
-                                r.loadState === "funded" ? "default" : r.loadState === "suspended" ? "secondary" : "outline"
-                              }>
-                              {r.loadState === "funded" ? "Allowances loaded" : r.loadState === "suspended" ? "Suspended" : "No allowances yet"}
+                                r.loadState === "funded"
+                                  ? "default"
+                                  : r.loadState === "suspended"
+                                    ? "secondary"
+                                    : "outline"
+                              }
+                            >
+                              {r.loadState === "funded"
+                                ? "Allowances loaded"
+                                : r.loadState === "suspended"
+                                  ? "Suspended"
+                                  : "No allowances yet"}
                             </Badge>
                             {r.suspensionReason ? (
-                              <div className="mt-1 max-w-[14rem] text-xs text-muted-foreground">{r.suspensionReason}</div>
+                              <div className="mt-1 max-w-[14rem] text-xs text-muted-foreground">
+                                {r.suspensionReason}
+                              </div>
                             ) : null}
                           </TableCell>
                           <TableCell className="space-x-2 text-right">
                             {r.fundingStatus === "active" ? (
-                              <Button size="sm" variant="outline" disabled={suspend.isPending}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={suspend.isPending}
                                 onClick={() => {
                                   const reason = window.prompt(`Why is ${r.name} being suspended?`);
                                   if (reason) suspend.mutate({ profileId: r.profileId, reason });
-                                }}>
+                                }}
+                              >
                                 Suspend
                               </Button>
                             ) : (
-                              <Button size="sm" variant="outline" disabled={reinstate.isPending}
-                                onClick={() => reinstate.mutate(r.profileId)}>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={reinstate.isPending}
+                                onClick={() => reinstate.mutate(r.profileId)}
+                              >
                                 Reinstate
                               </Button>
                             )}
-                            <Button size="sm" variant="ghost" disabled={!r.canRemove || remove.isPending}
-                              title={r.canRemove ? "" : "Money has already been paid or committed — suspend instead."}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={!r.canRemove || remove.isPending}
+                              title={
+                                r.canRemove
+                                  ? ""
+                                  : "Money has already been paid or committed — suspend instead."
+                              }
                               onClick={() => {
-                                const reason = window.prompt(`Remove ${r.name} from the funded list? Say why.`);
+                                const reason = window.prompt(
+                                  `Remove ${r.name} from the funded list? Say why.`,
+                                );
                                 if (reason) remove.mutate({ profileId: r.profileId, reason });
-                              }}>
+                              }}
+                            >
                               Remove
                             </Button>
                           </TableCell>

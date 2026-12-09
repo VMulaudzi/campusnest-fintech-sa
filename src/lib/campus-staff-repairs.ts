@@ -23,10 +23,18 @@ export const OTHER_ITEM = "other";
 
 export function itemsForZone(zone: string): { code: string; label: string; trade: string }[] {
   const z = ZONE_BY_TYPE[zone as ZoneType];
-  return [...(z?.items ?? []).map((i) => ({ code: i.code, label: i.label, trade: i.trade })), { code: OTHER_ITEM, label: "Something else", trade: "general" }];
+  return [
+    ...(z?.items ?? []).map((i) => ({ code: i.code, label: i.label, trade: i.trade })),
+    { code: OTHER_ITEM, label: "Something else", trade: "general" },
+  ];
 }
 
-export type RepairReport = { zone: string; itemCode: string; title: string; locationDetail: string };
+export type RepairReport = {
+  zone: string;
+  itemCode: string;
+  title: string;
+  locationDetail: string;
+};
 
 /** Problems with a staff report before it is sent, or null when it can go. */
 export function reportProblem(r: RepairReport): string | null {
@@ -40,20 +48,36 @@ export function reportProblem(r: RepairReport): string | null {
 export type JobStatus = "in_progress" | "awaiting_parts" | "resolved";
 
 /** Problems with a team member's update, or null when it can be saved. Closing always needs a note. */
-export function jobUpdateProblem(currentStatus: string, next: JobStatus, note: string, cost: string): string | null {
+export function jobUpdateProblem(
+  currentStatus: string,
+  next: JobStatus,
+  note: string,
+  cost: string,
+): string | null {
   if (currentStatus === "resolved") return "This request is already closed";
   if (next === "resolved" && !note.trim()) return "Say what was done before closing the request";
-  if (cost.trim() && (!Number.isFinite(Number(cost)) || Number(cost) < 0)) return "Cost must be a number of zero or more";
+  if (cost.trim() && (!Number.isFinite(Number(cost)) || Number(cost) < 0))
+    return "Cost must be a number of zero or more";
   return null;
 }
 
 /** What the person who reported a problem sees as its progress. */
-export function requestStage(i: { status: string; team_id: string | null }): { label: string; tone: "muted" | "progress" | "warning" | "done" } {
+export function requestStage(i: { status: string; team_id: string | null }): {
+  label: string;
+  tone: "muted" | "progress" | "warning" | "done";
+} {
   switch (i.status) {
-    case "resolved": return { label: "Fixed", tone: "done" };
-    case "in_progress": return { label: "Being fixed", tone: "progress" };
-    case "awaiting_parts": return { label: "Waiting for parts", tone: "warning" };
-    case "assigned": return { label: "With the maintenance team", tone: "progress" };
-    default: return i.team_id ? { label: "With the maintenance team", tone: "progress" } : { label: "Received", tone: "muted" };
+    case "resolved":
+      return { label: "Fixed", tone: "done" };
+    case "in_progress":
+      return { label: "Being fixed", tone: "progress" };
+    case "awaiting_parts":
+      return { label: "Waiting for parts", tone: "warning" };
+    case "assigned":
+      return { label: "With the maintenance team", tone: "progress" };
+    default:
+      return i.team_id
+        ? { label: "With the maintenance team", tone: "progress" }
+        : { label: "Received", tone: "muted" };
   }
 }

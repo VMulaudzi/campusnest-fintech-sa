@@ -92,22 +92,33 @@ export function AccommodationPhotosManager({ accommodationId, photos, onChanged 
           </CardDescription>
         </div>
         <StampedCameraButton
-          multiple context="Listing photo" accommodationId={accommodationId}
+          multiple
+          context="Listing photo"
+          accommodationId={accommodationId}
           disabled={busy || photos.length >= MAX_ACCOMMODATION_PHOTOS}
-          label={busy ? "Uploading…" : "Take photos"} onCapture={(f) => { void onPick(f); }}
+          label={busy ? "Uploading…" : "Take photos"}
+          onCapture={(f) => {
+            void onPick(f);
+          }}
         />
       </CardHeader>
       <CardContent>
         {photos.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No photos yet — add {MAX_ACCOMMODATION_PHOTOS} clear photos (exterior, room, bathroom, communal area).
+            No photos yet — add {MAX_ACCOMMODATION_PHOTOS} clear photos (exterior, room, bathroom,
+            communal area).
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {photos.map((p) => (
               <div key={p} className="group relative overflow-hidden rounded-md border bg-muted">
                 {signed.data?.[p] ? (
-                  <img src={signed.data[p]} alt="Residence" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  <img
+                    src={signed.data[p]}
+                    alt="Residence"
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover"
+                  />
                 ) : (
                   <div className="flex aspect-[4/3] items-center justify-center">
                     <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />

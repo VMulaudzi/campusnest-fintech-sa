@@ -838,7 +838,6 @@ function ProgrammeDetail({
         <StudentCheckinsTab studentId={programme.student_id} />
       </TabsContent>
 
-
       <TabsContent value="prognosis" className="mt-4">
         <PrognosisTab
           programme={programme}

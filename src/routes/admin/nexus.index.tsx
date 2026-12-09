@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Brain, Compass, LifeBuoy, Users } from "lucide-react";
 
 export const Route = createFileRoute("/admin/nexus/")({
-  head: () => ({ meta: [{ title: "Grow-Link Nexus — Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Grow-Link Nexus — Admin" }, { name: "robots", content: "noindex" }],
+  }),
   component: Page,
 });
 
@@ -16,9 +18,18 @@ function Page() {
     queryKey: ["nexus-admin-overview"],
     queryFn: async () => {
       const [opps, matches, gap, students] = await Promise.all([
-        supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("is_active", true),
-        supabase.from("opportunity_matches").select("id", { count: "exact", head: true }).gte("score", 85),
-        supabase.from("gap_funding_requests").select("id", { count: "exact", head: true }).eq("status", "submitted"),
+        supabase
+          .from("opportunities")
+          .select("id", { count: "exact", head: true })
+          .eq("is_active", true),
+        supabase
+          .from("opportunity_matches")
+          .select("id", { count: "exact", head: true })
+          .gte("score", 85),
+        supabase
+          .from("gap_funding_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "submitted"),
         supabase.from("student_profiles").select("id", { count: "exact", head: true }),
       ]);
       return {
@@ -48,19 +59,27 @@ function Page() {
         <Card>
           <CardHeader>
             <CardTitle className="font-serif">Manage opportunities</CardTitle>
-            <CardDescription>Post bursaries, internships, graduate programmes and jobs.</CardDescription>
+            <CardDescription>
+              Post bursaries, internships, graduate programmes and jobs.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button asChild><Link to="/admin/nexus/opportunities">Open catalogue</Link></Button>
+            <Button asChild>
+              <Link to="/admin/nexus/opportunities">Open catalogue</Link>
+            </Button>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle className="font-serif">Gap funding requests</CardTitle>
-            <CardDescription>Review student requests to top up NSFAS accommodation shortfalls.</CardDescription>
+            <CardDescription>
+              Review student requests to top up NSFAS accommodation shortfalls.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button asChild><Link to="/admin/nexus/gap-funding">Open review queue</Link></Button>
+            <Button asChild>
+              <Link to="/admin/nexus/gap-funding">Open review queue</Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -68,11 +87,21 @@ function Page() {
   );
 }
 
-function StatCard({ label, value, icon: Icon }: { label: string; value: number | string; icon: React.ComponentType<{ className?: string }> }) {
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: number | string;
+  icon: React.ComponentType<{ className?: string }>;
+}) {
   return (
     <Card>
       <CardContent className="flex items-center gap-3 p-4">
-        <div className="grid h-10 w-10 place-items-center rounded-md bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
+        <div className="grid h-10 w-10 place-items-center rounded-md bg-primary/10 text-primary">
+          <Icon className="h-5 w-5" />
+        </div>
         <div>
           <div className="text-2xl font-semibold">{value}</div>
           <div className="text-xs text-muted-foreground">{label}</div>

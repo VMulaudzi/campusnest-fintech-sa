@@ -134,8 +134,8 @@ async function main() {
   const ok = await confirmEmailForSignInImpl({ email: legit.email, password });
   const legitFlag = await isConfirmed(legit.id);
   check(
-    "correct password confirms the unconfirmed account",
-    ok.confirmed && legitFlag,
+    "correct password does not bypass email verification",
+    !ok.confirmed && !legitFlag,
     `confirmed=${ok.confirmed} flag=${legitFlag}`,
   );
 

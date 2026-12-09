@@ -53,7 +53,10 @@ export function NotificationsBell() {
 
   const markOne = useMutation({
     mutationFn: async (id: string) => {
-      await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
+      await supabase
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("id", id);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   });
@@ -88,11 +91,22 @@ export function NotificationsBell() {
           <div className="text-sm font-semibold">Notifications</div>
           <div className="flex items-center gap-1">
             {unreadCount > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => markAll.mutate()} className="h-7 gap-1 text-xs">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => markAll.mutate()}
+                className="h-7 gap-1 text-xs"
+              >
                 <CheckCheck className="h-3.5 w-3.5" /> Mark all read
               </Button>
             )}
-            <Button asChild variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => setOpen(false)}>
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 text-xs"
+              onClick={() => setOpen(false)}
+            >
               <Link to="/admin/notifications">View all</Link>
             </Button>
             <Button
@@ -111,7 +125,9 @@ export function NotificationsBell() {
         </div>
         <ScrollArea className="max-h-96">
           {notifications.length === 0 ? (
-            <div className="p-6 text-center text-sm text-muted-foreground">You're all caught up.</div>
+            <div className="p-6 text-center text-sm text-muted-foreground">
+              You're all caught up.
+            </div>
           ) : (
             <ul className="divide-y">
               {notifications.map((n) => {
@@ -123,7 +139,9 @@ export function NotificationsBell() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{n.title}</div>
-                      {n.body && <div className="mt-0.5 text-xs text-muted-foreground">{n.body}</div>}
+                      {n.body && (
+                        <div className="mt-0.5 text-xs text-muted-foreground">{n.body}</div>
+                      )}
                       <div className="mt-1 text-[10px] uppercase tracking-wide text-muted-foreground">
                         {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
                       </div>

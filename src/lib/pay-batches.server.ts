@@ -13,12 +13,17 @@ import {
   type CleanRow,
   type RowError,
 } from "@/lib/pay-batch-validation";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Database, Json } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
 const monthStart = (value: string) => {
@@ -40,8 +45,16 @@ const monthLabel = (period: string) =>
     timeZone: "UTC",
   });
 
-async function logEvent(db: any, batchId: string, actorId: string, action: string, detail: any = {}) {
-  await db.from("pay_batch_events").insert({ batch_id: batchId, actor_id: actorId, action, detail });
+async function logEvent(
+  db: SupabaseClient<Database>,
+  batchId: string,
+  actorId: string,
+  action: string,
+  detail: Json = {},
+) {
+  await db
+    .from("pay_batch_events")
+    .insert({ batch_id: batchId, actor_id: actorId, action, detail });
 }
 
 async function loadBatch(ctx: Ctx, batchId: string) {
@@ -51,7 +64,8 @@ async function loadBatch(ctx: Ctx, batchId: string) {
     .eq("id", batchId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw new Error("That funding batch could not be found, or you do not have access to it.");
+  if (!data)
+    throw new Error("That funding batch could not be found, or you do not have access to it.");
   return data;
 }
 
@@ -80,14 +94,16 @@ export type BatchSummary = {
 export async function listBatches(ctx: Ctx, universityId?: string | null): Promise<BatchSummary[]> {
   let q = ctx.supabase
     .from("pay_batches")
-    .select("*, universities(name), funders(name), pay_batch_items(amount, approved_amount, status)")
+    .select(
+      "*, universities(name), funders(name), pay_batch_items(amount, approved_amount, status)",
+    )
     .order("period_month", { ascending: false });
   if (universityId) q = q.eq("university_id", universityId);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
 
-  return (data ?? []).map((b: any) => {
-    const items: any[] = b.pay_batch_items ?? [];
+  return (data ?? []).map((b) => {
+    const items = b.pay_batch_items ?? [];
     return {
       id: b.id,
       reference: b.reference,
@@ -113,9 +129,21 @@ export async function listBatches(ctx: Ctx, universityId?: string | null): Promi
 export async function getBatchDetail(ctx: Ctx, batchId: string) {
   const batch = await loadBatch(ctx, batchId);
   const [items, errors, events] = await Promise.all([
-    ctx.supabase.from("pay_batch_items").select("*").eq("batch_id", batchId).order("source_row", { ascending: true }),
-    ctx.supabase.from("pay_upload_errors").select("*").eq("batch_id", batchId).order("row_number", { ascending: true }),
-    ctx.supabase.from("pay_batch_events").select("*").eq("batch_id", batchId).order("created_at", { ascending: false }),
+    ctx.supabase
+      .from("pay_batch_items")
+      .select("*")
+      .eq("batch_id", batchId)
+      .order("source_row", { ascending: true }),
+    ctx.supabase
+      .from("pay_upload_errors")
+      .select("*")
+      .eq("batch_id", batchId)
+      .order("row_number", { ascending: true }),
+    ctx.supabase
+      .from("pay_batch_events")
+      .select("*")
+      .eq("batch_id", batchId)
+      .order("created_at", { ascending: false }),
   ]);
   if (items.error) throw new Error(items.error.message);
 
@@ -138,9 +166,9 @@ export async function getBatchDetail(ctx: Ctx, batchId: string) {
       decisionReason: batch.decision_reason,
       notes: batch.notes,
     },
-    items: (items.data ?? []) as any[],
-    errors: (errors.data ?? []) as any[],
-    events: (events.data ?? []) as any[],
+    items: items.data ?? [],
+    errors: errors.data ?? [],
+    events: events.data ?? [],
   };
 }
 
@@ -153,7 +181,12 @@ export async function getBatchDetail(ctx: Ctx, batchId: string) {
  */
 export async function openMonthlyBatch(
   ctx: Ctx,
-  input: { universityId: string; periodMonth: string; funderId?: string | null; title?: string | null },
+  input: {
+    universityId: string;
+    periodMonth: string;
+    funderId?: string | null;
+    title?: string | null;
+  },
 ) {
   const period = monthStart(input.periodMonth);
 
@@ -176,11 +209,17 @@ export async function openMonthlyBatch(
   }
 
   const db = await admin();
-  const uni = await db.from("universities").select("short_code, name").eq("id", input.universityId).maybeSingle();
-  const code = (uni.data?.short_code ?? "UNI").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || "UNI";
+  const uni = await db
+    .from("universities")
+    .select("short_code, name")
+    .eq("id", input.universityId)
+    .maybeSingle();
+  const code =
+    (uni.data?.short_code ?? "UNI")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 6) || "UNI";
   const reference = `GLB-${code}-${period.slice(0, 7).replace("-", "")}`;
-
-
 
   const priorRows = await db
     .from("pay_batches")
@@ -190,8 +229,15 @@ export async function openMonthlyBatch(
     .order("created_at", { ascending: false })
     .limit(1);
   const prior = { data: (priorRows.data ?? [])[0] ?? null };
-  const priorApproved = prior.data && ["university_approved", "funding_loaded", "awaiting_student_release", "paid", "reconciled"].includes(prior.data.status);
-
+  const priorApproved =
+    prior.data &&
+    [
+      "university_approved",
+      "funding_loaded",
+      "awaiting_student_release",
+      "paid",
+      "reconciled",
+    ].includes(prior.data.status);
 
   const created = await ctx.supabase
     .from("pay_batches")
@@ -220,9 +266,9 @@ export async function openMonthlyBatch(
       .eq("recurring", true)
       .in("status", ["approved", "loaded", "valid"])
       .not("record_action", "in", "(terminate,suspend)");
-    const rows = (src.data ?? []).filter((r: any) => !r.end_date || r.end_date >= period);
+    const rows = (src.data ?? []).filter((r) => !r.end_date || r.end_date >= period);
     if (rows.length) {
-      const carry = rows.map((r: any, i: number) => ({
+      const carry = rows.map((r, i) => ({
         batch_id: batchId,
         source_row: i + 1,
         record_action: "add",
@@ -295,8 +341,12 @@ export async function uploadBatchRows(
   input: { batchId: string; rows: BatchRowInput[]; links?: RowLinks },
 ): Promise<UploadResult> {
   const batch = await loadBatch(ctx, input.batchId);
-  if (!["draft", "changes_uploaded", "validated", "rejected", "under_review"].includes(batch.status))
-    throw new Error("This batch is locked. Only a batch that has not been submitted can take new lines.");
+  if (
+    !["draft", "changes_uploaded", "validated", "rejected", "under_review"].includes(batch.status)
+  )
+    throw new Error(
+      "This batch is locked. Only a batch that has not been submitted can take new lines.",
+    );
 
   const { clean, errors } = validateRows(input.rows);
   const db = await admin();
@@ -304,18 +354,41 @@ export async function uploadBatchRows(
   // Duplicate control against everything already loaded for this period.
   const existing = await db
     .from("pay_batch_items")
-    .select("id, batch_id, funder_code, student_number, id_number, full_name, category, sponsor_reference")
+    .select(
+      "id, batch_id, funder_code, student_number, id_number, full_name, category, sponsor_reference",
+    )
     .eq("period_month", batch.period_month)
     .neq("status", "invalid");
-  const key = (r: any) =>
+  type DuplicateKeyRow = {
+    funder_code?: string | null;
+    funderCode?: string | null;
+    student_number?: string | null;
+    studentNumber?: string | null;
+    id_number?: string | null;
+    idNumber?: string | null;
+    full_name?: string | null;
+    fullName?: string | null;
+    category: string;
+    sponsor_reference?: string | null;
+    sponsorReference?: string | null;
+  };
+  const key = (r: DuplicateKeyRow) =>
     [
       (r.funder_code ?? r.funderCode ?? "-").toLowerCase(),
-      (r.student_number ?? r.studentNumber ?? r.id_number ?? r.idNumber ?? r.full_name ?? r.fullName ?? "").toLowerCase(),
+      (
+        r.student_number ??
+        r.studentNumber ??
+        r.id_number ??
+        r.idNumber ??
+        r.full_name ??
+        r.fullName ??
+        ""
+      ).toLowerCase(),
       r.category,
       (r.sponsor_reference ?? r.sponsorReference ?? "").toLowerCase(),
     ].join("|");
   const known = new Map<string, string>();
-  (existing.data ?? []).forEach((r: any) => known.set(key(r), r.id));
+  (existing.data ?? []).forEach((r) => known.set(key(r), r.id));
 
   const insertable: CleanRow[] = [];
   const replaceIds: (string | null)[] = [];
@@ -328,7 +401,8 @@ export async function uploadBatchRows(
       errors.push({
         row: row.sourceRow,
         field: "Duplicate",
-        reason: "This funder, student, category, period and sponsor reference is already funded for this month.",
+        reason:
+          "This funder, student, category, period and sponsor reference is already funded for this month.",
         correction: "Use Amend to change the existing line, or remove this row.",
       });
       continue;
@@ -353,7 +427,7 @@ export async function uploadBatchRows(
           .filter(Boolean)
           .join(","),
       );
-    (found.data ?? []).forEach((s: any) => {
+    (found.data ?? []).forEach((s) => {
       if (s.student_number) studentMap.set(`n:${s.student_number}`, s.id);
       if (s.id_number) studentMap.set(`i:${s.id_number}`, s.id);
     });
@@ -363,7 +437,7 @@ export async function uploadBatchRows(
   const funderMap = new Map<string, string>();
   if (funderCodes.length) {
     const f = await db.from("funders").select("id, name").in("name", funderCodes);
-    (f.data ?? []).forEach((r: any) => funderMap.set(r.name.toLowerCase(), r.id));
+    (f.data ?? []).forEach((r) => funderMap.set(r.name.toLowerCase(), r.id));
   }
 
   // Residences and their payment merchants, so accommodation lines carry the
@@ -373,16 +447,16 @@ export async function uploadBatchRows(
     db.from("accommodations").select("id, name"),
   ]);
   const lower = (v: unknown) => (v == null ? "" : String(v).toLowerCase().trim());
-  const merchantByCode = new Map<string, any>();
-  const merchantByAccommodation = new Map<string, any>();
-  const merchantByName = new Map<string, any>();
-  (merchantRows.data ?? []).forEach((m: any) => {
+  const merchantByCode = new Map<string, NonNullable<typeof merchantRows.data>[number]>();
+  const merchantByAccommodation = new Map<string, NonNullable<typeof merchantRows.data>[number]>();
+  const merchantByName = new Map<string, NonNullable<typeof merchantRows.data>[number]>();
+  (merchantRows.data ?? []).forEach((m) => {
     if (m.merchant_code) merchantByCode.set(lower(m.merchant_code), m);
     if (m.accommodation_id) merchantByAccommodation.set(m.accommodation_id, m);
     if (m.name) merchantByName.set(lower(m.name), m);
   });
-  const accommodationByName = new Map<string, any>();
-  (accommodationRows.data ?? []).forEach((a: any) => accommodationByName.set(lower(a.name), a));
+  const accommodationByName = new Map<string, NonNullable<typeof accommodationRows.data>[number]>();
+  (accommodationRows.data ?? []).forEach((a) => accommodationByName.set(lower(a.name), a));
 
   const links = input.links ?? {};
 
@@ -414,7 +488,9 @@ export async function uploadBatchRows(
       full_name: row.fullName,
       mobile_number: row.mobileNumber,
       email: row.email,
-      funder_id: row.funderCode ? (funderMap.get(row.funderCode.toLowerCase()) ?? batch.funder_id) : batch.funder_id,
+      funder_id: row.funderCode
+        ? (funderMap.get(row.funderCode.toLowerCase()) ?? batch.funder_id)
+        : batch.funder_id,
       funder_code: row.funderCode,
       university_code: row.universityCode,
       programme_code: row.programmeCode,
@@ -492,7 +568,8 @@ export async function uploadBatchRows(
 /** Add one funded student by hand. */
 export async function addBatchRow(ctx: Ctx, input: { batchId: string; row: BatchRowInput }) {
   const result = await uploadBatchRows(ctx, { batchId: input.batchId, rows: [input.row] });
-  if (result.accepted === 0) throw new Error(result.errors[0]?.reason ?? "That line could not be added.");
+  if (result.accepted === 0)
+    throw new Error(result.errors[0]?.reason ?? "That line could not be added.");
   return result;
 }
 
@@ -500,7 +577,11 @@ export async function removeBatchRow(ctx: Ctx, input: { batchId: string; itemId:
   const batch = await loadBatch(ctx, input.batchId);
   if (!["draft", "changes_uploaded", "validated", "rejected"].includes(batch.status))
     throw new Error("This batch is locked and lines can no longer be removed.");
-  const { error } = await ctx.supabase.from("pay_batch_items").delete().eq("id", input.itemId).eq("batch_id", input.batchId);
+  const { error } = await ctx.supabase
+    .from("pay_batch_items")
+    .delete()
+    .eq("id", input.itemId)
+    .eq("batch_id", input.batchId);
   if (error) throw new Error(error.message);
   await logEvent(await admin(), input.batchId, ctx.userId, "row_removed", { itemId: input.itemId });
   return { ok: true };
@@ -517,12 +598,16 @@ export async function submitBatchForApproval(ctx: Ctx, batchId: string) {
   const items = await db.from("pay_batch_items").select("id, status").eq("batch_id", batchId);
   const rows = items.data ?? [];
   if (!rows.length) throw new Error("There are no funded students in this batch yet.");
-  const invalid = rows.filter((r: any) => r.status === "invalid").length;
+  const invalid = rows.filter((r) => r.status === "invalid").length;
   if (invalid) throw new Error(`${invalid} line(s) still have errors. Fix them before submitting.`);
 
   const { error } = await ctx.supabase
     .from("pay_batches")
-    .update({ status: "awaiting_university_approval", submitted_by: ctx.userId, submitted_at: new Date().toISOString() })
+    .update({
+      status: "awaiting_university_approval",
+      submitted_by: ctx.userId,
+      submitted_at: new Date().toISOString(),
+    })
     .eq("id", batchId);
   if (error) throw new Error(error.message);
 
@@ -548,8 +633,18 @@ export async function decideBatch(
   const now = new Date().toISOString();
   const update =
     input.decision === "approve"
-      ? { status: "university_approved", approved_by: ctx.userId, approved_at: now, decision_reason: input.reason ?? null }
-      : { status: "rejected", rejected_by: ctx.userId, rejected_at: now, decision_reason: input.reason ?? null };
+      ? {
+          status: "university_approved",
+          approved_by: ctx.userId,
+          approved_at: now,
+          decision_reason: input.reason ?? null,
+        }
+      : {
+          status: "rejected",
+          rejected_by: ctx.userId,
+          rejected_at: now,
+          decision_reason: input.reason ?? null,
+        };
 
   const { error } = await ctx.supabase.from("pay_batches").update(update).eq("id", input.batchId);
   if (error) throw new Error(error.message);
@@ -563,9 +658,15 @@ export async function decideBatch(
       .in("status", ["valid", "pending"]);
   }
 
-  await logEvent(db, input.batchId, ctx.userId, input.decision === "approve" ? "batch_approved" : "batch_rejected", {
-    reason: input.reason ?? null,
-  });
+  await logEvent(
+    db,
+    input.batchId,
+    ctx.userId,
+    input.decision === "approve" ? "batch_approved" : "batch_rejected",
+    {
+      reason: input.reason ?? null,
+    },
+  );
 
   return { ok: true, status: update.status };
 }
@@ -621,7 +722,7 @@ export async function checkBatchLoadReadiness(ctx: Ctx, batchId: string): Promis
     .select("id, full_name, category, student_id, amount, approved_amount")
     .eq("batch_id", batchId)
     .eq("status", "approved");
-  const rows = (data ?? []) as any[];
+  const rows = data ?? [];
 
   const counts = new Map<string, number>();
   const problems: BatchLoadCheck["problems"] = [];
@@ -677,7 +778,7 @@ export async function checkBatchLoadReadiness(ctx: Ctx, batchId: string): Promis
 }
 
 async function notifyUsers(
-  db: any,
+  db: SupabaseClient<Database>,
   userIds: string[],
   payload: { title: string; body: string; event_type: string; link: string },
 ) {
@@ -714,7 +815,9 @@ export async function loadApprovedBatch(ctx: Ctx, batchId: string) {
     throw new Error(
       `This batch cannot be loaded yet: ${categoryBlocked
         .map((c) => `${c.count} "${c.category}" line(s)`)
-        .join(", ")} use a funding category student accounts do not accept. Correct those lines first.`,
+        .join(
+          ", ",
+        )} use a funding category student accounts do not accept. Correct those lines first.`,
     );
   }
 
@@ -724,21 +827,36 @@ export async function loadApprovedBatch(ctx: Ctx, batchId: string) {
     .select("*")
     .eq("batch_id", batchId)
     .eq("status", "approved");
-  const rows = (items.data ?? []) as any[];
+  const rows = items.data ?? [];
 
   let loaded = 0;
   const unmatched: string[] = [];
-  const failures: Array<{ name: string; category: string; reason: string; funderId: string | null }> = [];
-  const successes: Array<{ name: string; category: string; amount: number; funderId: string | null }> = [];
+  const failures: Array<{
+    name: string;
+    category: string;
+    reason: string;
+    funderId: string | null;
+  }> = [];
+  const successes: Array<{
+    name: string;
+    category: string;
+    amount: number;
+    funderId: string | null;
+  }> = [];
 
-  const fail = (row: any, reason: string) => {
+  const fail = (row: (typeof rows)[number], reason: string) => {
     unmatched.push(`${row.full_name} (${reason})`);
-    failures.push({ name: row.full_name, category: row.category, reason, funderId: row.funder_id ?? null });
+    failures.push({
+      name: row.full_name,
+      category: row.category,
+      reason,
+      funderId: row.funder_id ?? null,
+    });
   };
 
   const studentUserId = async (studentId: string) => {
     const student = await db.from("students").select("user_id").eq("id", studentId).maybeSingle();
-    return student.data?.user_id as string | undefined;
+    return student.data?.user_id ?? undefined;
   };
 
   for (const row of rows) {
@@ -747,8 +865,17 @@ export async function loadApprovedBatch(ctx: Ctx, batchId: string) {
       fail(row, "no student record is linked to this line");
       continue;
     }
-    let wallet = await db.from("pay_wallets").select("id").eq("student_id", row.student_id).maybeSingle();
-    if (!wallet.data) {
+    const wallet = await db
+      .from("pay_wallets")
+      .select("id")
+      .eq("student_id", row.student_id)
+      .maybeSingle();
+    if (wallet.error) {
+      fail(row, wallet.error.message);
+      continue;
+    }
+    let walletId = wallet.data?.id;
+    if (!walletId) {
       const created = await db
         .from("pay_wallets")
         .insert({ student_id: row.student_id, status: "active" })
@@ -758,12 +885,12 @@ export async function loadApprovedBatch(ctx: Ctx, batchId: string) {
         fail(row, "a payment account could not be opened");
         continue;
       }
-      wallet = { data: created.data } as any;
+      walletId = created.data.id;
     }
 
     const amount = Number(row.approved_amount ?? row.amount);
     const alloc = await db.from("pay_allocations").insert({
-      wallet_id: wallet.data.id,
+      wallet_id: walletId,
       category,
       period_month: row.period_month,
       amount,
@@ -787,7 +914,12 @@ export async function loadApprovedBatch(ctx: Ctx, batchId: string) {
 
     await db.from("pay_batch_items").update({ status: "loaded" }).eq("id", row.id);
     loaded++;
-    successes.push({ name: row.full_name, category: row.category, amount, funderId: row.funder_id ?? null });
+    successes.push({
+      name: row.full_name,
+      category: row.category,
+      amount,
+      funderId: row.funder_id ?? null,
+    });
 
     const uid = await studentUserId(row.student_id);
     if (uid) {
@@ -801,23 +933,32 @@ export async function loadApprovedBatch(ctx: Ctx, batchId: string) {
   }
 
   // Funder notifications: one per funder, listing what loaded and what skipped.
-  const funderIds = [...new Set([...successes, ...failures].map((r) => r.funderId).filter(Boolean))] as string[];
+  const funderIds = [
+    ...new Set(
+      [...successes, ...failures].map((r) => r.funderId).filter((id): id is string => id !== null),
+    ),
+  ];
   if (funderIds.length) {
     const { data: funderRows } = await db
       .from("funders")
       .select("id, name, owner_user_id")
       .in("id", funderIds);
-    for (const funder of (funderRows ?? []) as any[]) {
+    for (const funder of funderRows ?? []) {
       if (!funder.owner_user_id) continue;
       const mine = failures.filter((f) => f.funderId === funder.id);
       const ok = successes.filter((s) => s.funderId === funder.id);
-      const lines = mine.slice(0, 10).map((f) => `${f.name} — ${f.category}: ${f.reason}`).join("; ");
+      const lines = mine
+        .slice(0, 10)
+        .map((f) => `${f.name} — ${f.category}: ${f.reason}`)
+        .join("; ");
       await notifyUsers(db, [funder.owner_user_id], {
         title: mine.length ? "Some funding lines were skipped" : "Monthly funding loaded",
         body:
           `${batch.universities?.name ?? "A university"} loaded ${monthLabel(batch.period_month)}: ` +
           `${ok.length} line(s) funded (R ${ok.reduce((t, s) => t + s.amount, 0).toLocaleString("en-ZA", { minimumFractionDigits: 2 })})` +
-          (mine.length ? `, ${mine.length} skipped — ${lines}${mine.length > 10 ? "…" : ""}.` : "."),
+          (mine.length
+            ? `, ${mine.length} skipped — ${lines}${mine.length > 10 ? "…" : ""}.`
+            : "."),
         event_type: mine.length ? "pay_funding_partial" : "pay_funding_loaded",
         link: "/admin/pay-batches",
       });
@@ -837,4 +978,3 @@ export async function loadApprovedBatch(ctx: Ctx, batchId: string) {
 
   return { loaded, unmatched, failures, check };
 }
-

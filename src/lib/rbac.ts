@@ -35,7 +35,6 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   alumni_officer: "Graduate & alumni office",
 };
 
-
 // Module keys used across the admin app
 export type ModuleKey =
   | "dashboard"
@@ -87,10 +86,23 @@ export type ModuleKey =
 
 // Access map: which roles may VIEW each module. super_admin is implicit-all.
 export const MODULE_ACCESS: Record<ModuleKey, AppRole[]> = {
-  funded_lists: ["super_admin", "manager", "campus_admin", "university_staff", "funder", "accommodation_provider"],
+  funded_lists: [
+    "super_admin",
+    "manager",
+    "campus_admin",
+    "university_staff",
+    "funder",
+    "accommodation_provider",
+  ],
   dashboard: ["super_admin", "campus_admin", "finance_officer", "manager", "university_staff"],
   // university_staff: Student Housing is the landlord of university-owned residences (department-gated to housing).
-  provider_dashboard: ["super_admin", "manager", "campus_admin", "accommodation_provider", "university_staff"],
+  provider_dashboard: [
+    "super_admin",
+    "manager",
+    "campus_admin",
+    "accommodation_provider",
+    "university_staff",
+  ],
   funder_dashboard: ["super_admin", "finance_officer", "funder"],
   onboarding: ["super_admin"],
   universities: ["super_admin", "campus_admin"],
@@ -223,7 +235,13 @@ export const MODULE_WRITE: Partial<Record<ModuleKey, AppRole[]>> = {
   // providers may edit students living in their own residences (scoped by RLS)
   students: ["super_admin", "campus_admin", "manager", "accommodation_provider"],
   applications: ["super_admin", "campus_admin", "manager", "accommodation_provider"],
-  allocations: ["super_admin", "campus_admin", "manager", "university_staff", "accommodation_provider"],
+  allocations: [
+    "super_admin",
+    "campus_admin",
+    "manager",
+    "university_staff",
+    "accommodation_provider",
+  ],
   accreditation: ["super_admin", "campus_admin", "manager", "university_staff"],
   self_accreditation: ["super_admin", "campus_admin", "manager", "accommodation_provider"],
   invoices: ["super_admin", "finance_officer", "accommodation_provider"],
@@ -231,12 +249,7 @@ export const MODULE_WRITE: Partial<Record<ModuleKey, AppRole[]>> = {
   funder_dashboard: ["super_admin", "finance_officer"],
   disbursements: ["super_admin", "finance_officer"],
   bursaries: ["super_admin", "finance_officer", "grow_link_admin"],
-  pay_batches: [
-    "super_admin",
-    "grow_link_admin",
-    "university_staff",
-    "university_approver",
-  ],
+  pay_batches: ["super_admin", "grow_link_admin", "university_staff", "university_approver"],
   support_programmes: ["super_admin", "finance_officer", "manager"],
   ledger: ["super_admin", "finance_officer"],
   // employers manage only their own listings (RLS scopes the rows)
@@ -311,7 +324,7 @@ export const PATH_TO_MODULE: Record<string, ModuleKey> = {
   "pay-funding": "bursaries",
 
   "support-programme": "support_programmes",
-  "thrive": "support_programmes",
+  thrive: "support_programmes",
   "thrive-roi": "support_programmes",
   "thrive-alerts": "support_programmes",
   disbursements: "disbursements",
@@ -390,7 +403,8 @@ export function useCan() {
   const departments = effectiveDepartments(roles, rawDepartments);
   const has = (r: AppRole) => isSuper || roles.includes(r);
   const canView = (m: ModuleKey) =>
-    isSuper || (MODULE_ACCESS[m].some((r) => roles.includes(r)) && departmentAllowsModule(m, departments));
+    isSuper ||
+    (MODULE_ACCESS[m].some((r) => roles.includes(r)) && departmentAllowsModule(m, departments));
   const canWrite = (m: ModuleKey) => {
     if (isSuper) return true;
     const list = MODULE_WRITE[m] ?? MODULE_ACCESS[m];
@@ -488,7 +502,6 @@ export function resolvePersona(roles: AppRole[], studentType?: string | null): P
   // out of their own portal (My funding, reports, lease) after signing in.
   if (!roles.length) return studentType === "graduate" ? "graduate" : "student";
   return "guest";
-
 }
 
 /** Sections of the student portal. */
@@ -506,17 +519,38 @@ export type PortalArea =
 
 /** Which portal sections each persona may open. */
 export const PORTAL_AREA_ACCESS: Record<Persona, PortalArea[]> = {
-  student: ["home", "housing", "nexus", "reports", "bursary", "pay", "maintenance", "internet", "lease", "thrive"],
+  student: [
+    "home",
+    "housing",
+    "nexus",
+    "reports",
+    "bursary",
+    "pay",
+    "maintenance",
+    "internet",
+    "lease",
+    "thrive",
+  ],
   // Graduates are Nexus-only: no residence, no reports, no maintenance.
   graduate: ["home", "nexus"],
-  admin: ["home", "housing", "nexus", "reports", "bursary", "pay", "maintenance", "internet", "lease", "thrive"],
+  admin: [
+    "home",
+    "housing",
+    "nexus",
+    "reports",
+    "bursary",
+    "pay",
+    "maintenance",
+    "internet",
+    "lease",
+    "thrive",
+  ],
   university: [],
   funder: [],
   provider: [],
   employer: [],
   guest: [],
 };
-
 
 export function canOpenPortalArea(persona: Persona, area: PortalArea) {
   return PORTAL_AREA_ACCESS[persona].includes(area);
@@ -584,7 +618,8 @@ export function landingPathForRoles(
     roles.includes("reseller") && !roles.some((r) => r !== "reseller" && ADMIN_ROLES.includes(r));
   if (isResellerOnly) return "/admin/reseller-dashboard";
   const isAlumniOfficeOnly =
-    roles.includes("alumni_officer") && !roles.some((r) => r !== "alumni_officer" && ADMIN_ROLES.includes(r));
+    roles.includes("alumni_officer") &&
+    !roles.some((r) => r !== "alumni_officer" && ADMIN_ROLES.includes(r));
   if (isAlumniOfficeOnly) return "/admin/alumni-office";
   return roles.some((r) => ADMIN_ROLES.includes(r)) ? "/admin/dashboard" : "/portal";
 }
@@ -649,7 +684,11 @@ export async function resolveLandingPath(): Promise<LandingPath> {
         const { data: depts } = await supabase.rpc("my_staff_departments" as never);
         const staffDepts = depts as unknown as string[] | null;
         if (Array.isArray(staffDepts) && staffDepts.length > 0) return "/campus-repairs";
-        const { data: partner } = await supabase.from("alumni_partner_members").select("id").eq("user_id", uid).limit(1);
+        const { data: partner } = await supabase
+          .from("alumni_partner_members")
+          .select("id")
+          .eq("user_id", uid)
+          .limit(1);
         if ((partner ?? []).length > 0) return "/partner-portal";
       }
     }
@@ -729,7 +768,13 @@ export async function resolvePostAuthPath(): Promise<
     // fall through to the role-based landing path
   }
   const path = await resolveLandingPath();
-  if (path === "/verification" || path === "/providers/portal" || path === "/campus-repairs" || path === "/partner-portal") return path;
+  if (
+    path === "/verification" ||
+    path === "/providers/portal" ||
+    path === "/campus-repairs" ||
+    path === "/partner-portal"
+  )
+    return path;
   const match = START_PATH_OPTIONS.find((o) => o.value === preferredStart);
   if (match) return match.value;
   return path.startsWith("/admin") ? (path as LandingPath) : "/start";

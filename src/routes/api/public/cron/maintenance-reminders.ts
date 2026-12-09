@@ -12,9 +12,8 @@ export const Route = createFileRoute("/api/public/cron/maintenance-reminders")({
         const secret = process.env["CRON_SECRET"];
         if (!secret) {
           console.error("CRON_SECRET is not configured; refusing cron request");
-          const { logSecurityEvent, requestAuditMeta } = await import(
-            "@/lib/security-audit.server"
-          );
+          const { logSecurityEvent, requestAuditMeta } =
+            await import("@/lib/security-audit.server");
           await logSecurityEvent({
             category: "cron",
             action: "maintenance-reminders",
@@ -27,9 +26,8 @@ export const Route = createFileRoute("/api/public/cron/maintenance-reminders")({
         }
         const header = request.headers.get("x-cron-secret");
         if (header !== secret) {
-          const { logSecurityEvent, requestAuditMeta } = await import(
-            "@/lib/security-audit.server"
-          );
+          const { logSecurityEvent, requestAuditMeta } =
+            await import("@/lib/security-audit.server");
           await logSecurityEvent({
             category: "cron",
             action: "maintenance-reminders",

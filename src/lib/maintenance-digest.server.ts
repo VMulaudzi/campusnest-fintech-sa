@@ -75,7 +75,9 @@ export async function buildOwnerDigest(
 
   const { data: reqs, error } = await supabaseAdmin
     .from("maintenance_requests")
-    .select("id, accommodation_id, category, status, priority, created_at, completed_at, final_cost, quoted_cost")
+    .select(
+      "id, accommodation_id, category, status, priority, created_at, completed_at, final_cost, quoted_cost",
+    )
     .in(
       "accommodation_id",
       buildings.map((b) => b.id),
@@ -171,7 +173,10 @@ export async function buildOwnerDigest(
       const lastDays = a.lastReported ? (now - a.lastReported) / DAY : 999;
       const recency = Math.max(0, 1 - lastDays / 90);
       const riskScore = Math.round(
-        Math.min(100, a.total * 8 + a.open * 12 + repeats * 10 + recency * 20 + (avg && avg > 14 ? 10 : 0)),
+        Math.min(
+          100,
+          a.total * 8 + a.open * 12 + repeats * 10 + recency * 20 + (avg && avg > 14 ? 10 : 0),
+        ),
       );
       return {
         id: b.id,
@@ -210,7 +215,11 @@ export async function buildOwnerDigest(
   };
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
+const esc = (s: string) =>
+  s.replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string,
+  );
 
 export function digestSubject(d: OwnerDigest) {
   return `Grow-Link maintenance digest — ${d.totals.open} open issue${d.totals.open === 1 ? "" : "s"} across ${d.totals.buildings} building${d.totals.buildings === 1 ? "" : "s"}`;
@@ -228,7 +237,9 @@ export function digestText(d: OwnerDigest) {
       `- ${b.name}: ${b.open} open of ${b.total} (${b.urgent} urgent), avg ${b.avgDaysToClose ?? "—"} days to close, demand score ${b.riskScore}`,
     );
     if (b.topIssues.length) {
-      lines.push(`  Top issues: ${b.topIssues.map((i) => `${catLabel(i.category)} (${i.count})`).join(", ")}`);
+      lines.push(
+        `  Top issues: ${b.topIssues.map((i) => `${catLabel(i.category)} (${i.count})`).join(", ")}`,
+      );
     }
     if (b.projected.length) {
       lines.push(
@@ -318,7 +329,11 @@ export async function sendOwnerDigest(
   setting: DigestSetting,
   opts: { schedule?: boolean } = {},
 ): Promise<DigestSendResult> {
-  const digest = await buildOwnerDigest(supabaseAdmin, setting.owner_user_id, setting.window_months);
+  const digest = await buildOwnerDigest(
+    supabaseAdmin,
+    setting.owner_user_id,
+    setting.window_months,
+  );
   const result: DigestSendResult = {
     ownerUserId: setting.owner_user_id,
     buildings: digest.totals.buildings,
@@ -332,7 +347,10 @@ export async function sendOwnerDigest(
   let error: string | null = null;
 
   if (setting.in_app_enabled) {
-    const top = digest.buildings.slice(0, 3).map((b) => `${b.name} (${b.open} open)`).join(", ");
+    const top = digest.buildings
+      .slice(0, 3)
+      .map((b) => `${b.name} (${b.open} open)`)
+      .join(", ");
     const { error: nErr } = await supabaseAdmin.from("notifications").insert({
       user_id: setting.owner_user_id,
       category: "maintenance",
@@ -340,7 +358,11 @@ export async function sendOwnerDigest(
       title: "Maintenance digest ready",
       body: `${summary}.${top ? ` Highest demand: ${top}.` : ""}`,
       link: "/admin/maintenance-insights",
-      metadata: { months: digest.months, open: digest.totals.open, buildings: digest.totals.buildings },
+      metadata: {
+        months: digest.months,
+        open: digest.totals.open,
+        buildings: digest.totals.buildings,
+      },
     });
     if (nErr) error = nErr.message;
     else result.inApp = true;
@@ -399,7 +421,12 @@ export async function sendOwnerDigest(
     buildings_covered: digest.totals.buildings,
     open_issues: digest.totals.open,
     recipients: result.emailed,
-    channel: result.emailed.length && result.inApp ? "email+in_app" : result.emailed.length ? "email" : "in_app",
+    channel:
+      result.emailed.length && result.inApp
+        ? "email+in_app"
+        : result.emailed.length
+          ? "email"
+          : "in_app",
     status: result.status,
     summary,
     error: error ? error.slice(0, 1000) : null,
@@ -426,7 +453,9 @@ export async function runDueDigests(
   const now = opts.now ?? new Date();
   const { data, error } = await supabaseAdmin
     .from("maintenance_digest_settings")
-    .select("id, owner_user_id, frequency, email_enabled, in_app_enabled, extra_recipients, window_months, next_due_at")
+    .select(
+      "id, owner_user_id, frequency, email_enabled, in_app_enabled, extra_recipients, window_months, next_due_at",
+    )
     .neq("frequency", "off")
     .or(`next_due_at.is.null,next_due_at.lte.${now.toISOString()}`)
     .limit(opts.limit ?? 100);
@@ -448,5 +477,9 @@ export async function runDueDigests(
       });
     }
   }
-  return { due: data?.length ?? 0, sent: results.filter((r) => r.status === "sent").length, results };
+  return {
+    due: data?.length ?? 0,
+    sent: results.filter((r) => r.status === "sent").length,
+    results,
+  };
 }

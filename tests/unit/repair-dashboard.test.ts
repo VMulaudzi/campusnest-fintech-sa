@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { assignmentAnalytics, repairActivity, campusIssueAsRepairJob, completedOnTime, daysOverdue, overdueJobs, repairFigures, repairsByGroup, repairsByResidence } from "@/lib/repair-dashboard";
+import {
+  assignmentAnalytics,
+  repairActivity,
+  campusIssueAsRepairJob,
+  completedOnTime,
+  daysOverdue,
+  overdueJobs,
+  repairFigures,
+  repairsByGroup,
+  repairsByResidence,
+} from "@/lib/repair-dashboard";
 import { isOverSla } from "@/lib/campus-maintenance-models";
 import type { IssueRow } from "@/lib/residence-issue-stats";
 
@@ -7,8 +17,17 @@ const NOW = new Date("2026-11-23T08:00:00Z").getTime();
 const d = (daysAgo: number) => new Date(NOW - daysAgo * 86400000).toISOString();
 let n = 0;
 const job = (p: Partial<IssueRow>): IssueRow => ({
-  id: `j${++n}`, accommodation_id: "pvt", status: "open", priority: "medium", category: "plumbing", title: "Leak",
-  created_at: d(10), completed_at: null, due_at: d(-5), provider_notes: null, ...p,
+  id: `j${++n}`,
+  accommodation_id: "pvt",
+  status: "open",
+  priority: "medium",
+  category: "plumbing",
+  title: "Leak",
+  created_at: d(10),
+  completed_at: null,
+  due_at: d(-5),
+  provider_notes: null,
+  ...p,
 });
 
 const residences = [
@@ -24,10 +43,14 @@ describe("repairs dashboard", () => {
   });
 
   it("never counts completed or cancelled jobs as open or overdue", () => {
-    const f = repairFigures([
-      job({ status: "completed", completed_at: d(1), due_at: d(4) }),
-      job({ status: "cancelled", due_at: d(4) }),
-    ], 90, NOW);
+    const f = repairFigures(
+      [
+        job({ status: "completed", completed_at: d(1), due_at: d(4) }),
+        job({ status: "cancelled", due_at: d(4) }),
+      ],
+      90,
+      NOW,
+    );
     expect(f.open).toBe(0);
     expect(f.overdue).toBe(0);
   });
@@ -38,16 +61,24 @@ describe("repairs dashboard", () => {
       job({ status: "completed", created_at: d(26), completed_at: d(20) }), // 6 days, inside 30
       job({ status: "completed", created_at: d(70), completed_at: d(50) }), // 20 days, outside 30
     ];
-    expect(repairFigures(jobs, 30, NOW)).toMatchObject({ completed: 2, avgCompletionDays: 4, medianCompletionDays: 4 });
+    expect(repairFigures(jobs, 30, NOW)).toMatchObject({
+      completed: 2,
+      avgCompletionDays: 4,
+      medianCompletionDays: 4,
+    });
     expect(repairFigures(jobs, 90, NOW).completed).toBe(3);
   });
 
   it("puts completion times into speed bands", () => {
-    const f = repairFigures([
-      job({ status: "completed", created_at: d(5), completed_at: d(3) }),
-      job({ status: "completed", created_at: d(10), completed_at: d(3) }),
-      job({ status: "completed", created_at: d(20), completed_at: d(3) }),
-    ], 90, NOW);
+    const f = repairFigures(
+      [
+        job({ status: "completed", created_at: d(5), completed_at: d(3) }),
+        job({ status: "completed", created_at: d(10), completed_at: d(3) }),
+        job({ status: "completed", created_at: d(20), completed_at: d(3) }),
+      ],
+      90,
+      NOW,
+    );
     expect(f.bands).toEqual({ d2: 1, d7: 1, d14: 0, slow: 1 });
   });
 
@@ -81,22 +112,51 @@ describe("repairs dashboard", () => {
   });
 
   it("counts a campus job as overdue exactly when Campus Maintenance does (past the item's target repair time)", () => {
-    const base = { id: "c1", facility_id: "lib", zone_type: "library", item_code: "nope", priority: "medium", cost: null, resolved_at: null };
+    const base = {
+      id: "c1",
+      facility_id: "lib",
+      zone_type: "library",
+      item_code: "nope",
+      priority: "medium",
+      cost: null,
+      resolved_at: null,
+    };
     const late = { ...base, status: "open", created_at: d(4) }; // default target 72 h
     const fresh = { ...base, id: "c2", status: "open", created_at: d(1) };
-    for (const i of [late, fresh]) expect(repairFigures([campusIssueAsRepairJob(i)], 90, NOW).overdue).toBe(isOverSla(i, NOW) ? 1 : 0);
+    for (const i of [late, fresh])
+      expect(repairFigures([campusIssueAsRepairJob(i)], 90, NOW).overdue).toBe(
+        isOverSla(i, NOW) ? 1 : 0,
+      );
     expect(isOverSla(late, NOW)).toBe(true);
     expect(isOverSla(fresh, NOW)).toBe(false);
   });
 
   it("treats a resolved campus job as completed with its resolution time", () => {
-    const j = campusIssueAsRepairJob({ id: "c3", facility_id: "lib", zone_type: "library", item_code: "x", priority: "low", cost: null, status: "resolved", created_at: d(6), resolved_at: d(3) });
-    expect(repairFigures([j], 90, NOW)).toMatchObject({ open: 0, completed: 1, avgCompletionDays: 3 });
+    const j = campusIssueAsRepairJob({
+      id: "c3",
+      facility_id: "lib",
+      zone_type: "library",
+      item_code: "x",
+      priority: "low",
+      cost: null,
+      status: "resolved",
+      created_at: d(6),
+      resolved_at: d(3),
+    });
+    expect(repairFigures([j], 90, NOW)).toMatchObject({
+      open: 0,
+      completed: 1,
+      avgCompletionDays: 3,
+    });
   });
 
   it("keeps campus buildings in their own group, separate from university-owned residences", () => {
     const places = [...residences, { id: "lib", name: "Library", group: "campus" as const }];
-    const jobs = [job({ accommodation_id: "uni" }), job({ accommodation_id: "lib" }), job({ accommodation_id: "lib" })];
+    const jobs = [
+      job({ accommodation_id: "uni" }),
+      job({ accommodation_id: "lib" }),
+      job({ accommodation_id: "lib" }),
+    ];
     const c = repairsByGroup(places, jobs, 90, NOW);
     expect(c.university.figures.open).toBe(1);
     expect(c.campus.figures.open).toBe(2);
@@ -105,20 +165,47 @@ describe("repairs dashboard", () => {
 
 describe("repair request, assignment and completion analytics", () => {
   it("separates current technician workload and unassigned jobs", () => {
-    const rows = assignmentAnalytics([
-      { ...job({}), assignment_key: "tech1", assignment_label: "Electrical team" },
-      { ...job({ status: "completed", created_at: d(5), completed_at: d(2) }), assignment_key: "tech1", assignment_label: "Electrical team" },
-      job({}),
-    ], 90, NOW);
-    expect(rows.find((r) => r.key === "tech1")).toMatchObject({ requests: 2, open: 1, completed: 1, avgCompletionDays: 3 });
+    const rows = assignmentAnalytics(
+      [
+        { ...job({}), assignment_key: "tech1", assignment_label: "Electrical team" },
+        {
+          ...job({ status: "completed", created_at: d(5), completed_at: d(2) }),
+          assignment_key: "tech1",
+          assignment_label: "Electrical team",
+        },
+        job({}),
+      ],
+      90,
+      NOW,
+    );
+    expect(rows.find((r) => r.key === "tech1")).toMatchObject({
+      requests: 2,
+      open: 1,
+      completed: 1,
+      avgCompletionDays: 3,
+    });
     expect(rows.find((r) => r.key === "unassigned")?.open).toBe(1);
   });
   it("counts requests, dated assignments and completions in their actual months", () => {
-    const rows = repairActivity([
-      { ...job({ created_at: "2026-10-31T23:00:00Z", status: "completed", completed_at: "2026-11-04T10:00:00Z" }), assigned_at: "2026-11-02T10:00:00Z" },
-      job({ created_at: "2026-10-10T10:00:00Z" }),
-    ], NOW);
-    expect(rows.find((r) => r.month === "Nov 26")).toMatchObject({ requests: 1, assignments: 1, completions: 1 });
+    const rows = repairActivity(
+      [
+        {
+          ...job({
+            created_at: "2026-10-31T23:00:00Z",
+            status: "completed",
+            completed_at: "2026-11-04T10:00:00Z",
+          }),
+          assigned_at: "2026-11-02T10:00:00Z",
+        },
+        job({ created_at: "2026-10-10T10:00:00Z" }),
+      ],
+      NOW,
+    );
+    expect(rows.find((r) => r.month === "Nov 26")).toMatchObject({
+      requests: 1,
+      assignments: 1,
+      completions: 1,
+    });
     expect(rows.find((r) => r.month === "Oct 26")?.requests).toBe(1);
   });
 });

@@ -55,18 +55,18 @@ function Demo() {
 
   return (
     <SiteLayout>
-      <section className="bg-hero text-primary-foreground">
-        <div className="mx-auto max-w-2xl px-4 py-14 text-center sm:px-6 sm:py-16">
-          <p className="text-xs uppercase tracking-wider text-primary-foreground/70">Demo</p>
-          <h1 className="mt-3 font-serif text-3xl font-semibold sm:text-4xl">
-            See how Grow-Link works.
-          </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/80">
-            A short tour of the platform that keeps students, universities, residences and funders
-            moving together — from the day a student enters tertiary to graduation and beyond.
-          </p>
-        </div>
-      </section>
+      <div className="gl-editorial">
+        <section className="gl-editorial-hero gl-editorial-hero-nexus">
+          <div className="gl-editorial-hero-grid">
+            <div className="gl-editorial-hero-copy">
+              <p className="gl-editorial-kicker">[ WATCH THE ECOSYSTEM ]</p>
+              <h1>See how<br /><span>Grow-Link works.</span></h1>
+              <p className="gl-editorial-lede">A short tour of the platform that keeps students, universities, residences and funders moving together.</p>
+            </div>
+            <div className="gl-editorial-hero-index"><span>STUDENTS</span><span>RESIDENCES</span><span>UNIVERSITIES</span><span>FUNDERS</span></div>
+          </div>
+        </section>
+        <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
 
       <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-2xl text-center">
@@ -127,7 +127,7 @@ function Demo() {
           ))}
         </div>
       </section>
-
+      </div>
       <section className="border-t bg-muted/40">
         <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6">
           <h2 className="font-serif text-3xl font-semibold">Want a guided walkthrough?</h2>
@@ -149,6 +149,7 @@ function Demo() {
           </div>
         </div>
       </section>
+      </div>
     </SiteLayout>
   );
 }

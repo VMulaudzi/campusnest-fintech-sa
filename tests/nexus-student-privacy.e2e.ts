@@ -36,7 +36,10 @@ function check(name: string, pass: boolean, detail = "") {
 const stamp = Date.now();
 const cleanup: Array<() => Promise<unknown>> = [];
 
-async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>, what: string): Promise<T> {
+async function must<T>(
+  p: PromiseLike<{ data: T; error: { message: string } | null }>,
+  what: string,
+): Promise<T> {
   const { data, error } = await p;
   if (error) throw new Error(`${what}: ${error.message}`);
   return data;
@@ -66,11 +69,21 @@ async function makeUser(label: string, role: string) {
   return { userId, client };
 }
 
-async function seedStudent(userId: string, label: string, opportunityId: string, appStatus: string) {
+async function seedStudent(
+  userId: string,
+  label: string,
+  opportunityId: string,
+  appStatus: string,
+) {
   const profile = await must(
     admin
       .from("student_profiles")
-      .insert({ user_id: userId, full_name: `Secret ${label}`, phone: "+27820000000", bio: `bio-${label}` })
+      .insert({
+        user_id: userId,
+        full_name: `Secret ${label}`,
+        phone: "+27820000000",
+        bio: `bio-${label}`,
+      })
       .select("id")
       .single(),
     "student profile",
@@ -100,7 +113,12 @@ async function seedStudent(userId: string, label: string, opportunityId: string,
   const notif = await must(
     admin
       .from("opportunity_notifications")
-      .insert({ user_id: userId, opportunity_id: opportunityId, kind: "new_match", message: `msg-${label}` })
+      .insert({
+        user_id: userId,
+        opportunity_id: opportunityId,
+        kind: "new_match",
+        message: `msg-${label}`,
+      })
       .select("id")
       .single(),
     "notification",
@@ -137,7 +155,15 @@ async function seedStudent(userId: string, label: string, opportunityId: string,
   );
   cleanup.push(() => admin.from("applications").delete().eq("id", housing.id));
 
-  return { profileId: profile.id, appId: app.id, matchId: match.id, notifId: notif.id, gapId: gap.id, studentId: student.id, housingId: housing.id };
+  return {
+    profileId: profile.id,
+    appId: app.id,
+    matchId: match.id,
+    notifId: notif.id,
+    gapId: gap.id,
+    studentId: student.id,
+    housingId: housing.id,
+  };
 }
 
 async function count(client: SupabaseClient, table: string, column: string, value: string) {
@@ -149,7 +175,13 @@ async function main() {
   const listing = await must(
     admin
       .from("opportunities")
-      .insert({ type: "internship", title: `NexusPriv ${stamp}`, provider_org: "NexusPriv Co", source: "admin", is_active: true })
+      .insert({
+        type: "internship",
+        title: `NexusPriv ${stamp}`,
+        provider_org: "NexusPriv Co",
+        source: "admin",
+        is_active: true,
+      })
       .select("id")
       .single(),
     "listing",
@@ -159,15 +191,27 @@ async function main() {
   const a = await makeUser("a", "student");
   const b = await makeUser("b", "student");
   const employer = await makeUser("emp", "employer");
-  await must(admin.from("opportunities").update({ posted_by: employer.userId }).eq("id", listing.id), "set poster");
+  await must(
+    admin.from("opportunities").update({ posted_by: employer.userId }).eq("id", listing.id),
+    "set poster",
+  );
 
   const rowsA = await seedStudent(a.userId, "a", listing.id, "applied");
   const rowsB = await seedStudent(b.userId, "b", listing.id, "interested");
 
   // ---------- student A reads own data ----------
-  check("student sees own Nexus profile", (await count(a.client, "student_profiles", "user_id", a.userId)).n === 1);
-  check("student sees own opportunity application", (await count(a.client, "opportunity_applications", "user_id", a.userId)).n === 1);
-  check("student sees own housing application", (await count(a.client, "applications", "id", rowsA.housingId)).n === 1);
+  check(
+    "student sees own Nexus profile",
+    (await count(a.client, "student_profiles", "user_id", a.userId)).n === 1,
+  );
+  check(
+    "student sees own opportunity application",
+    (await count(a.client, "opportunity_applications", "user_id", a.userId)).n === 1,
+  );
+  check(
+    "student sees own housing application",
+    (await count(a.client, "applications", "id", rowsA.housingId)).n === 1,
+  );
 
   // ---------- student A cannot read B ----------
   for (const [table, col, val] of [
@@ -185,43 +229,93 @@ async function main() {
 
   // ---------- student A cannot change B ----------
   await a.client.from("student_profiles").update({ bio: "hacked" }).eq("user_id", b.userId);
-  const bProfile = await must(admin.from("student_profiles").select("bio").eq("id", rowsB.profileId).single(), "reread");
-  check("student cannot edit another student's profile", bProfile.bio === "bio-b", String(bProfile.bio));
+  const bProfile = await must(
+    admin.from("student_profiles").select("bio").eq("id", rowsB.profileId).single(),
+    "reread",
+  );
+  check(
+    "student cannot edit another student's profile",
+    bProfile.bio === "bio-b",
+    String(bProfile.bio),
+  );
 
-  await a.client.from("opportunity_applications").update({ status: "withdrawn" }).eq("user_id", b.userId);
-  const bApp = await must(admin.from("opportunity_applications").select("status").eq("id", rowsB.appId).single(), "reread");
-  check("student cannot change another student's application", bApp.status === "interested", String(bApp.status));
+  await a.client
+    .from("opportunity_applications")
+    .update({ status: "withdrawn" })
+    .eq("user_id", b.userId);
+  const bApp = await must(
+    admin.from("opportunity_applications").select("status").eq("id", rowsB.appId).single(),
+    "reread",
+  );
+  check(
+    "student cannot change another student's application",
+    bApp.status === "interested",
+    String(bApp.status),
+  );
 
   await a.client.from("opportunity_applications").delete().eq("user_id", b.userId);
-  const stillThere = await must(admin.from("opportunity_applications").select("id").eq("id", rowsB.appId), "reread");
+  const stillThere = await must(
+    admin.from("opportunity_applications").select("id").eq("id", rowsB.appId),
+    "reread",
+  );
   check("student cannot delete another student's application", stillThere.length === 1);
 
   const { error: forgeErr } = await a.client
     .from("opportunity_applications")
     .insert({ user_id: b.userId, opportunity_id: listing.id, status: "applied" });
-  check("student cannot apply in another student's name", !!forgeErr, forgeErr?.message ?? "insert succeeded");
+  check(
+    "student cannot apply in another student's name",
+    !!forgeErr,
+    forgeErr?.message ?? "insert succeeded",
+  );
 
   const { error: forgeProfileErr } = await a.client
     .from("student_profiles")
     .insert({ user_id: b.userId, full_name: "Forged" });
-  check("student cannot create a profile for someone else", !!forgeProfileErr, forgeProfileErr?.message ?? "insert succeeded");
+  check(
+    "student cannot create a profile for someone else",
+    !!forgeProfileErr,
+    forgeProfileErr?.message ?? "insert succeeded",
+  );
 
   // ---------- reporting functions ----------
   const { data: anyUni } = await admin.from("universities").select("id").limit(1);
   if (anyUni?.[0]) {
-    const { data: uniApps } = await a.client.rpc("university_opportunity_applications" as never, { _university_id: anyUni[0].id } as never);
-    check("student cannot list a university's student applications", ((uniApps as unknown[]) ?? []).length === 0);
+    const { data: uniApps } = await a.client.rpc(
+      "university_opportunity_applications" as never,
+      { _university_id: anyUni[0].id } as never,
+    );
+    check(
+      "student cannot list a university's student applications",
+      ((uniApps as unknown[]) ?? []).length === 0,
+    );
   }
 
   // ---------- employer ----------
   const empA = await count(employer.client, "student_profiles", "user_id", a.userId);
-  check("employer sees the profile of a student who applied", empA.n === 1, empA.error ?? `${empA.n} rows`);
+  check(
+    "employer sees the profile of a student who applied",
+    empA.n === 1,
+    empA.error ?? `${empA.n} rows`,
+  );
   const empB = await count(employer.client, "student_profiles", "user_id", b.userId);
-  check("employer cannot see the profile of a student who only saved the listing", empB.n === 0, empB.error ?? `${empB.n} rows`);
+  check(
+    "employer cannot see the profile of a student who only saved the listing",
+    empB.n === 0,
+    empB.error ?? `${empB.n} rows`,
+  );
   const empOwnB = await count(employer.client, "opportunity_applications", "user_id", b.userId);
-  check("employer cannot see a saved-only (interested) application", empOwnB.n === 0, empOwnB.error ?? `${empOwnB.n} rows`);
+  check(
+    "employer cannot see a saved-only (interested) application",
+    empOwnB.n === 0,
+    empOwnB.error ?? `${empOwnB.n} rows`,
+  );
   const empMatches = await count(employer.client, "opportunity_matches", "user_id", a.userId);
-  check("employer cannot see a student's match scores", empMatches.n === 0, empMatches.error ?? `${empMatches.n} rows`);
+  check(
+    "employer cannot see a student's match scores",
+    empMatches.n === 0,
+    empMatches.error ?? `${empMatches.n} rows`,
+  );
 }
 
 main()

@@ -18,16 +18,19 @@ export async function recordSuspiciousRequest(params: {
 }) {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.rpc("record_suspicious_request" as never, {
-      _event_type: params.eventType,
-      _surface: params.surface,
-      _path: params.path ?? null,
-      _error_code: params.error?.code ?? null,
-      _error_message: params.error?.message ?? null,
-      _actor_user_id: params.actorUserId ?? null,
-      _actor_email: params.actorEmail ?? null,
-      _details: (params.details ?? {}) as never,
-    } as never);
+    await supabaseAdmin.rpc(
+      "record_suspicious_request" as never,
+      {
+        _event_type: params.eventType,
+        _surface: params.surface,
+        _path: params.path ?? null,
+        _error_code: params.error?.code ?? null,
+        _error_message: params.error?.message ?? null,
+        _actor_user_id: params.actorUserId ?? null,
+        _actor_email: params.actorEmail ?? null,
+        _details: (params.details ?? {}) as never,
+      } as never,
+    );
   } catch (e) {
     console.error("[security-alerts] failed to record suspicious request", e);
   }

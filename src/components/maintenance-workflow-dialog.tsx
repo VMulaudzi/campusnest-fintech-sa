@@ -1,19 +1,48 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, History, Loader2, Save, Undo2, CircleX, Image as ImageIcon } from "lucide-react";
+import {
+  ClipboardCheck,
+  History,
+  Loader2,
+  Save,
+  Undo2,
+  CircleX,
+  Image as ImageIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CLOSE_ISSUE_REASONS, closeReasonError, formatCloseReason } from "@/components/close-issue-reasons";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  CLOSE_ISSUE_REASONS,
+  closeReasonError,
+  formatCloseReason,
+} from "@/components/close-issue-reasons";
 import { useServerFn } from "@tanstack/react-start";
-import { notifyMaintenanceCompleted, type CompletionNotifyResult } from "@/lib/maintenance-completion-notify.functions";
+import {
+  notifyMaintenanceCompleted,
+  type CompletionNotifyResult,
+} from "@/lib/maintenance-completion-notify.functions";
 
 type AuditRow = {
   id: string;
@@ -94,14 +123,18 @@ export function MaintenanceWorkflowDialog({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("maintenance_requests")
-        .select("provider_notes, completed_by_name, final_cost, completed_at, provider_acknowledged_at, provider_accepted_by, photo_paths")
+        .select(
+          "provider_notes, completed_by_name, final_cost, completed_at, provider_acknowledged_at, provider_accepted_by, photo_paths",
+        )
         .eq("id", requestId)
         .maybeSingle();
       if (error) throw error;
       const paths = (data?.photo_paths ?? []) as string[];
       const photos: Array<{ path: string; url: string }> = [];
       for (const p of paths) {
-        const { data: signed } = await supabase.storage.from("maintenance-photos").createSignedUrl(p, 3600);
+        const { data: signed } = await supabase.storage
+          .from("maintenance-photos")
+          .createSignedUrl(p, 3600);
         if (signed?.signedUrl) photos.push({ path: p, url: signed.signedUrl });
       }
       return { row: data, photos };
@@ -113,7 +146,6 @@ export function MaintenanceWorkflowDialog({
   const completed = status === "completed" || Boolean(completedAt);
   const approved = Boolean(completionApprovedAt);
   const statusLabel = useMemo(() => status.replaceAll("_", " "), [status]);
-
 
   const saveDue = useMutation({
     mutationFn: async () => {
@@ -237,7 +269,6 @@ export function MaintenanceWorkflowDialog({
     onError: (e: Error) => toast.error(e.message),
   });
 
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -256,17 +287,36 @@ export function MaintenanceWorkflowDialog({
         <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
           <section className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className="capitalize">{statusLabel}</Badge>
-              {completed ? <Badge className="bg-primary/10 text-primary">Completion sent</Badge> : null}
-              {approved ? <Badge className="bg-accent text-accent-foreground">Approved</Badge> : null}
+              <Badge variant="outline" className="capitalize">
+                {statusLabel}
+              </Badge>
+              {completed ? (
+                <Badge className="bg-primary/10 text-primary">Completion sent</Badge>
+              ) : null}
+              {approved ? (
+                <Badge className="bg-accent text-accent-foreground">Approved</Badge>
+              ) : null}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="maintenance-due">Due date and time</Label>
               <div className="flex gap-2">
-                <Input id="maintenance-due" type="datetime-local" value={dueValue} onChange={(e) => setDueValue(e.target.value)} />
-                <Button variant="outline" onClick={() => saveDue.mutate()} disabled={saveDue.isPending}>
-                  {saveDue.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
+                <Input
+                  id="maintenance-due"
+                  type="datetime-local"
+                  value={dueValue}
+                  onChange={(e) => setDueValue(e.target.value)}
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => saveDue.mutate()}
+                  disabled={saveDue.isPending}
+                >
+                  {saveDue.isPending ? (
+                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-1 h-4 w-4" />
+                  )}
                   Save
                 </Button>
               </div>
@@ -282,7 +332,11 @@ export function MaintenanceWorkflowDialog({
                 placeholder="What was fixed, parts used, follow-up needed…"
               />
               <div className="flex gap-2">
-                <Input value={doneBy} onChange={(e) => setDoneBy(e.target.value)} placeholder="Completed by (name)" />
+                <Input
+                  value={doneBy}
+                  onChange={(e) => setDoneBy(e.target.value)}
+                  placeholder="Completed by (name)"
+                />
                 <Input
                   value={cost}
                   onChange={(e) => setCost(e.target.value)}
@@ -297,7 +351,11 @@ export function MaintenanceWorkflowDialog({
                 onClick={() => markCompleted.mutate()}
                 disabled={markCompleted.isPending}
               >
-                {markCompleted.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ClipboardCheck className="mr-1 h-4 w-4" />}
+                {markCompleted.isPending ? (
+                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                ) : (
+                  <ClipboardCheck className="mr-1 h-4 w-4" />
+                )}
                 {completed ? "Update completion details" : "Mark as completed"}
               </Button>
             </div>
@@ -305,18 +363,28 @@ export function MaintenanceWorkflowDialog({
             <div className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">Admin review &amp; close-out</span>
-                {approved ? <Badge className="bg-accent text-accent-foreground">Closed</Badge> : <Badge variant="outline">Pending review</Badge>}
+                {approved ? (
+                  <Badge className="bg-accent text-accent-foreground">Closed</Badge>
+                ) : (
+                  <Badge variant="outline">Pending review</Badge>
+                )}
               </div>
 
               {reviewQ.isLoading ? (
-                <div className="flex justify-center p-4"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
+                <div className="flex justify-center p-4">
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                </div>
               ) : !completed ? (
-                <p className="text-xs text-muted-foreground">The provider must submit completion before it can be reviewed and closed.</p>
+                <p className="text-xs text-muted-foreground">
+                  The provider must submit completion before it can be reviewed and closed.
+                </p>
               ) : (
                 <div className="space-y-2 text-sm">
                   <div className="rounded-md bg-background p-2">
                     <p className="text-xs text-muted-foreground">Provider notes</p>
-                    <p className="whitespace-pre-wrap">{review?.provider_notes?.trim() || "— none submitted —"}</p>
+                    <p className="whitespace-pre-wrap">
+                      {review?.provider_notes?.trim() || "— none submitted —"}
+                    </p>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <div className="rounded-md bg-background p-2">
@@ -325,7 +393,11 @@ export function MaintenanceWorkflowDialog({
                     </div>
                     <div className="rounded-md bg-background p-2">
                       <p className="text-xs text-muted-foreground">Final cost</p>
-                      <p>{review?.final_cost != null ? `R ${Number(review.final_cost).toFixed(2)}` : "— not captured —"}</p>
+                      <p>
+                        {review?.final_cost != null
+                          ? `R ${Number(review.final_cost).toFixed(2)}`
+                          : "— not captured —"}
+                      </p>
                     </div>
                   </div>
                   <div className="rounded-md bg-background p-2">
@@ -333,12 +405,25 @@ export function MaintenanceWorkflowDialog({
                       <ImageIcon className="h-3 w-3" /> Completion photos ({reviewPhotos.length})
                     </p>
                     {reviewPhotos.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No photos uploaded — consider sending the job back before closing.</p>
+                      <p className="text-xs text-muted-foreground">
+                        No photos uploaded — consider sending the job back before closing.
+                      </p>
                     ) : (
                       <div className="flex flex-wrap gap-2">
                         {reviewPhotos.map((p) => (
-                          <a key={p.path} href={p.url} target="_blank" rel="noreferrer" className="block">
-                            <img src={p.url} alt="Completion evidence" loading="lazy" className="h-16 w-16 rounded-md border object-cover" />
+                          <a
+                            key={p.path}
+                            href={p.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block"
+                          >
+                            <img
+                              src={p.url}
+                              alt="Completion evidence"
+                              loading="lazy"
+                              className="h-16 w-16 rounded-md border object-cover"
+                            />
                           </a>
                         ))}
                       </div>
@@ -375,12 +460,24 @@ export function MaintenanceWorkflowDialog({
                   onClick={() => approveCompletion.mutate()}
                   disabled={!completed || approved || !reviewed || approveCompletion.isPending}
                 >
-                  {approveCompletion.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ClipboardCheck className="mr-1 h-4 w-4" />}
+                  {approveCompletion.isPending ? (
+                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  ) : (
+                    <ClipboardCheck className="mr-1 h-4 w-4" />
+                  )}
                   {approved ? "Approved & closed" : "Approve & close job"}
                 </Button>
                 {completed && !approved ? (
-                  <Button variant="outline" onClick={() => sendBack.mutate()} disabled={sendBack.isPending}>
-                    {sendBack.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Undo2 className="mr-1 h-4 w-4" />}
+                  <Button
+                    variant="outline"
+                    onClick={() => sendBack.mutate()}
+                    disabled={sendBack.isPending}
+                  >
+                    {sendBack.isPending ? (
+                      <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Undo2 className="mr-1 h-4 w-4" />
+                    )}
                     Send back for rework
                   </Button>
                 ) : null}
@@ -391,7 +488,8 @@ export function MaintenanceWorkflowDialog({
                   <div>
                     <p className="text-sm font-medium">Close this issue now</p>
                     <p className="text-xs text-muted-foreground">
-                      Use it when the problem is already sorted and no provider is needed. Say how it was solved.
+                      Use it when the problem is already sorted and no provider is needed. Say how
+                      it was solved.
                     </p>
                   </div>
                   <Select value={closeReason} onValueChange={setCloseReason}>
@@ -400,7 +498,9 @@ export function MaintenanceWorkflowDialog({
                     </SelectTrigger>
                     <SelectContent>
                       {CLOSE_ISSUE_REASONS.map((r) => (
-                        <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                        <SelectItem key={r.value} value={r.value}>
+                          {r.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -408,14 +508,22 @@ export function MaintenanceWorkflowDialog({
                     rows={2}
                     value={closeNote}
                     onChange={(e) => setCloseNote(e.target.value.slice(0, 500))}
-                    placeholder={closeReason === "other" ? "What happened?" : "Add a note (optional)"}
+                    placeholder={
+                      closeReason === "other" ? "What happened?" : "Add a note (optional)"
+                    }
                   />
                   <Button
                     variant="destructive"
                     onClick={() => closeIssue.mutate()}
-                    disabled={closeIssue.isPending || Boolean(closeReasonError(closeReason, closeNote))}
+                    disabled={
+                      closeIssue.isPending || Boolean(closeReasonError(closeReason, closeNote))
+                    }
                   >
-                    {closeIssue.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CircleX className="mr-1 h-4 w-4" />}
+                    {closeIssue.isPending ? (
+                      <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    ) : (
+                      <CircleX className="mr-1 h-4 w-4" />
+                    )}
                     Close issue
                   </Button>
                 </div>
@@ -430,7 +538,6 @@ export function MaintenanceWorkflowDialog({
                 />
               ) : null}
             </div>
-
           </section>
 
           <section className="space-y-3">
@@ -439,18 +546,28 @@ export function MaintenanceWorkflowDialog({
             </div>
             <div className="max-h-[44vh] space-y-2 overflow-y-auto rounded-md border p-2">
               {auditQ.isLoading ? (
-                <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+                <div className="flex justify-center p-6">
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                </div>
               ) : (auditQ.data ?? []).length === 0 ? (
-                <div className="p-6 text-center text-sm text-muted-foreground">No workflow history recorded yet.</div>
+                <div className="p-6 text-center text-sm text-muted-foreground">
+                  No workflow history recorded yet.
+                </div>
               ) : (
                 (auditQ.data ?? []).map((item) => (
                   <div key={item.id} className="rounded-md bg-muted/40 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-medium capitalize">{item.action.replaceAll("_", " ")}</span>
-                      <span className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</span>
+                      <span className="text-sm font-medium capitalize">
+                        {item.action.replaceAll("_", " ")}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(item.created_at).toLocaleString()}
+                      </span>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">{item.summary}</p>
-                    {item.actor_email ? <p className="mt-1 text-xs text-muted-foreground">By {item.actor_email}</p> : null}
+                    {item.actor_email ? (
+                      <p className="mt-1 text-xs text-muted-foreground">By {item.actor_email}</p>
+                    ) : null}
                   </div>
                 ))
               )}
@@ -459,7 +576,9 @@ export function MaintenanceWorkflowDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Close</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Close
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -17,7 +17,12 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-type Accommodation = { id: string; name: string; address: string | null; owner_user_id: string | null };
+type Accommodation = {
+  id: string;
+  name: string;
+  address: string | null;
+  owner_user_id: string | null;
+};
 type Pref = { id: string; accommodation_id: string | null };
 
 export function ProviderAssignResidences({
@@ -83,8 +88,13 @@ export function ProviderAssignResidences({
       if (toAdd.length) {
         const rows = toAdd.map((accommodationId) => {
           const owner = list.find((a) => a.id === accommodationId)?.owner_user_id;
-          if (!owner) throw new Error("That residence has no owner on file yet, so it cannot be assigned.");
-          return { provider_id: providerId, accommodation_id: accommodationId, owner_user_id: owner };
+          if (!owner)
+            throw new Error("That residence has no owner on file yet, so it cannot be assigned.");
+          return {
+            provider_id: providerId,
+            accommodation_id: accommodationId,
+            owner_user_id: owner,
+          };
         });
         const { error } = await supabase.from("provider_preferences").insert(rows);
         if (error) throw new Error(error.message);
@@ -126,12 +136,16 @@ export function ProviderAssignResidences({
                     id={`res-${providerId}-${a.id}`}
                     checked={selected.includes(a.id)}
                     onCheckedChange={(v) =>
-                      setSelected((prev) => (v === true ? [...new Set([...prev, a.id])] : prev.filter((x) => x !== a.id)))
+                      setSelected((prev) =>
+                        v === true ? [...new Set([...prev, a.id])] : prev.filter((x) => x !== a.id),
+                      )
                     }
                   />
                   <label htmlFor={`res-${providerId}-${a.id}`} className="text-sm leading-tight">
                     <span className="font-medium">{a.name}</span>
-                    {a.address ? <span className="block text-xs text-muted-foreground">{a.address}</span> : null}
+                    {a.address ? (
+                      <span className="block text-xs text-muted-foreground">{a.address}</span>
+                    ) : null}
                   </label>
                 </li>
               ))}

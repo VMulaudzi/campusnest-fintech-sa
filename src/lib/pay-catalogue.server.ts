@@ -10,12 +10,17 @@
  * institution.
  */
 import { resolveScope, type EscrowScope } from "@/lib/pay-escrow.server";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Database, Tables } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
 export type FundingCategory = {
@@ -141,9 +146,13 @@ export type FundingWorkspace = {
   totals: { students: number; approved: number; paid: number; available: number };
 };
 
-const num = (v: any) => Number(v ?? 0);
+const num = (v: unknown) => Number(v ?? 0);
 
-const mapCategory = (r: any): FundingCategory => ({
+type FundingCategoryRow = Tables<"pay_funding_categories"> & {
+  funders: Pick<Tables<"funders">, "name"> | null;
+};
+
+const mapCategory = (r: FundingCategoryRow): FundingCategory => ({
   id: r.id,
   code: r.code,
   name: r.name,
@@ -165,12 +174,44 @@ const mapCategory = (r: any): FundingCategory => ({
   isActive: !!r.is_active,
 });
 
-function available(a: any) {
-  return num(a.approved_amount) + num(a.adjustments) - num(a.paid_amount) - num(a.committed_amount) - num(a.expired_amount) + num(a.reversed_amount);
+function available(
+  a: Pick<
+    Tables<"pay_funding_allocations">,
+    | "approved_amount"
+    | "adjustments"
+    | "paid_amount"
+    | "committed_amount"
+    | "expired_amount"
+    | "reversed_amount"
+  >,
+) {
+  return (
+    num(a.approved_amount) +
+    num(a.adjustments) -
+    num(a.paid_amount) -
+    num(a.committed_amount) -
+    num(a.expired_amount) +
+    num(a.reversed_amount)
+  );
 }
 
-function mapProfile(r: any): FundingProfile {
-  const allocations: AllocationLine[] = (r.pay_funding_allocations ?? []).map((a: any) => ({
+type FundingAllocationRow = Tables<"pay_funding_allocations"> & {
+  pay_funding_categories: Pick<Tables<"pay_funding_categories">, "name" | "code"> | null;
+};
+
+type FundingProfileRow = Tables<"pay_student_funding_profiles"> & {
+  students: Pick<
+    Tables<"students">,
+    "first_name" | "last_name" | "student_number" | "id_number"
+  > | null;
+  funders: Pick<Tables<"funders">, "name"> | null;
+  universities: Pick<Tables<"universities">, "name"> | null;
+  accommodations: Pick<Tables<"accommodations">, "name"> | null;
+  pay_funding_allocations: FundingAllocationRow[];
+};
+
+function mapProfile(r: FundingProfileRow): FundingProfile {
+  const allocations: AllocationLine[] = (r.pay_funding_allocations ?? []).map((a) => ({
     id: a.id,
     categoryId: a.category_id,
     categoryName: a.pay_funding_categories?.name ?? "Category",
@@ -192,7 +233,8 @@ function mapProfile(r: any): FundingProfile {
   return {
     id: r.id,
     studentId: r.student_id,
-    studentName: [r.students?.first_name, r.students?.last_name].filter(Boolean).join(" ") || "Student",
+    studentName:
+      [r.students?.first_name, r.students?.last_name].filter(Boolean).join(" ") || "Student",
     studentNumber: r.students?.student_number ?? null,
     idNumber: r.students?.id_number ?? null,
     funderId: r.funder_id,
@@ -248,13 +290,16 @@ export async function loadCatalogue(ctx: Ctx): Promise<CatalogueWorkspace> {
     scope,
     canManage: scope.isAdmin || scope.funderIds.length > 0,
     categories: visible,
-    funders: (funders.data ?? []).filter((f: any) => scope.isAdmin || scope.funderIds.includes(f.id)),
+    funders: (funders.data ?? []).filter((f) => scope.isAdmin || scope.funderIds.includes(f.id)),
   };
 }
 
 export async function saveCategory(ctx: Ctx, input: CategoryInput): Promise<FundingCategory> {
   const scope = await resolveScope(ctx);
-  const code = (input.code ?? "").trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_");
+  const code = (input.code ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_");
   const name = (input.name ?? "").trim();
   if (!code) throw new Error("Give the category a short code.");
   if (!name) throw new Error("Give the category a name.");
@@ -264,7 +309,8 @@ export async function saveCategory(ctx: Ctx, input: CategoryInput): Promise<Fund
       throw new Error("You can only manage categories for your own funding programme.");
     }
   }
-  if (input.maxAllocation != null && input.maxAllocation < 0) throw new Error("The maximum allocation cannot be negative.");
+  if (input.maxAllocation != null && input.maxAllocation < 0)
+    throw new Error("The maximum allocation cannot be negative.");
   if (input.startDate && input.endDate && input.endDate < input.startDate) {
     throw new Error("The end date must fall after the start date.");
   }
@@ -291,8 +337,17 @@ export async function saveCategory(ctx: Ctx, input: CategoryInput): Promise<Fund
 
   const db = await admin();
   const q = input.id
-    ? db.from("pay_funding_categories").update(row).eq("id", input.id).select("*, funders(name)").single()
-    : db.from("pay_funding_categories").insert({ ...row, created_by: ctx.userId }).select("*, funders(name)").single();
+    ? db
+        .from("pay_funding_categories")
+        .update(row)
+        .eq("id", input.id)
+        .select("*, funders(name)")
+        .single()
+    : db
+        .from("pay_funding_categories")
+        .insert({ ...row, created_by: ctx.userId })
+        .select("*, funders(name)")
+        .single();
 
   const { data, error } = await q;
   if (error) {
@@ -349,10 +404,18 @@ export async function loadFundingWorkspace(
 
   const [profilesRes, cats, funders, unis, students] = await Promise.all([
     q,
-    db.from("pay_funding_categories").select("*, funders(name)").eq("is_active", true).order("sort_order"),
+    db
+      .from("pay_funding_categories")
+      .select("*, funders(name)")
+      .eq("is_active", true)
+      .order("sort_order"),
     db.from("funders").select("id, name").order("name"),
     db.from("universities").select("id, name").order("name"),
-    db.from("students").select("id, first_name, last_name, student_number").order("last_name").limit(1000),
+    db
+      .from("students")
+      .select("id, first_name, last_name, student_number")
+      .order("last_name")
+      .limit(1000),
   ]);
   if (profilesRes.error) throw new Error(profilesRes.error.message);
 
@@ -362,10 +425,14 @@ export async function loadFundingWorkspace(
     scope,
     canManage: scope.isAdmin || scope.funderIds.length > 0 || scope.universityIds.length > 0,
     profiles,
-    categories: ((cats.data ?? []).map(mapCategory) as FundingCategory[]).filter((c: FundingCategory) => scope.isAdmin || !c.funderId || scope.funderIds.includes(c.funderId)),
-    funders: (funders.data ?? []).filter((f: any) => scope.isAdmin || scope.funderIds.includes(f.id)),
-    universities: (unis.data ?? []).filter((u: any) => scope.isAdmin || scope.universityIds.includes(u.id) || scope.funderIds.length > 0),
-    students: (students.data ?? []).map((s: any) => ({
+    categories: ((cats.data ?? []).map(mapCategory) as FundingCategory[]).filter(
+      (c: FundingCategory) => scope.isAdmin || !c.funderId || scope.funderIds.includes(c.funderId),
+    ),
+    funders: (funders.data ?? []).filter((f) => scope.isAdmin || scope.funderIds.includes(f.id)),
+    universities: (unis.data ?? []).filter(
+      (u) => scope.isAdmin || scope.universityIds.includes(u.id) || scope.funderIds.length > 0,
+    ),
+    students: (students.data ?? []).map((s) => ({
       id: s.id,
       name: [s.first_name, s.last_name].filter(Boolean).join(" ") || "Student",
       studentNumber: s.student_number ?? null,
@@ -379,7 +446,10 @@ export async function loadFundingWorkspace(
   };
 }
 
-function assertProfileAccess(scope: EscrowScope, row: { funder_id: string; university_id: string | null }) {
+function assertProfileAccess(
+  scope: EscrowScope,
+  row: { funder_id: string; university_id: string | null },
+) {
   if (scope.isAdmin) return;
   const mine =
     scope.funderIds.includes(row.funder_id) ||
@@ -407,7 +477,10 @@ export type ProfileInput = {
 
 export async function saveProfile(ctx: Ctx, input: ProfileInput): Promise<string> {
   const scope = await resolveScope(ctx);
-  assertProfileAccess(scope, { funder_id: input.funderId, university_id: input.universityId ?? null });
+  assertProfileAccess(scope, {
+    funder_id: input.funderId,
+    university_id: input.universityId ?? null,
+  });
   if (!input.studentId) throw new Error("Choose the student.");
   if (!input.funderId) throw new Error("Choose the funder.");
   if (!input.academicYear) throw new Error("Enter the funding year.");
@@ -432,17 +505,22 @@ export async function saveProfile(ctx: Ctx, input: ProfileInput): Promise<string
   const db = await admin();
   const q = input.id
     ? db.from("pay_student_funding_profiles").update(row).eq("id", input.id).select("id").single()
-    : db.from("pay_student_funding_profiles").insert({ ...row, created_by: ctx.userId }).select("id").single();
+    : db
+        .from("pay_student_funding_profiles")
+        .insert({ ...row, created_by: ctx.userId })
+        .select("id")
+        .single();
 
   const { data, error } = await q;
   if (error) {
-    if (String(error.code) === "23505") throw new Error("That student already has a funding profile with this funder for the year.");
+    if (String(error.code) === "23505")
+      throw new Error("That student already has a funding profile with this funder for the year.");
     throw new Error(error.message);
   }
   return data.id as string;
 }
 
-async function readProfile(db: any, profileId: string) {
+async function readProfile(db: SupabaseClient<Database>, profileId: string) {
   const { data, error } = await db
     .from("pay_student_funding_profiles")
     .select("id, funder_id, university_id, funding_status")
@@ -454,7 +532,13 @@ async function readProfile(db: any, profileId: string) {
 
 export async function saveAllocation(
   ctx: Ctx,
-  input: { profileId: string; categoryId: string; approvedAmount: number; paymentFrequency: string; notes?: string | null },
+  input: {
+    profileId: string;
+    categoryId: string;
+    approvedAmount: number;
+    paymentFrequency: string;
+    notes?: string | null;
+  },
 ): Promise<void> {
   const scope = await resolveScope(ctx);
   const db = await admin();
@@ -464,15 +548,24 @@ export async function saveAllocation(
   if (!(input.approvedAmount >= 0)) throw new Error("The approved amount cannot be negative.");
 
   const { data: cat, error: catErr } = await db
-    .from("pay_funding_categories").select("*").eq("id", input.categoryId).single();
+    .from("pay_funding_categories")
+    .select("*")
+    .eq("id", input.categoryId)
+    .single();
   if (catErr) throw new Error(catErr.message);
   if (!cat.is_active) throw new Error("That funding category is no longer active.");
   if (cat.max_allocation != null && input.approvedAmount > num(cat.max_allocation)) {
-    throw new Error(`${cat.name} is capped at R${num(cat.max_allocation).toLocaleString("en-ZA")} per student.`);
+    throw new Error(
+      `${cat.name} is capped at R${num(cat.max_allocation).toLocaleString("en-ZA")} per student.`,
+    );
   }
 
   const { data: existing } = await db
-    .from("pay_funding_allocations").select("*").eq("profile_id", input.profileId).eq("category_id", input.categoryId).maybeSingle();
+    .from("pay_funding_allocations")
+    .select("*")
+    .eq("profile_id", input.profileId)
+    .eq("category_id", input.categoryId)
+    .maybeSingle();
 
   if (existing) {
     const delta = input.approvedAmount - num(existing.approved_amount);
@@ -535,7 +628,8 @@ export async function setProfileStatus(
   assertProfileAccess(scope, profile);
 
   const suspending = input.status === "suspended";
-  if (suspending && !(input.reason ?? "").trim()) throw new Error("Give a reason for the suspension.");
+  if (suspending && !(input.reason ?? "").trim())
+    throw new Error("Give a reason for the suspension.");
 
   const { error } = await db
     .from("pay_student_funding_profiles")
@@ -547,7 +641,9 @@ export async function setProfileStatus(
     profile_id: input.profileId,
     entry_type: suspending ? "suspension" : "reinstatement",
     amount: 0,
-    description: suspending ? `Funding suspended — ${input.reason}` : `Funding status set to ${input.status}`,
+    description: suspending
+      ? `Funding suspended — ${input.reason}`
+      : `Funding status set to ${input.status}`,
     created_by: ctx.userId,
   });
 }
@@ -555,7 +651,13 @@ export async function setProfileStatus(
 /** Moves approved funding from one category to another, with a full audit trail. */
 export async function reallocate(
   ctx: Ctx,
-  input: { profileId: string; fromCategoryId: string; toCategoryId: string; amount: number; reason: string },
+  input: {
+    profileId: string;
+    fromCategoryId: string;
+    toCategoryId: string;
+    amount: number;
+    reason: string;
+  },
 ): Promise<void> {
   const scope = await resolveScope(ctx);
   const db = await admin();
@@ -564,7 +666,8 @@ export async function reallocate(
 
   if (!(input.amount > 0)) throw new Error("Enter the amount to move.");
   if (!(input.reason ?? "").trim()) throw new Error("Give a reason for the transfer.");
-  if (input.fromCategoryId === input.toCategoryId) throw new Error("Choose two different categories.");
+  if (input.fromCategoryId === input.toCategoryId)
+    throw new Error("Choose two different categories.");
 
   const { data: rows, error } = await db
     .from("pay_funding_allocations")
@@ -573,20 +676,27 @@ export async function reallocate(
     .in("category_id", [input.fromCategoryId, input.toCategoryId]);
   if (error) throw new Error(error.message);
 
-  const from = (rows ?? []).find((r: any) => r.category_id === input.fromCategoryId);
-  const to = (rows ?? []).find((r: any) => r.category_id === input.toCategoryId);
+  const from = (rows ?? []).find((r) => r.category_id === input.fromCategoryId);
+  const to = (rows ?? []).find((r) => r.category_id === input.toCategoryId);
   if (!from) throw new Error("The student has no funding in the category you are moving from.");
   if (!from.pay_funding_categories?.transfers_allowed) {
-    throw new Error(`${from.pay_funding_categories?.name ?? "That category"} does not permit transfers to another category.`);
+    throw new Error(
+      `${from.pay_funding_categories?.name ?? "That category"} does not permit transfers to another category.`,
+    );
   }
-  if (available(from) < input.amount) throw new Error("There is not enough unused funding in that category.");
+  if (available(from) < input.amount)
+    throw new Error("There is not enough unused funding in that category.");
 
-  await db.from("pay_funding_allocations")
-    .update({ approved_amount: num(from.approved_amount) - input.amount }).eq("id", from.id);
+  await db
+    .from("pay_funding_allocations")
+    .update({ approved_amount: num(from.approved_amount) - input.amount })
+    .eq("id", from.id);
 
   if (to) {
-    await db.from("pay_funding_allocations")
-      .update({ approved_amount: num(to.approved_amount) + input.amount }).eq("id", to.id);
+    await db
+      .from("pay_funding_allocations")
+      .update({ approved_amount: num(to.approved_amount) + input.amount })
+      .eq("id", to.id);
   } else {
     await db.from("pay_funding_allocations").insert({
       profile_id: input.profileId,
@@ -630,7 +740,7 @@ export async function loadStudentLedger(ctx: Ctx, profileId: string): Promise<Le
     .limit(200);
   if (error) throw new Error(error.message);
 
-  return (data ?? []).map((r: any) => ({
+  return (data ?? []).map((r) => ({
     id: r.id,
     entryType: r.entry_type,
     amount: num(r.amount),
@@ -661,9 +771,14 @@ export type MyFunding = {
 export async function loadMyFunding(ctx: Ctx): Promise<MyFunding> {
   const db = await admin();
   const { data: mine } = await db.from("students").select("id").eq("user_id", ctx.userId).limit(20);
-  const ids = ((mine ?? []) as any[]).map((s) => s.id);
+  const ids = (mine ?? []).map((s) => s.id);
   if (ids.length === 0) {
-    return { linked: false, profiles: [], ledger: [], totals: { approved: 0, paid: 0, committed: 0, available: 0 } };
+    return {
+      linked: false,
+      profiles: [],
+      ledger: [],
+      totals: { approved: 0, paid: 0, committed: 0, available: 0 },
+    };
   }
 
   const { data, error } = await db
@@ -682,10 +797,13 @@ export async function loadMyFunding(ctx: Ctx): Promise<MyFunding> {
     const { data: entries } = await db
       .from("pay_student_ledger_entries")
       .select("*, pay_funding_allocations(pay_funding_categories(name))")
-      .in("profile_id", profiles.map((p: FundingProfile) => p.id))
+      .in(
+        "profile_id",
+        profiles.map((p: FundingProfile) => p.id),
+      )
       .order("created_at", { ascending: false })
       .limit(200);
-    ledger = ((entries ?? []) as any[]).map((r) => ({
+    ledger = (entries ?? []).map((r) => ({
       id: r.id,
       entryType: r.entry_type,
       amount: num(r.amount),
@@ -701,7 +819,10 @@ export async function loadMyFunding(ctx: Ctx): Promise<MyFunding> {
     profiles,
     ledger,
     totals: {
-      approved: profiles.reduce((t: number, p: FundingProfile) => t + p.totals.approved + p.totals.adjustments, 0),
+      approved: profiles.reduce(
+        (t: number, p: FundingProfile) => t + p.totals.approved + p.totals.adjustments,
+        0,
+      ),
       paid: profiles.reduce((t: number, p: FundingProfile) => t + p.totals.paid, 0),
       committed: profiles.reduce((t: number, p: FundingProfile) => t + p.totals.committed, 0),
       available: profiles.reduce((t: number, p: FundingProfile) => t + p.totals.available, 0),

@@ -4,12 +4,22 @@ import { validateAccommodation } from "@/lib/accommodation-validation";
 describe("validateAccommodation", () => {
   it("accepts a new draft residence with only a name and email", () => {
     expect(
-      validateAccommodation({ name: "Mulamuleli Residence", contact_email: "mulamulelires@gmail.com", accreditation_status: "draft" }),
+      validateAccommodation({
+        name: "Mulamuleli Residence",
+        contact_email: "mulamulelires@gmail.com",
+        accreditation_status: "draft",
+      }),
     ).toEqual([]);
   });
 
   it("does not block a draft residence that already has a reference number", () => {
-    expect(validateAccommodation({ name: "Res", accreditation_status: "draft", nsfas_reg_number: "ABC123" })).toEqual([]);
+    expect(
+      validateAccommodation({
+        name: "Res",
+        accreditation_status: "draft",
+        nsfas_reg_number: "ABC123",
+      }),
+    ).toEqual([]);
   });
 
   it("still requires a name", () => {

@@ -35,7 +35,7 @@ The site is being moved from TanStack Start (`src/routes/`) to Next.js
 | Pure rules and browser-safe helpers | `src/lib/` | Keep environment-neutral code out of server-only modules |
 | Server functions and integrations | `src/lib/*.functions.ts`, `src/lib/*.server.ts`, `src/integrations/`; initial AI, Living, and Nexus modules in `src/server/` | Move trusted code into `src/server/` by capability |
 | Supabase-generated database types | `src/integrations/supabase/types.ts` | Generated reference only; do not hand-edit |
-| Database history | `supabase/migrations/`, `drizzle/migrations/` | Do not add migrations until the two histories are reconciled |
+| Database history | `supabase/migrations/` | Add all schema changes as Supabase SQL migrations; `drizzle/migrations/` is a frozen source archive |
 | Tests | `tests/`, `src/**/*.test.*` | Add focused regression tests alongside the existing test conventions |
 
 `src/server/` and `src/pages/` are target locations, not yet the current
@@ -68,16 +68,16 @@ imports are migrated together.
 - Enforce authentication, role, ownership, and institution/building scope in
   trusted server/database operations. Hiding a page or button is not
   authorization.
-- Preserve database constraints, triggers, and RLS behavior while Supabase is
-  still active. In particular, do not bypass the established payment release,
+- Preserve database constraints, triggers, and RLS behavior in Supabase. In
+  particular, do not bypass the established payment release,
   student privacy, accreditation evidence, emergency alert, or photo-capture
   controls.
 - Do not read, paste, log, or commit `.env` values. `.env` and `.env.*` are
   ignored; `.env.example` may contain names and safe placeholders only.
 - Run database and end-to-end tests only against disposable or explicitly
   approved test services. Never point fixtures or cleanup code at production.
-- Use [PROVIDER_CONNECTIONS.md](PROVIDER_CONNECTIONS.md) for AWS, Clerk,
-  Supabase, S3, SES, Bedrock, Twilio, Paddle, Adzuna, Maps and webhook setup.
+- Use [PROVIDER_CONNECTIONS.md](PROVIDER_CONNECTIONS.md) for Supabase Auth,
+  database, Storage, SQL migrations, and the remaining external providers.
 
 ## Common commands
 
@@ -94,9 +94,12 @@ Database-backed access-control tests need a dedicated test configuration and
 services. Follow `tests/README.md`; never substitute production credentials.
 Some browser suites also need the app running.
 
-## Current database caveat
+## Supabase database workflow
 
-`drizzle/schema.ts` is intentionally blank, while the repository contains both
-Supabase and Drizzle migration histories. Do not treat either history as a
-complete, verified snapshot of the deployed schema. Follow
-`REVERSE_ENGINEERING_AND_BUILD_PLAN.md` before changing database structure.
+Supabase is the application database, authentication, and file-storage
+provider. Use the Supabase CLI and `supabase/migrations/` for database work.
+The historical `drizzle/migrations/` files have been restored into the
+Supabase migration chain and remain only for audit/reference; do not apply
+them separately. Check the linked project's migration history and review a
+dry run before pushing. Run database-backed tests only against a disposable
+test project.

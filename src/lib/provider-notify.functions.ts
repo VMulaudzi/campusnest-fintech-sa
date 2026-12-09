@@ -16,7 +16,13 @@ import { sendTwilioWhatsAppMessage } from "@/server/messaging/twilio.server";
 export type ProviderNotifyResult = {
   provider: string;
   email: { attempted: boolean; sent: boolean; to?: string; reason?: string };
-  whatsapp: { attempted: boolean; sent: boolean; to?: string; reason?: string; fallbackUrl?: string };
+  whatsapp: {
+    attempted: boolean;
+    sent: boolean;
+    to?: string;
+    reason?: string;
+    fallbackUrl?: string;
+  };
 };
 
 const normalisePhone = (raw: string | null | undefined): string | null => {
@@ -35,10 +41,12 @@ const normalisePhone = (raw: string | null | undefined): string | null => {
  */
 export const notifyAssignedProvider = createServerFn({ method: "POST" })
   .middleware([requireSessionAuth])
-  .inputValidator((d: { requestId: string; notes?: string; channels?: Array<"email" | "whatsapp"> }) => {
-    if (!d?.requestId) throw new Error("Missing request id");
-    return d;
-  })
+  .inputValidator(
+    (d: { requestId: string; notes?: string; channels?: Array<"email" | "whatsapp"> }) => {
+      if (!d?.requestId) throw new Error("Missing request id");
+      return d;
+    },
+  )
   .handler(async ({ data, context }): Promise<ProviderNotifyResult> => {
     const { supabase, userId } = context;
     const { data: req, error } = await supabase
@@ -51,12 +59,25 @@ export const notifyAssignedProvider = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     if (!req) throw new Error("Maintenance request not found or not visible to you.");
     const request = req as unknown as {
-      id: string; title: string; description: string | null; category: string; priority: string; status: string;
-      area_type: string | null; common_area: string | null; reporter_name: string | null; reporter_role: string | null;
-      due_at: string | null; created_at: string | null; completion_token: string | null; assigned_provider_id: string | null;
-      accommodations: { name: string; owner_user_id: string | null } | null; rooms: { room_number: string } | null;
+      id: string;
+      title: string;
+      description: string | null;
+      category: string;
+      priority: string;
+      status: string;
+      area_type: string | null;
+      common_area: string | null;
+      reporter_name: string | null;
+      reporter_role: string | null;
+      due_at: string | null;
+      created_at: string | null;
+      completion_token: string | null;
+      assigned_provider_id: string | null;
+      accommodations: { name: string; owner_user_id: string | null } | null;
+      rooms: { room_number: string } | null;
     };
-    if (!request.assigned_provider_id) throw new Error("This request has no assigned service provider yet.");
+    if (!request.assigned_provider_id)
+      throw new Error("This request has no assigned service provider yet.");
 
     const { data: provider, error: provErr } = await supabase
       .from("service_providers")
@@ -73,16 +94,23 @@ export const notifyAssignedProvider = createServerFn({ method: "POST" })
     const { data: prefsRow } = ownerId
       ? await supabaseAdmin
           .from("provider_notification_settings")
-          .select("sender_name, sign_off, email_subject_template, email_body_template, whatsapp_body_template, channels")
+          .select(
+            "sender_name, sign_off, email_subject_template, email_body_template, whatsapp_body_template, channels",
+          )
           .eq("owner_user_id", ownerId)
           .maybeSingle()
       : { data: null };
     const prefs = (prefsRow ?? null) as {
-      sender_name: string | null; sign_off: string | null;
-      email_subject_template: string | null; email_body_template: string | null;
-      whatsapp_body_template: string | null; channels: string[] | null;
+      sender_name: string | null;
+      sign_off: string | null;
+      email_subject_template: string | null;
+      email_body_template: string | null;
+      whatsapp_body_template: string | null;
+      channels: string[] | null;
     } | null;
-    const prefChannels = (prefs?.channels ?? []).filter((c): c is "email" | "whatsapp" => c === "email" || c === "whatsapp");
+    const prefChannels = (prefs?.channels ?? []).filter(
+      (c): c is "email" | "whatsapp" => c === "email" || c === "whatsapp",
+    );
     const channels = data.channels ?? (prefChannels.length ? prefChannels : ["email", "whatsapp"]);
 
     const { data: branding } = await supabase
@@ -102,7 +130,8 @@ export const notifyAssignedProvider = createServerFn({ method: "POST" })
       building: request.accommodations?.name ?? null,
       roomOrArea: request.rooms?.room_number
         ? `Room ${request.rooms.room_number}`
-        : request.common_area ?? (request.area_type ? request.area_type.replaceAll("_", " ") : null),
+        : (request.common_area ??
+          (request.area_type ? request.area_type.replaceAll("_", " ") : null)),
       reporterName: request.reporter_name,
       reporterRole: request.reporter_role,
       loggedAt: request.created_at,
@@ -116,7 +145,9 @@ export const notifyAssignedProvider = createServerFn({ method: "POST" })
         branding?.contact_phone ? `Phone: ${branding.contact_phone}` : null,
         branding?.contact_site ? `Web: ${branding.contact_site}` : null,
       ].filter(Boolean) as string[],
-      completionUrl: request.completion_token ? `${siteUrl}/complete/${request.completion_token}` : null,
+      completionUrl: request.completion_token
+        ? `${siteUrl}/complete/${request.completion_token}`
+        : null,
     };
 
     const tplVars = providerTemplateVars(details);
@@ -134,8 +165,13 @@ export const notifyAssignedProvider = createServerFn({ method: "POST" })
       ? renderProviderTemplateText(prefs.whatsapp_body_template, tplVars)
       : buildProviderWhatsapp(details);
     const log = async (row: {
-      channel: string; recipient: string; body: string; subject?: string | null;
-      status: string; providerRef?: string | null; error?: string | null;
+      channel: string;
+      recipient: string;
+      body: string;
+      subject?: string | null;
+      status: string;
+      providerRef?: string | null;
+      error?: string | null;
     }) => {
       await supabaseAdmin.from("message_log").insert({
         user_id: userId,
@@ -169,12 +205,26 @@ export const notifyAssignedProvider = createServerFn({ method: "POST" })
           const { id } = from
             ? await sendEmail({ from, to: [to], subject, html, text })
             : await sendSesEmail({ to: [to], subject, text, html });
-          await log({ channel: "email", recipient: to, subject, body: text, status: "sent", providerRef: id });
+          await log({
+            channel: "email",
+            recipient: to,
+            subject,
+            body: text,
+            status: "sent",
+            providerRef: id,
+          });
           result.email.sent = true;
         } catch (e) {
           const message = (e as Error).message;
           console.error(`Provider assignment email failed: ${message}`);
-          await log({ channel: "email", recipient: to, subject, body: text, status: "failed", error: message });
+          await log({
+            channel: "email",
+            recipient: to,
+            subject,
+            body: text,
+            status: "failed",
+            error: message,
+          });
           result.email.reason = "Email provider returned an error.";
         }
       }
@@ -190,16 +240,35 @@ export const notifyAssignedProvider = createServerFn({ method: "POST" })
       } else {
         try {
           const res = await sendTwilioWhatsAppMessage({ to: phone, body: wa });
-          await log({ channel: "whatsapp", recipient: phone, body: wa, status: "sent", providerRef: res?.sid ?? null });
+          await log({
+            channel: "whatsapp",
+            recipient: phone,
+            body: wa,
+            status: "sent",
+            providerRef: res?.sid ?? null,
+          });
           result.whatsapp.sent = true;
         } catch (err) {
           const message = (err as Error).message;
           if (/configuration is missing/.test(message)) {
-            await log({ channel: "whatsapp", recipient: phone, body: wa, status: "pending_channel", error: "channel_not_configured" });
-            result.whatsapp.reason = "WhatsApp sending isn't connected yet — open the click-to-chat link to send it manually.";
+            await log({
+              channel: "whatsapp",
+              recipient: phone,
+              body: wa,
+              status: "pending_channel",
+              error: "channel_not_configured",
+            });
+            result.whatsapp.reason =
+              "WhatsApp sending isn't connected yet — open the click-to-chat link to send it manually.";
           } else {
             console.error(`Provider assignment WhatsApp failed: ${message}`);
-            await log({ channel: "whatsapp", recipient: phone, body: wa, status: "failed", error: message });
+            await log({
+              channel: "whatsapp",
+              recipient: phone,
+              body: wa,
+              status: "failed",
+              error: message,
+            });
             result.whatsapp.reason = "WhatsApp provider returned an error.";
           }
           result.whatsapp.fallbackUrl = `https://wa.me/${phone.replace("+", "")}?text=${encodeURIComponent(wa)}`;

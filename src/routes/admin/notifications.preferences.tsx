@@ -20,18 +20,38 @@ const EVENT_GROUPS: Array<{
     category: "Accreditation milestones",
     description: "Application lifecycle updates",
     events: [
-      { type: "submitted", label: "Application submitted", hint: "A new accreditation application is submitted" },
+      {
+        type: "submitted",
+        label: "Application submitted",
+        hint: "A new accreditation application is submitted",
+      },
       { type: "under_review", label: "Under review", hint: "Application moves to review" },
-      { type: "verdict", label: "Verdict issued", hint: "Accredit, conditional, or reject outcome" },
-      { type: "auto_reject", label: "Critical auto-reject", hint: "Automatic rejection due to a critical failure" },
+      {
+        type: "verdict",
+        label: "Verdict issued",
+        hint: "Accredit, conditional, or reject outcome",
+      },
+      {
+        type: "auto_reject",
+        label: "Critical auto-reject",
+        hint: "Automatic rejection due to a critical failure",
+      },
     ],
   },
   {
     category: "Remediation",
     description: "Follow-up and re-inspection events",
     events: [
-      { type: "remediation_opened", label: "Remediation opened", hint: "A remediation plan has been opened" },
-      { type: "resubmission_requested", label: "Resubmission received", hint: "Applicant resubmitted for re-inspection" },
+      {
+        type: "remediation_opened",
+        label: "Remediation opened",
+        hint: "A remediation plan has been opened",
+      },
+      {
+        type: "resubmission_requested",
+        label: "Resubmission received",
+        hint: "Applicant resubmitted for re-inspection",
+      },
     ],
   },
 ];
@@ -61,7 +81,10 @@ function NotificationPreferencesPage() {
       if (!uid) throw new Error("Not signed in");
       const { error } = await supabase
         .from("notification_preferences")
-        .upsert({ user_id: uid, event_type: eventType, enabled }, { onConflict: "user_id,event_type" });
+        .upsert(
+          { user_id: uid, event_type: eventType, enabled },
+          { onConflict: "user_id,event_type" },
+        );
       if (error) throw error;
     },
     onSuccess: () => {

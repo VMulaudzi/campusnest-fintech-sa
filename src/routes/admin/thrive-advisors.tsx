@@ -23,8 +23,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadCSV, downloadPDF, type ExportCol } from "@/lib/table-export";
 import { toast } from "sonner";
@@ -61,7 +74,8 @@ const SLA_BY_BAND: Record<string, { label: string; hours: number }> = {
   green: { label: "30d", hours: 24 * 30 },
 };
 
-const slaFor = (band: string | null) => SLA_BY_BAND[(band ?? "green").toLowerCase()] ?? SLA_BY_BAND['green']!;
+const slaFor = (band: string | null) =>
+  SLA_BY_BAND[(band ?? "green").toLowerCase()] ?? SLA_BY_BAND["green"]!;
 
 type AlertRow = {
   id: string;
@@ -221,8 +235,22 @@ function ThriveAdvisorsPage() {
       trendMonths.push(monthKey(cursor));
       cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     }
-    const trend = new Map<string, { month: string; opened: number; closed: number; overdue: number; red: number; amber: number; green: number }>(
-      trendMonths.map((m) => [m, { month: m, opened: 0, closed: 0, overdue: 0, red: 0, amber: 0, green: 0 }]),
+    const trend = new Map<
+      string,
+      {
+        month: string;
+        opened: number;
+        closed: number;
+        overdue: number;
+        red: number;
+        amber: number;
+        green: number;
+      }
+    >(
+      trendMonths.map((m) => [
+        m,
+        { month: m, opened: 0, closed: 0, overdue: 0, red: 0, amber: 0, green: 0 },
+      ]),
     );
 
     for (const a of alertRows) {
@@ -233,7 +261,9 @@ function ThriveAdvisorsPage() {
         a.advisor?.trim() ||
         a.support_programmes?.support_officer?.trim() ||
         "Unassigned";
-      const key = a.assigned_to ?? (a.advisor?.trim() || a.support_programmes?.support_officer?.trim() || "unassigned");
+      const key =
+        a.assigned_to ??
+        (a.advisor?.trim() || a.support_programmes?.support_officer?.trim() || "unassigned");
       advisorOptions.set(key, name);
 
       const band = (a.band ?? "green").toLowerCase();
@@ -243,7 +273,12 @@ function ThriveAdvisorsPage() {
       if (!byAdvisor.has(key)) {
         byAdvisor.set(
           key,
-          emptyAdvisor(key, name, prof?.email ?? (key === "unassigned" ? "No advisor assigned" : "Student Success Advisor")),
+          emptyAdvisor(
+            key,
+            name,
+            prof?.email ??
+              (key === "unassigned" ? "No advisor assigned" : "Student Success Advisor"),
+          ),
         );
       }
       const g = byAdvisor.get(key)!;
@@ -363,16 +398,39 @@ function ThriveAdvisorsPage() {
     { header: "Closed on time", value: (r) => r.onTimeClosed },
     { header: "SLA compliance", value: (r) => pct(slaCompliance(r)) },
     { header: "Follow-up completion", value: (r) => pct(completion(r)) },
-    { header: "Avg days to close", value: (r) => (r.closeDays.length ? avg(r.closeDays).toFixed(1) : "—") },
+    {
+      header: "Avg days to close",
+      value: (r) => (r.closeDays.length ? avg(r.closeDays).toFixed(1) : "—"),
+    },
     { header: "Escalated", value: (r) => r.escalated },
   ];
 
   const kpis = [
-    { label: "Alerts in period", value: num(model.totals.total), hint: `${model.totals.red} red · ${model.totals.amber} amber · ${model.totals.green} green` },
-    { label: "Open now", value: num(model.totals.open), hint: `${model.totals.dueSoon} due within 48h` },
-    { label: "Overdue", value: num(model.totals.overdue), hint: `${model.totals.escalated} escalated` },
-    { label: "SLA compliance", value: pct(slaCompliance(model.totals)), hint: `${model.totals.onTimeClosed} closed on time` },
-    { label: "Advisors active", value: num(model.rows.length), hint: `${num(model.totals.students.size)} students covered` },
+    {
+      label: "Alerts in period",
+      value: num(model.totals.total),
+      hint: `${model.totals.red} red · ${model.totals.amber} amber · ${model.totals.green} green`,
+    },
+    {
+      label: "Open now",
+      value: num(model.totals.open),
+      hint: `${model.totals.dueSoon} due within 48h`,
+    },
+    {
+      label: "Overdue",
+      value: num(model.totals.overdue),
+      hint: `${model.totals.escalated} escalated`,
+    },
+    {
+      label: "SLA compliance",
+      value: pct(slaCompliance(model.totals)),
+      hint: `${model.totals.onTimeClosed} closed on time`,
+    },
+    {
+      label: "Advisors active",
+      value: num(model.rows.length),
+      hint: `${num(model.totals.students.size)} students covered`,
+    },
   ];
 
   const exportCsv = () => {
@@ -393,8 +451,7 @@ function ThriveAdvisorsPage() {
           kpis,
           notes: {
             title: "SLA definitions",
-            body:
-              "Red alerts must be actioned within 48 hours, Amber within 7 days and Green within 30 days of being raised. An alert breaches SLA when it is still open past its deadline, or was closed after it. SLA compliance is the share of an advisor's alerts that did not breach.",
+            body: "Red alerts must be actioned within 48 hours, Amber within 7 days and Green within 30 days of being raised. An alert breaches SLA when it is still open past its deadline, or was closed after it. SLA compliance is the share of an advisor's alerts that did not breach.",
           },
         },
       );
@@ -534,9 +591,27 @@ function ThriveAdvisorsPage() {
                     <YAxis allowDecimals={false} fontSize={12} />
                     <ReTooltip />
                     <Legend />
-                    <Line type="monotone" dataKey="opened" name="Opened" stroke="hsl(var(--primary))" strokeWidth={2} />
-                    <Line type="monotone" dataKey="closed" name="Closed" stroke="hsl(var(--chart-2, var(--muted-foreground)))" strokeWidth={2} />
-                    <Line type="monotone" dataKey="overdue" name="SLA breached" stroke="hsl(var(--destructive))" strokeWidth={2} />
+                    <Line
+                      type="monotone"
+                      dataKey="opened"
+                      name="Opened"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="closed"
+                      name="Closed"
+                      stroke="hsl(var(--chart-2, var(--muted-foreground)))"
+                      strokeWidth={2}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="overdue"
+                      name="SLA breached"
+                      stroke="hsl(var(--destructive))"
+                      strokeWidth={2}
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               )}
@@ -546,7 +621,9 @@ function ThriveAdvisorsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Risk band mix by month</CardTitle>
-              <CardDescription>Red (48h), Amber (7 days) and Green (30 days) alerts raised.</CardDescription>
+              <CardDescription>
+                Red (48h), Amber (7 days) and Green (30 days) alerts raised.
+              </CardDescription>
             </CardHeader>
             <CardContent className="h-[280px]">
               {loading ? (
@@ -576,16 +653,32 @@ function ThriveAdvisorsPage() {
                 <Users className="mr-2 inline h-4 w-4" aria-hidden="true" />
                 Alert volume per advisor
               </CardTitle>
-              <CardDescription>Open vs closed load, with overdue alerts highlighted.</CardDescription>
+              <CardDescription>
+                Open vs closed load, with overdue alerts highlighted.
+              </CardDescription>
             </CardHeader>
             <CardContent className="h-[300px]">
               {loading ? (
                 <Skeleton className="h-full w-full" />
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={model.rows.slice(0, 12).map((r) => ({ name: r.name, open: r.open, closed: r.closed, overdue: r.overdue }))}>
+                  <BarChart
+                    data={model.rows.slice(0, 12).map((r) => ({
+                      name: r.name,
+                      open: r.open,
+                      closed: r.closed,
+                      overdue: r.overdue,
+                    }))}
+                  >
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                    <XAxis dataKey="name" fontSize={11} interval={0} angle={-15} textAnchor="end" height={60} />
+                    <XAxis
+                      dataKey="name"
+                      fontSize={11}
+                      interval={0}
+                      angle={-15}
+                      textAnchor="end"
+                      height={60}
+                    />
                     <YAxis allowDecimals={false} fontSize={12} />
                     <ReTooltip />
                     <Legend />
@@ -649,7 +742,9 @@ function ThriveAdvisorsPage() {
                         <TableCell className="text-right">
                           {num(r.open)}
                           {r.dueSoon > 0 ? (
-                            <div className="text-xs text-muted-foreground">{r.dueSoon} due soon</div>
+                            <div className="text-xs text-muted-foreground">
+                              {r.dueSoon} due soon
+                            </div>
                           ) : null}
                         </TableCell>
                         <TableCell className="text-right">
@@ -672,7 +767,9 @@ function ThriveAdvisorsPage() {
                               className="h-2"
                               aria-label={`SLA compliance for ${r.name}`}
                             />
-                            <span className="w-12 text-right text-xs tabular-nums">{pct(slaCompliance(r))}</span>
+                            <span className="w-12 text-right text-xs tabular-nums">
+                              {pct(slaCompliance(r))}
+                            </span>
                           </div>
                         </TableCell>
                       </TableRow>

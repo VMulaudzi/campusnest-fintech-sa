@@ -1,11 +1,27 @@
 import { describe, it, expect } from "vitest";
-import { buildTrendReport, cycleYear, directionOf, residenceTrend, type TrendApp } from "@/lib/accreditation-trends";
+import {
+  buildTrendReport,
+  cycleYear,
+  directionOf,
+  residenceTrend,
+  type TrendApp,
+} from "@/lib/accreditation-trends";
 
 const app = (o: Partial<TrendApp>): TrendApp => ({
-  id: Math.random().toString(36), accommodation_id: "res1", status: "accredited", total_score: 80,
-  pass_status: "accredit", star_rating: 3, section_scores: [], decision_at: null, valid_from: null,
-  submitted_at: null, score_computed_at: "2025-03-01T10:00:00Z", created_at: "2025-03-01T10:00:00Z",
-  accommodations: { name: "Res One" }, ...o,
+  id: Math.random().toString(36),
+  accommodation_id: "res1",
+  status: "accredited",
+  total_score: 80,
+  pass_status: "accredit",
+  star_rating: 3,
+  section_scores: [],
+  decision_at: null,
+  valid_from: null,
+  submitted_at: null,
+  score_computed_at: "2025-03-01T10:00:00Z",
+  created_at: "2025-03-01T10:00:00Z",
+  accommodations: { name: "Res One" },
+  ...o,
 });
 
 describe("annual accreditation trend", () => {
@@ -39,7 +55,14 @@ describe("annual accreditation trend", () => {
     expect(t[0].outcome).toBe("accredited");
   });
   it("uses South African time for the year", () => {
-    expect(cycleYear({ decision_at: "2025-12-31T23:00:00Z", valid_from: null, submitted_at: null, created_at: "x" })).toBe(2026);
+    expect(
+      cycleYear({
+        decision_at: "2025-12-31T23:00:00Z",
+        valid_from: null,
+        submitted_at: null,
+        created_at: "x",
+      }),
+    ).toBe(2026);
   });
 });
 
@@ -49,7 +72,12 @@ describe("university trend report", () => {
       app({ accommodation_id: "a", decision_at: "2025-04-01T10:00:00Z", total_score: 70 }),
       app({ accommodation_id: "a", decision_at: "2026-04-01T10:00:00Z", total_score: 80 }),
       app({ accommodation_id: "b", decision_at: "2025-04-01T10:00:00Z", total_score: 90 }),
-      app({ accommodation_id: "b", decision_at: "2026-04-01T10:00:00Z", total_score: 75, status: "rejected" }),
+      app({
+        accommodation_id: "b",
+        decision_at: "2026-04-01T10:00:00Z",
+        total_score: 75,
+        status: "rejected",
+      }),
     ]);
     const y2026 = r.years.find((y) => y.year === 2026)!;
     expect(y2026.assessed).toBe(2);

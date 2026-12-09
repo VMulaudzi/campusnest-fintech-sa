@@ -8,8 +8,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { HeartPulse, Loader2, Inbox, CheckCircle2 } from "lucide-react";
 import { z } from "zod";
@@ -18,10 +31,18 @@ export const Route = createFileRoute("/portal/thrive")({
   head: () => ({
     meta: [
       { title: "Thrive quarterly check-in — Grow-Link Student Portal" },
-      { name: "description", content: "Submit your quarterly attendance, wellbeing and status update to your Grow-Link Thrive support team." },
+      {
+        name: "description",
+        content:
+          "Submit your quarterly attendance, wellbeing and status update to your Grow-Link Thrive support team.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Thrive quarterly check-in — Grow-Link" },
-      { property: "og:description", content: "Quarterly attendance, wellbeing and progress check-in for Grow-Link Thrive students." },
+      {
+        property: "og:description",
+        content:
+          "Quarterly attendance, wellbeing and progress check-in for Grow-Link Thrive students.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -70,7 +91,11 @@ const schema = z.object({
   classes_attended: z.number().int().min(0).max(2000),
   wellbeing_rating: z.number().int().min(1).max(5),
   academic_status: z.string().trim().min(1, "Select your academic status"),
-  status_update: z.string().trim().min(20, "Give at least 20 characters so your advisor can act on it").max(2000),
+  status_update: z
+    .string()
+    .trim()
+    .min(20, "Give at least 20 characters so your advisor can act on it")
+    .max(2000),
   wellbeing_notes: z.string().trim().max(2000).optional(),
   concerns: z.string().trim().max(2000).optional(),
   support_requested: z.string().trim().max(2000).optional(),
@@ -142,9 +167,12 @@ function ThriveCheckinPage() {
     },
   });
 
-  const checkins = checkinsQuery.data ?? [];
+  const checkins = useMemo(() => checkinsQuery.data ?? [], [checkinsQuery.data]);
   const doneThisQuarter = useMemo(
-    () => checkins.some((c) => c.quarter === currentQuarter() && c.academic_year === new Date().getFullYear()),
+    () =>
+      checkins.some(
+        (c) => c.quarter === currentQuarter() && c.academic_year === new Date().getFullYear(),
+      ),
     [checkins],
   );
 
@@ -278,7 +306,13 @@ function ThriveCheckinPage() {
                   {c.wellbeing_rating != null && (
                     <Badge variant="outline">Wellbeing {c.wellbeing_rating}/5</Badge>
                   )}
-                  <Badge className={c.reviewed_at ? "bg-success-soft text-success-ink" : "bg-warning-soft text-warning"}>
+                  <Badge
+                    className={
+                      c.reviewed_at
+                        ? "bg-success-soft text-success-ink"
+                        : "bg-warning-soft text-warning"
+                    }
+                  >
                     {c.reviewed_at ? "Reviewed" : "Awaiting review"}
                   </Badge>
                   <span className="ml-auto text-xs text-muted-foreground">
@@ -287,7 +321,9 @@ function ThriveCheckinPage() {
                 </div>
                 {c.academic_status && <p className="mt-2 text-sm">{c.academic_status}</p>}
                 {c.status_update && (
-                  <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{c.status_update}</p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                    {c.status_update}
+                  </p>
                 )}
                 {c.support_requested && (
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -335,18 +371,35 @@ function ThriveCheckinPage() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="ci-year">Academic year</Label>
-                <Input id="ci-year" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
+                <Input
+                  id="ci-year"
+                  inputMode="numeric"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label htmlFor="ci-sched">Classes scheduled</Label>
-                <Input id="ci-sched" inputMode="numeric" value={scheduled} onChange={(e) => setScheduled(e.target.value)} placeholder="e.g. 48" />
+                <Input
+                  id="ci-sched"
+                  inputMode="numeric"
+                  value={scheduled}
+                  onChange={(e) => setScheduled(e.target.value)}
+                  placeholder="e.g. 48"
+                />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="ci-att">Classes attended</Label>
-                <Input id="ci-att" inputMode="numeric" value={attended} onChange={(e) => setAttended(e.target.value)} placeholder="e.g. 42" />
+                <Input
+                  id="ci-att"
+                  inputMode="numeric"
+                  value={attended}
+                  onChange={(e) => setAttended(e.target.value)}
+                  placeholder="e.g. 42"
+                />
               </div>
             </div>
 
@@ -396,17 +449,37 @@ function ThriveCheckinPage() {
 
             <div className="grid gap-1.5">
               <Label htmlFor="ci-notes">Wellbeing notes (optional)</Label>
-              <Textarea id="ci-notes" rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Health, stress, family or personal matters affecting you." />
+              <Textarea
+                id="ci-notes"
+                rows={2}
+                maxLength={2000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Health, stress, family or personal matters affecting you."
+              />
             </div>
 
             <div className="grid gap-1.5">
               <Label htmlFor="ci-concerns">Financial or housing concerns (optional)</Label>
-              <Textarea id="ci-concerns" rows={2} maxLength={2000} value={concerns} onChange={(e) => setConcerns(e.target.value)} />
+              <Textarea
+                id="ci-concerns"
+                rows={2}
+                maxLength={2000}
+                value={concerns}
+                onChange={(e) => setConcerns(e.target.value)}
+              />
             </div>
 
             <div className="grid gap-1.5">
               <Label htmlFor="ci-support">Support you are requesting (optional)</Label>
-              <Textarea id="ci-support" rows={2} maxLength={2000} value={support} onChange={(e) => setSupport(e.target.value)} placeholder="Tutoring, counselling, device or data, food support…" />
+              <Textarea
+                id="ci-support"
+                rows={2}
+                maxLength={2000}
+                value={support}
+                onChange={(e) => setSupport(e.target.value)}
+                placeholder="Tutoring, counselling, device or data, food support…"
+              />
             </div>
           </div>
 

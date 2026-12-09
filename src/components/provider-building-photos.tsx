@@ -22,17 +22,26 @@ export function ProviderBuildingPhotos({ accIds }: { accIds: string[] }) {
     },
   });
 
-
   if (photosQ.isLoading) {
-    return <div className="flex justify-center p-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+    return (
+      <div className="flex justify-center p-8">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
   if (photosQ.isError) {
-    return <p className="text-sm text-destructive">Could not load building photos. Please refresh and try again.</p>;
+    return (
+      <p className="text-sm text-destructive">
+        Could not load building photos. Please refresh and try again.
+      </p>
+    );
   }
 
   const buildings = photosQ.data ?? [];
   if (buildings.length === 0) {
-    return <p className="text-sm text-muted-foreground">No buildings linked to your account yet.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">No buildings linked to your account yet.</p>
+    );
   }
 
   return (
@@ -43,16 +52,19 @@ export function ProviderBuildingPhotos({ accIds }: { accIds: string[] }) {
           <AccommodationPhotosManager
             accommodationId={b.id}
             photos={(b.photos ?? []) as string[]}
-            onChanged={() => void qc.invalidateQueries({ queryKey: ["provider-dashboard", "building-photos"] })}
+            onChanged={() =>
+              void qc.invalidateQueries({ queryKey: ["provider-dashboard", "building-photos"] })
+            }
           />
           <ProviderBuildingDescription
             accommodationId={b.id}
             name={b.name}
             description={b.description ?? null}
-            onSaved={() => void qc.invalidateQueries({ queryKey: ["provider-dashboard", "building-photos"] })}
+            onSaved={() =>
+              void qc.invalidateQueries({ queryKey: ["provider-dashboard", "building-photos"] })
+            }
           />
         </div>
-
       ))}
     </div>
   );

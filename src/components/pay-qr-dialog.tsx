@@ -3,7 +3,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import QRCode from "qrcode";
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,11 +37,19 @@ export function PayQrDialog({
       setExpiresAt(res.expiresAt);
       setDataUrl(await QRCode.toDataURL(url, { width: 320, margin: 1 }));
     },
-    onError: (e: any) => toast.error(e?.message ?? "The payment code could not be created."),
+    onError: (error: unknown) =>
+      toast.error(
+        error instanceof Error ? error.message : "The payment code could not be created.",
+      ),
   });
 
   useEffect(() => {
-    if (!authorization) { setDataUrl(null); setLink(""); setExpiresAt(null); return; }
+    if (!authorization) {
+      setDataUrl(null);
+      setLink("");
+      setExpiresAt(null);
+      return;
+    }
     issue.mutate(authorization.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authorization?.id]);
@@ -48,14 +60,19 @@ export function PayQrDialog({
         <DialogHeader>
           <DialogTitle>Grow-Link Pay checkout code</DialogTitle>
           <DialogDescription>
-            Show this code at checkout — the merchant scans it to confirm your Grow-Link Pay authorization. It expires after 20 minutes.
+            Show this code at checkout — the merchant scans it to confirm your Grow-Link Pay
+            authorization. It expires after 20 minutes.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-center gap-3">
           {issue.isPending || !dataUrl ? (
             <Skeleton className="h-64 w-64" />
           ) : (
-            <img src={dataUrl} alt={`Grow-Link Pay QR code for ${authorization?.reference}`} className="h-64 w-64 rounded-lg border border-border bg-background p-2" />
+            <img
+              src={dataUrl}
+              alt={`Grow-Link Pay QR code for ${authorization?.reference}`}
+              className="h-64 w-64 rounded-lg border border-border bg-background p-2"
+            />
           )}
           {authorization && (
             <p className="text-center text-sm">
@@ -64,11 +81,22 @@ export function PayQrDialog({
           )}
           {expiresAt && (
             <p className="text-xs text-muted-foreground">
-              Valid until {new Date(expiresAt).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })}
+              Valid until{" "}
+              {new Date(expiresAt).toLocaleTimeString("en-ZA", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
             </p>
           )}
           {link && (
-            <Button variant="outline" size="sm" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Grow-Link Pay checkout link copied."); }}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                navigator.clipboard?.writeText(link);
+                toast.success("Grow-Link Pay checkout link copied.");
+              }}
+            >
               Copy Grow-Link Pay checkout link
             </Button>
           )}

@@ -10,7 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { RefreshCw, MessageSquare, AlertTriangle } from "lucide-react";
 import { getCoachMessageDebug, type CoachMessageRow } from "@/lib/coach-messages-admin.functions";
 
@@ -18,20 +25,32 @@ export const Route = createFileRoute("/admin/coach-messages")({
   head: () => ({
     meta: [
       { title: "Coach messages debugger — Grow-Link Admin" },
-      { name: "description", content: "Inspect Career Coach messages per user with timestamps, request payloads and error status for debugging." },
+      {
+        name: "description",
+        content:
+          "Inspect Career Coach messages per user with timestamps, request payloads and error status for debugging.",
+      },
       { property: "og:title", content: "Coach messages debugger — Grow-Link Admin" },
-      { property: "og:description", content: "Per-user Career Coach message inspection with payloads and error status." },
+      {
+        property: "og:description",
+        content: "Per-user Career Coach message inspection with payloads and error status.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: () => (
-    <RequireModule module="audit_log"><Page /></RequireModule>
+    <RequireModule module="audit_log">
+      <Page />
+    </RequireModule>
   ),
 });
 
-const STATUS_STYLES: Record<CoachMessageRow["error_status"], { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+const STATUS_STYLES: Record<
+  CoachMessageRow["error_status"],
+  { label: string; variant: "default" | "secondary" | "destructive" | "outline" }
+> = {
   ok: { label: "OK", variant: "secondary" },
   failed: { label: "Failed", variant: "destructive" },
   permission_denied: { label: "Permission denied", variant: "destructive" },
@@ -54,7 +73,7 @@ function Page() {
     queryFn: () => fetchDebug({ data: { userId: selected } }),
   });
 
-  const users = query.data?.users ?? [];
+  const users = useMemo(() => query.data?.users ?? [], [query.data?.users]);
   const messages = query.data?.messages ?? [];
 
   const filteredUsers = useMemo(() => {
@@ -73,7 +92,12 @@ function Page() {
         title="Coach messages debugger"
         description="Inspect Career Coach messages per user — timestamps, request payload and error status."
         actions={
-          <Button variant="outline" size="sm" onClick={() => query.refetch()} disabled={query.isFetching}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => query.refetch()}
+            disabled={query.isFetching}
+          >
             <RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />
             Refresh
           </Button>
@@ -93,7 +117,9 @@ function Page() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Users</h2>
             {selected ? (
-              <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>Clear</Button>
+              <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>
+                Clear
+              </Button>
             ) : null}
           </div>
           <Input
@@ -120,14 +146,20 @@ function Page() {
                     selected === u.user_id ? "border-primary bg-primary/5" : "hover:bg-muted/50"
                   }`}
                 >
-                  <div className="truncate text-sm font-medium">{u.full_name || u.email || u.user_id}</div>
-                  <div className="truncate text-xs text-muted-foreground">{u.email ?? u.user_id}</div>
+                  <div className="truncate text-sm font-medium">
+                    {u.full_name || u.email || u.user_id}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {u.email ?? u.user_id}
+                  </div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     <Badge variant="secondary">{u.messages} msgs</Badge>
                     <Badge variant="outline">{u.conversations} convs</Badge>
                     {u.errors > 0 ? <Badge variant="destructive">{u.errors} errors</Badge> : null}
                   </div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">Last: {fmt(u.last_activity)}</div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">
+                    Last: {fmt(u.last_activity)}
+                  </div>
                 </button>
               ))
             )}
@@ -142,7 +174,9 @@ function Page() {
                 ? `Messages — ${selectedUser.full_name || selectedUser.email || selectedUser.user_id}`
                 : "Recent messages (all users)"}
             </h2>
-            <Badge variant="outline" className="ml-auto">{messages.length}</Badge>
+            <Badge variant="outline" className="ml-auto">
+              {messages.length}
+            </Badge>
           </div>
 
           {query.isLoading ? (
@@ -168,12 +202,18 @@ function Page() {
                     return (
                       <Fragment key={m.id}>
                         <TableRow>
-                          <TableCell className="whitespace-nowrap text-xs">{fmt(m.created_at)}</TableCell>
-                          <TableCell><Badge variant="outline">{m.role}</Badge></TableCell>
+                          <TableCell className="whitespace-nowrap text-xs">
+                            {fmt(m.created_at)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{m.role}</Badge>
+                          </TableCell>
                           <TableCell className="max-w-[160px] truncate text-xs">
                             {m.conversation_title || m.conversation_id.slice(0, 8)}
                           </TableCell>
-                          <TableCell className="max-w-[320px] truncate text-xs">{m.content}</TableCell>
+                          <TableCell className="max-w-[320px] truncate text-xs">
+                            {m.content}
+                          </TableCell>
                           <TableCell>
                             <Badge variant={status.variant}>{status.label}</Badge>
                           </TableCell>
@@ -191,11 +231,12 @@ function Page() {
                           <TableRow>
                             <TableCell colSpan={6} className="bg-muted/40">
                               <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-[11px]">
-{JSON.stringify(m.request_payload, null, 2)}
+                                {JSON.stringify(m.request_payload, null, 2)}
                               </pre>
                               {m.error_message ? (
                                 <p className="mt-2 text-xs text-destructive">
-                                  {m.error_code ? `[${m.error_code}] ` : ""}{m.error_message}
+                                  {m.error_code ? `[${m.error_code}] ` : ""}
+                                  {m.error_message}
                                 </p>
                               ) : null}
                             </TableCell>

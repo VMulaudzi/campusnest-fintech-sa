@@ -9,7 +9,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { Loader2, PlayCircle, RotateCcw, Save } from "lucide-react";
 import {
@@ -56,7 +62,9 @@ export function ThriveNotificationSettingsCard() {
 
   const events = useMemo(() => THRIVE_EVENTS, []);
   const [event, setEvent] = useState<ThriveEventType>("thrive_alert_opened");
-  const [draft, setDraft] = useState<ThriveNotificationPref>(defaultThrivePref("thrive_alert_opened"));
+  const [draft, setDraft] = useState<ThriveNotificationPref>(
+    defaultThrivePref("thrive_alert_opened"),
+  );
   const [rules, setRules] = useState<ThriveEscalationSettings>(DEFAULT_ESCALATION_SETTINGS);
 
   const def = events.find((e) => e.value === event)!;
@@ -75,7 +83,7 @@ export function ThriveNotificationSettingsCard() {
       if (!draft.email && !draft.sms && !draft.in_portal) {
         throw new Error("Keep at least one channel switched on for this event.");
       }
-      const { error } = await (supabase as any).from("thrive_notification_prefs").upsert(
+      const { error } = await supabase.from("thrive_notification_prefs").upsert(
         {
           user_id: userId,
           event_type: event,
@@ -99,7 +107,7 @@ export function ThriveNotificationSettingsCard() {
 
   const saveRules = useMutation({
     mutationFn: async () => {
-      const { error } = await (supabase as any).from("thrive_escalation_settings").upsert(
+      const { error } = await supabase.from("thrive_escalation_settings").upsert(
         {
           id: "global",
           enabled: rules.enabled,
@@ -123,7 +131,7 @@ export function ThriveNotificationSettingsCard() {
 
   const sweep = useMutation({
     mutationFn: async () => await runNow({ data: {} } as never),
-    onSuccess: (res: any) => {
+    onSuccess: (res: { scanned: number; notified: number; escalated: number }) => {
       toast.success(
         `Checked ${res?.scanned ?? 0} alert(s): ${res?.notified ?? 0} message(s) sent, ${res?.escalated ?? 0} escalated.`,
       );
@@ -145,18 +153,22 @@ export function ThriveNotificationSettingsCard() {
         <CardHeader>
           <CardTitle className="text-base">My Thrive alert notifications</CardTitle>
           <CardDescription>
-            Choose how you are told about each risk-alert event and write your own wording. Leave a template blank to
-            use the standard Grow-Link Thrive message.
+            Choose how you are told about each risk-alert event and write your own wording. Leave a
+            template blank to use the standard Grow-Link Thrive message.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="thrive-notify-event">Alert event</Label>
             <Select value={event} onValueChange={(v) => setEvent(v as ThriveEventType)}>
-              <SelectTrigger id="thrive-notify-event"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="thrive-notify-event">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 {events.map((e) => (
-                  <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                  <SelectItem key={e.value} value={e.value}>
+                    {e.label}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -164,13 +176,17 @@ export function ThriveNotificationSettingsCard() {
           </div>
 
           <div className="space-y-3 rounded-md border p-3">
-            {([
-              ["in_portal", "In-portal notice"],
-              ["email", "Email"],
-              ["sms", "SMS"],
-            ] as const).map(([key, label]) => (
+            {(
+              [
+                ["in_portal", "In-portal notice"],
+                ["email", "Email"],
+                ["sms", "SMS"],
+              ] as const
+            ).map(([key, label]) => (
               <div key={key} className="flex items-center justify-between gap-4">
-                <Label htmlFor={`thrive-notify-${key}`} className="font-normal">{label}</Label>
+                <Label htmlFor={`thrive-notify-${key}`} className="font-normal">
+                  {label}
+                </Label>
                 <Switch
                   id={`thrive-notify-${key}`}
                   checked={draft[key]}
@@ -194,14 +210,17 @@ export function ThriveNotificationSettingsCard() {
             <div className="flex items-center justify-between">
               <Label htmlFor="thrive-notify-body">Email / notice message</Label>
               <Button
-                type="button" variant="ghost" size="sm"
+                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setDraft((d) => ({ ...d, email_body_template: def.defaults.body }))}
               >
                 <RotateCcw className="h-3.5 w-3.5 mr-1" /> Load sample
               </Button>
             </div>
             <Textarea
-              id="thrive-notify-body" rows={8}
+              id="thrive-notify-body"
+              rows={8}
               value={draft.email_body_template ?? ""}
               onChange={(e) => setDraft((d) => ({ ...d, email_body_template: e.target.value }))}
               placeholder={def.defaults.body}
@@ -211,7 +230,8 @@ export function ThriveNotificationSettingsCard() {
           <div className="space-y-1.5">
             <Label htmlFor="thrive-notify-sms">SMS message</Label>
             <Textarea
-              id="thrive-notify-sms" rows={3}
+              id="thrive-notify-sms"
+              rows={3}
               value={draft.sms_body_template ?? ""}
               onChange={(e) => setDraft((d) => ({ ...d, sms_body_template: e.target.value }))}
               placeholder={def.defaults.sms}
@@ -222,13 +242,21 @@ export function ThriveNotificationSettingsCard() {
             <Label>Available placeholders</Label>
             <div className="flex flex-wrap gap-1.5">
               {THRIVE_TEMPLATE_PLACEHOLDERS.map((p) => (
-                <Badge key={p} variant="outline" className="font-mono text-[11px]">{`{{${p}}}`}</Badge>
+                <Badge
+                  key={p}
+                  variant="outline"
+                  className="font-mono text-[11px]"
+                >{`{{${p}}}`}</Badge>
               ))}
             </div>
           </div>
 
           <Button onClick={() => savePrefs.mutate()} disabled={savePrefs.isPending || !userId}>
-            {savePrefs.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+            {savePrefs.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
             Save my settings
           </Button>
         </CardContent>
@@ -239,15 +267,20 @@ export function ThriveNotificationSettingsCard() {
           <CardHeader>
             <CardTitle className="text-base">Escalation rules</CardTitle>
             <CardDescription>
-              Applies to every Thrive risk alert. Reminders go out before the response deadline; alerts escalate to
-              support managers and the contacts below once the deadline passes without the required follow-ups.
+              Applies to every Thrive risk alert. Reminders go out before the response deadline;
+              alerts escalate to support managers and the contacts below once the deadline passes
+              without the required follow-ups.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between gap-4 rounded-md border p-3">
               <div>
-                <Label htmlFor="thrive-rules-enabled" className="font-normal">Alert notifications active</Label>
-                <p className="text-xs text-muted-foreground">Switch off to pause all Thrive alert messages.</p>
+                <Label htmlFor="thrive-rules-enabled" className="font-normal">
+                  Alert notifications active
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Switch off to pause all Thrive alert messages.
+                </p>
               </div>
               <Switch
                 id="thrive-rules-enabled"
@@ -260,17 +293,27 @@ export function ThriveNotificationSettingsCard() {
               <div className="space-y-1.5">
                 <Label htmlFor="thrive-lead">Remind (days before deadline)</Label>
                 <Input
-                  id="thrive-lead" type="number" min={0} max={30}
+                  id="thrive-lead"
+                  type="number"
+                  min={0}
+                  max={30}
                   value={rules.reminder_lead_days}
-                  onChange={(e) => setRules((r) => ({ ...r, reminder_lead_days: Number(e.target.value) }))}
+                  onChange={(e) =>
+                    setRules((r) => ({ ...r, reminder_lead_days: Number(e.target.value) }))
+                  }
                 />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="thrive-escalate">Escalate (days after deadline)</Label>
                 <Input
-                  id="thrive-escalate" type="number" min={0} max={30}
+                  id="thrive-escalate"
+                  type="number"
+                  min={0}
+                  max={30}
                   value={rules.escalate_after_days}
-                  onChange={(e) => setRules((r) => ({ ...r, escalate_after_days: Number(e.target.value) }))}
+                  onChange={(e) =>
+                    setRules((r) => ({ ...r, escalate_after_days: Number(e.target.value) }))
+                  }
                 />
               </div>
             </div>
@@ -295,7 +338,10 @@ export function ThriveNotificationSettingsCard() {
                 onChange={(e) =>
                   setRules((r) => ({
                     ...r,
-                    escalation_emails: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                    escalation_emails: e.target.value
+                      .split(",")
+                      .map((s) => s.trim())
+                      .filter(Boolean),
                   }))
                 }
               />
@@ -310,7 +356,10 @@ export function ThriveNotificationSettingsCard() {
                 onChange={(e) =>
                   setRules((r) => ({
                     ...r,
-                    escalation_phones: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                    escalation_phones: e.target.value
+                      .split(",")
+                      .map((s) => s.trim())
+                      .filter(Boolean),
                   }))
                 }
               />
@@ -318,16 +367,25 @@ export function ThriveNotificationSettingsCard() {
 
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => saveRules.mutate()} disabled={saveRules.isPending}>
-                {saveRules.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                {saveRules.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
                 Save rules
               </Button>
               <Button variant="outline" onClick={() => sweep.mutate()} disabled={sweep.isPending}>
-                {sweep.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <PlayCircle className="h-4 w-4 mr-2" />}
+                {sweep.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <PlayCircle className="h-4 w-4 mr-2" />
+                )}
                 Run check now
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              The check also runs automatically every day; each alert is only notified once per event.
+              The check also runs automatically every day; each alert is only notified once per
+              event.
             </p>
           </CardContent>
         </Card>
@@ -339,25 +397,38 @@ export function ThriveNotificationSettingsCard() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">Email / in-portal notice</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
+                Email / in-portal notice
+              </p>
               {draft.email || draft.in_portal ? (
                 <div className="rounded-md border p-3 text-sm">
                   <p className="font-medium">
-                    {renderThriveTemplate(draft.email_subject_template?.trim() || def.defaults.subject, PREVIEW)}
+                    {renderThriveTemplate(
+                      draft.email_subject_template?.trim() || def.defaults.subject,
+                      PREVIEW,
+                    )}
                   </p>
                   <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-muted-foreground">
-                    {renderThriveTemplate(draft.email_body_template?.trim() || def.defaults.body, PREVIEW)}
+                    {renderThriveTemplate(
+                      draft.email_body_template?.trim() || def.defaults.body,
+                      PREVIEW,
+                    )}
                   </pre>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">Email and in-portal notices are off for this event.</p>
+                <p className="text-sm text-muted-foreground">
+                  Email and in-portal notices are off for this event.
+                </p>
               )}
             </div>
             <div>
               <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">SMS</p>
               {draft.sms ? (
                 <pre className="rounded-md border bg-success-soft p-3 whitespace-pre-wrap font-sans text-sm">
-                  {renderThriveTemplate(draft.sms_body_template?.trim() || def.defaults.sms, PREVIEW)}
+                  {renderThriveTemplate(
+                    draft.sms_body_template?.trim() || def.defaults.sms,
+                    PREVIEW,
+                  )}
                 </pre>
               ) : (
                 <p className="text-sm text-muted-foreground">SMS is off for this event.</p>

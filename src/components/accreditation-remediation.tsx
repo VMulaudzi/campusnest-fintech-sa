@@ -10,8 +10,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, RotateCcw, Send } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardCheck,
+  RotateCcw,
+  Send,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 
@@ -44,14 +58,21 @@ type RemItem = {
 
 const statusMeta: Record<Remediation["status"], { label: string; cls: string }> = {
   open: { label: "In progress", cls: "bg-warning-soft text-warning border-warning-soft" },
-  submitted: { label: "Submitted for re-inspection", cls: "bg-info-soft text-info border-info-soft" },
+  submitted: {
+    label: "Submitted for re-inspection",
+    cls: "bg-info-soft text-info border-info-soft",
+  },
   closed: { label: "Closed", cls: "bg-success-soft text-success-ink border-success-soft" },
   cancelled: { label: "Cancelled", cls: "bg-muted text-foreground border-border" },
 };
 
 export function RemediationTab({
-  applicationId, passStatus,
-}: { applicationId: string; passStatus: "accredit" | "conditional" | "reject" | null }) {
+  applicationId,
+  passStatus,
+}: {
+  applicationId: string;
+  passStatus: "accredit" | "conditional" | "reject" | null;
+}) {
   const qc = useQueryClient();
 
   const remQ = useQuery({
@@ -59,7 +80,9 @@ export function RemediationTab({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("accreditation_remediations" as never)
-        .select("*").eq("application_id", applicationId).maybeSingle();
+        .select("*")
+        .eq("application_id", applicationId)
+        .maybeSingle();
       if (error) throw error;
       return (data ?? null) as Remediation | null;
     },
@@ -71,19 +94,30 @@ export function RemediationTab({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("accreditation_remediation_items" as never)
-        .select("*").eq("remediation_id", remQ.data!.id).order("sort_order");
+        .select("*")
+        .eq("remediation_id", remQ.data!.id)
+        .order("sort_order");
       if (error) throw error;
-      return ((data ?? []) as unknown) as RemItem[];
+      return (data ?? []) as unknown as RemItem[];
     },
   });
 
   const openPlan = useMutation({
-    mutationFn: async ({ resubmission_date, summary }: { resubmission_date: string; summary: string | null }) => {
-      const { error } = await supabase.rpc("open_remediation_plan" as never, {
-        _application_id: applicationId,
-        _resubmission_date: resubmission_date,
-        _summary: summary,
-      } as never);
+    mutationFn: async ({
+      resubmission_date,
+      summary,
+    }: {
+      resubmission_date: string;
+      summary: string | null;
+    }) => {
+      const { error } = await supabase.rpc(
+        "open_remediation_plan" as never,
+        {
+          _application_id: applicationId,
+          _resubmission_date: resubmission_date,
+          _summary: summary,
+        } as never,
+      );
       if (error) throw error;
     },
     onSuccess: () => {
@@ -97,7 +131,8 @@ export function RemediationTab({
     mutationFn: async (patch: Partial<Remediation>) => {
       const { error } = await supabase
         .from("accreditation_remediations" as never)
-        .update(patch as never).eq("id", remQ.data!.id);
+        .update(patch as never)
+        .eq("id", remQ.data!.id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["remediation", applicationId] }),
@@ -108,7 +143,8 @@ export function RemediationTab({
     mutationFn: async ({ id, patch }: { id: string; patch: Partial<RemItem> }) => {
       const { error } = await supabase
         .from("accreditation_remediation_items" as never)
-        .update(patch as never).eq("id", id);
+        .update(patch as never)
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["remediation_items", remQ.data?.id] }),
@@ -117,9 +153,12 @@ export function RemediationTab({
 
   const submitReinspection = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("submit_reinspection" as never, {
-        _remediation_id: remQ.data!.id,
-      } as never);
+      const { data, error } = await supabase.rpc(
+        "submit_reinspection" as never,
+        {
+          _remediation_id: remQ.data!.id,
+        } as never,
+      );
       if (error) throw error;
       return data as unknown as string;
     },
@@ -137,11 +176,17 @@ export function RemediationTab({
     if (passStatus !== "conditional") {
       return (
         <Card className="p-6 text-sm text-muted-foreground">
-          Remediation plans apply to applications with a <b>Conditional Pass</b> outcome. Current status: {passStatus ?? "not scored"}.
+          Remediation plans apply to applications with a <b>Conditional Pass</b> outcome. Current
+          status: {passStatus ?? "not scored"}.
         </Card>
       );
     }
-    return <OpenPlanForm onOpen={(d, s) => openPlan.mutate({ resubmission_date: d, summary: s })} loading={openPlan.isPending} />;
+    return (
+      <OpenPlanForm
+        onOpen={(d, s) => openPlan.mutate({ resubmission_date: d, summary: s })}
+        loading={openPlan.isPending}
+      />
+    );
   }
 
   const rem = remQ.data;
@@ -160,20 +205,35 @@ export function RemediationTab({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.cls}`}>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.cls}`}
+              >
                 <ClipboardCheck className="h-3.5 w-3.5" /> {meta.label}
               </span>
-              {overdue && <Badge variant="destructive"><AlertTriangle className="mr-1 h-3 w-3" />Overdue</Badge>}
+              {overdue && (
+                <Badge variant="destructive">
+                  <AlertTriangle className="mr-1 h-3 w-3" />
+                  Overdue
+                </Badge>
+              )}
             </div>
             <p className="mt-2 flex items-center gap-2 text-sm">
               <CalendarClock className="h-4 w-4 text-muted-foreground" />
               Resubmission deadline: <b>{new Date(rem.resubmission_date).toLocaleDateString()}</b>
-              {rem.status === "open" && <span className="text-xs text-muted-foreground">({daysLeft >= 0 ? `${daysLeft} days left` : `${-daysLeft} days overdue`})</span>}
+              {rem.status === "open" && (
+                <span className="text-xs text-muted-foreground">
+                  ({daysLeft >= 0 ? `${daysLeft} days left` : `${-daysLeft} days overdue`})
+                </span>
+              )}
             </p>
             {rem.reinspection_application_id && (
               <p className="mt-1 text-sm">
                 Follow-up inspection:{" "}
-                <Link to="/admin/accreditation/$id" params={{ id: rem.reinspection_application_id }} className="text-primary underline">
+                <Link
+                  to="/admin/accreditation/$id"
+                  params={{ id: rem.reinspection_application_id }}
+                  className="text-primary underline"
+                >
                   Open new round →
                 </Link>
               </p>
@@ -182,22 +242,41 @@ export function RemediationTab({
           <div className="flex flex-wrap gap-2">
             {isEditable && (
               <>
-                <Button size="sm" onClick={() => submitReinspection.mutate()} disabled={!allDone || submitReinspection.isPending}>
+                <Button
+                  size="sm"
+                  onClick={() => submitReinspection.mutate()}
+                  disabled={!allDone || submitReinspection.isPending}
+                >
                   <Send className="mr-1 h-4 w-4" />
                   Submit for re-inspection
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => { if (confirm("Cancel this remediation plan?")) updatePlan.mutate({ status: "cancelled" }); }}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (confirm("Cancel this remediation plan?"))
+                      updatePlan.mutate({ status: "cancelled" });
+                  }}
+                >
                   Cancel plan
                 </Button>
               </>
             )}
             {rem.status === "submitted" && (
-              <Button size="sm" variant="outline" onClick={() => updatePlan.mutate({ status: "closed" })}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => updatePlan.mutate({ status: "closed" })}
+              >
                 <CheckCircle2 className="mr-1 h-4 w-4" /> Mark closed
               </Button>
             )}
             {rem.status === "cancelled" && (
-              <Button size="sm" variant="outline" onClick={() => updatePlan.mutate({ status: "open" })}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => updatePlan.mutate({ status: "open" })}
+              >
                 <RotateCcw className="mr-1 h-4 w-4" /> Reopen
               </Button>
             )}
@@ -207,11 +286,15 @@ export function RemediationTab({
         <div className="mt-4">
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground">Checklist progress</p>
-            <p className="text-xs font-medium">{done}/{items.length} items complete</p>
+            <p className="text-xs font-medium">
+              {done}/{items.length} items complete
+            </p>
           </div>
           <Progress value={progress} className="mt-1" />
           {!allDone && isEditable && (
-            <p className="mt-2 text-xs text-muted-foreground">Complete every item before submitting for re-inspection.</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Complete every item before submitting for re-inspection.
+            </p>
           )}
         </div>
 
@@ -252,9 +335,13 @@ export function RemediationTab({
           </span>
         </div>
         {itemsQ.isLoading ? (
-          <div className="p-4"><Skeleton className="h-32 w-full" /></div>
+          <div className="p-4">
+            <Skeleton className="h-32 w-full" />
+          </div>
         ) : items.length === 0 ? (
-          <div className="p-6 text-sm text-muted-foreground">All criteria scored full marks — no items to remediate.</div>
+          <div className="p-6 text-sm text-muted-foreground">
+            All criteria scored full marks — no items to remediate.
+          </div>
         ) : (
           <Table>
             <TableHeader>
@@ -268,23 +355,43 @@ export function RemediationTab({
             </TableHeader>
             <TableBody>
               {items.map((it) => (
-                <TableRow key={it.id} className={it.is_done ? "bg-success-soft/40" : it.is_critical ? "bg-destructive-soft/30" : undefined}>
+                <TableRow
+                  key={it.id}
+                  className={
+                    it.is_done
+                      ? "bg-success-soft/40"
+                      : it.is_critical
+                        ? "bg-destructive-soft/30"
+                        : undefined
+                  }
+                >
                   <TableCell>
                     <Checkbox
                       checked={it.is_done}
                       disabled={!isEditable}
-                      onCheckedChange={(v) => updateItem.mutate({
-                        id: it.id,
-                        patch: { is_done: !!v, completed_at: v ? new Date().toISOString() : null },
-                      })}
+                      onCheckedChange={(v) =>
+                        updateItem.mutate({
+                          id: it.id,
+                          patch: {
+                            is_done: !!v,
+                            completed_at: v ? new Date().toISOString() : null,
+                          },
+                        })
+                      }
                     />
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{it.title}</span>
-                      {it.is_critical && <Badge variant="destructive" className="text-[10px]">Critical</Badge>}
+                      {it.is_critical && (
+                        <Badge variant="destructive" className="text-[10px]">
+                          Critical
+                        </Badge>
+                      )}
                     </div>
-                    {it.description && <p className="mt-0.5 text-xs text-muted-foreground">{it.description}</p>}
+                    {it.description && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">{it.description}</p>
+                    )}
                   </TableCell>
                   <TableCell className="text-right text-xs">
                     {it.original_score ?? 0} / {it.max_score ?? "—"}
@@ -296,7 +403,8 @@ export function RemediationTab({
                       disabled={!isEditable}
                       onBlur={(e) => {
                         const v = e.currentTarget.value || null;
-                        if (v !== it.action_required) updateItem.mutate({ id: it.id, patch: { action_required: v } });
+                        if (v !== it.action_required)
+                          updateItem.mutate({ id: it.id, patch: { action_required: v } });
                       }}
                     />
                   </TableCell>
@@ -307,7 +415,8 @@ export function RemediationTab({
                       disabled={!isEditable}
                       onBlur={(e) => {
                         const v = e.currentTarget.value || null;
-                        if (v !== it.evidence_note) updateItem.mutate({ id: it.id, patch: { evidence_note: v } });
+                        if (v !== it.evidence_note)
+                          updateItem.mutate({ id: it.id, patch: { evidence_note: v } });
                       }}
                     />
                   </TableCell>
@@ -321,7 +430,13 @@ export function RemediationTab({
   );
 }
 
-function OpenPlanForm({ onOpen, loading }: { onOpen: (date: string, summary: string | null) => void; loading: boolean }) {
+function OpenPlanForm({
+  onOpen,
+  loading,
+}: {
+  onOpen: (date: string, summary: string | null) => void;
+  loading: boolean;
+}) {
   const defaultDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
   const [date, setDate] = useState(defaultDate);
   const [summary, setSummary] = useState("");
@@ -329,8 +444,9 @@ function OpenPlanForm({ onOpen, loading }: { onOpen: (date: string, summary: str
     <Card className="p-6 shadow-soft">
       <h3 className="font-serif text-lg font-semibold">Open a remediation plan</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        This will auto-generate a checklist from every criterion that scored below full marks. Submitting the plan
-        creates a new inspection round (a new scorecard version) linked to this application.
+        This will auto-generate a checklist from every criterion that scored below full marks.
+        Submitting the plan creates a new inspection round (a new scorecard version) linked to this
+        application.
       </p>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <div>
@@ -339,7 +455,12 @@ function OpenPlanForm({ onOpen, loading }: { onOpen: (date: string, summary: str
         </div>
         <div>
           <Label>Plan summary (optional)</Label>
-          <Textarea rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="High-level remediation strategy…" />
+          <Textarea
+            rows={2}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            placeholder="High-level remediation strategy…"
+          />
         </div>
       </div>
       <div className="mt-4">

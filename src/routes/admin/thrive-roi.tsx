@@ -282,20 +282,25 @@ function ThriveRoiPage() {
     // Per-funder breakdown.
     const byFunder = new Map<
       string,
-      { name: string; students: Set<string>; invested: number; passed: number; attempted: number; outcomes: number }
+      {
+        name: string;
+        students: Set<string>;
+        invested: number;
+        passed: number;
+        attempted: number;
+        outcomes: number;
+      }
     >();
     for (const b of scoped) {
       const key = b.funder_id;
-      const row =
-        byFunder.get(key) ??
-        {
-          name: b.funders?.name ?? "Funder",
-          students: new Set<string>(),
-          invested: 0,
-          passed: 0,
-          attempted: 0,
-          outcomes: 0,
-        };
+      const row = byFunder.get(key) ?? {
+        name: b.funders?.name ?? "Funder",
+        students: new Set<string>(),
+        invested: 0,
+        passed: 0,
+        attempted: 0,
+        outcomes: 0,
+      };
       row.students.add(b.student_id);
       byFunder.set(key, row);
     }
@@ -353,7 +358,15 @@ function ThriveRoiPage() {
         costPerOutcome: r.outcomes > 0 ? r.invested / r.outcomes : 0,
       })),
     };
-  }, [bursaries.data, disbursements.data, programmes.data, assessments.data, nexus.data, year, funder]);
+  }, [
+    bursaries.data,
+    disbursements.data,
+    programmes.data,
+    assessments.data,
+    nexus.data,
+    year,
+    funder,
+  ]);
 
   const exportCsv = () => {
     const lines = [
@@ -372,7 +385,14 @@ function ThriveRoiPage() {
       ["Cost per credit passed (R)", String(Math.round(model.costPerCredit))],
       ["Cost per outcome (R)", String(Math.round(model.costPerOutcome))],
       [],
-      ["Funder", "Students", "Invested (R)", "Academic success (%)", "Outcomes", "Cost per outcome (R)"],
+      [
+        "Funder",
+        "Students",
+        "Invested (R)",
+        "Academic success (%)",
+        "Outcomes",
+        "Cost per outcome (R)",
+      ],
       ...model.funderRows.map((r) => [
         r.name,
         String(r.students),
@@ -493,7 +513,10 @@ function ThriveRoiPage() {
               <CardContent className="space-y-3 text-sm">
                 <Line label="Cost per funded student" value={money(model.costPerStudent)} />
                 <Line label="Cost per credit passed" value={money(model.costPerCredit)} />
-                <Line label="Cost per employment or venture outcome" value={money(model.costPerOutcome)} />
+                <Line
+                  label="Cost per employment or venture outcome"
+                  value={money(model.costPerOutcome)}
+                />
                 <Line label="Students engaging Nexus" value={`${model.engagedCount}`} />
               </CardContent>
             </Card>
@@ -505,7 +528,9 @@ function ThriveRoiPage() {
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <Line
-                  label={<Badge className="border-0 bg-primary/10 text-primary">Green — on track</Badge>}
+                  label={
+                    <Badge className="border-0 bg-primary/10 text-primary">Green — on track</Badge>
+                  }
                   value={`${model.riskBands["green"] ?? 0}`}
                 />
                 <Line

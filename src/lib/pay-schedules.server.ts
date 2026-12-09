@@ -8,27 +8,40 @@
  * merchant.
  */
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+import type { Database, TablesInsert } from "@/integrations/supabase/types";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 export type MerchantType =
-  | "accommodation" | "books" | "computers" | "canteen"
-  | "transport" | "data" | "stationery" | "other";
+  | "accommodation"
+  | "accommodation_provider"
+  | "university"
+  | "books"
+  | "computers"
+  | "canteen"
+  | "transport"
+  | "data"
+  | "stationery"
+  | "other";
 
 export type ScheduleInput = {
   studentId: string;
   merchantId: string;
   bursaryId: string | null;
   category: string;
-  startMonth: string;      // YYYY-MM-01
+  startMonth: string; // YYYY-MM-01
   months: number;
   monthlyAmount: number;
   escrowCondition: string | null;
   autoAuthorize: boolean;
-  releaseDay: number;      // day of month the instruction is raised
-  manualRelease: boolean;  // finance releases each month by hand instead of automatically
+  releaseDay: number; // day of month the instruction is raised
+  manualRelease: boolean; // finance releases each month by hand instead of automatically
   notes: string | null;
 };
-
 
 const zar = (n: number) =>
   `R ${Number(n ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -49,7 +62,9 @@ const releaseDate = (monthIso: string, day: number) => {
 
 const monthLabel = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-ZA", {
-    month: "long", year: "numeric", timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
   });
 
 async function requireOperator(ctx: Ctx) {
@@ -90,7 +105,11 @@ export async function saveMerchant(
   };
   const q = input.id
     ? ctx.supabase.from("pay_merchants").update(row).eq("id", input.id).select("id").single()
-    : ctx.supabase.from("pay_merchants").insert({ ...row, created_by: ctx.userId }).select("id").single();
+    : ctx.supabase
+        .from("pay_merchants")
+        .insert({ ...row, created_by: ctx.userId })
+        .select("id")
+        .single();
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return { id: data.id as string };
@@ -104,14 +123,22 @@ export async function createSchedule(ctx: Ctx, input: ScheduleInput) {
   if (!input.studentId) throw new Error("Choose a student.");
   if (!input.merchantId) throw new Error("Choose a registered merchant.");
   if (!(input.monthlyAmount > 0)) throw new Error("Enter a monthly amount greater than zero.");
-  if (!(input.months >= 1 && input.months <= 24)) throw new Error("Choose between 1 and 24 months.");
+  if (!(input.months >= 1 && input.months <= 24))
+    throw new Error("Choose between 1 and 24 months.");
 
-  let { data: wallet, error } = await ctx.supabase
-    .from("pay_wallets").select("id").eq("student_id", input.studentId).maybeSingle();
+  const { data: walletData, error } = await ctx.supabase
+    .from("pay_wallets")
+    .select("id")
+    .eq("student_id", input.studentId)
+    .maybeSingle();
+  let wallet = walletData;
   if (error) throw new Error(error.message);
   if (!wallet) {
     const created = await ctx.supabase
-      .from("pay_wallets").insert({ student_id: input.studentId }).select("id").single();
+      .from("pay_wallets")
+      .insert({ student_id: input.studentId })
+      .select("id")
+      .single();
     if (created.error) throw new Error(created.error.message);
     wallet = created.data;
   }
@@ -119,23 +146,27 @@ export async function createSchedule(ctx: Ctx, input: ScheduleInput) {
   const start = `${input.startMonth.slice(0, 7)}-01`;
   const total = Number((input.monthlyAmount * input.months).toFixed(2));
 
-  const ins = await ctx.supabase.from("pay_schedules").insert({
-    wallet_id: wallet.id,
-    student_id: input.studentId,
-    merchant_id: input.merchantId,
-    bursary_id: input.bursaryId,
-    category: input.category,
-    academic_year: Number(start.slice(0, 4)),
-    start_month: start,
-    months: input.months,
-    monthly_amount: input.monthlyAmount,
-    total_amount: total,
-    escrow_condition: input.escrowCondition,
-    auto_authorize: input.autoAuthorize,
-    manual_release: input.manualRelease,
-    notes: input.notes,
-    created_by: ctx.userId,
-  }).select("id").single();
+  const ins = await ctx.supabase
+    .from("pay_schedules")
+    .insert({
+      wallet_id: wallet.id,
+      student_id: input.studentId,
+      merchant_id: input.merchantId,
+      bursary_id: input.bursaryId,
+      category: input.category,
+      academic_year: Number(start.slice(0, 4)),
+      start_month: start,
+      months: input.months,
+      monthly_amount: input.monthlyAmount,
+      total_amount: total,
+      escrow_condition: input.escrowCondition,
+      auto_authorize: input.autoAuthorize,
+      manual_release: input.manualRelease,
+      notes: input.notes,
+      created_by: ctx.userId,
+    })
+    .select("id")
+    .single();
 
   if (ins.error) throw new Error(ins.error.message);
 
@@ -160,10 +191,18 @@ export async function createSchedule(ctx: Ctx, input: ScheduleInput) {
 
   // Tell the student and the merchant the year is scheduled.
   const [{ data: student }, { data: merchant }] = await Promise.all([
-    ctx.supabase.from("students").select("user_id, first_name, last_name").eq("id", input.studentId).maybeSingle(),
-    ctx.supabase.from("pay_merchants").select("name, owner_user_id").eq("id", input.merchantId).maybeSingle(),
+    ctx.supabase
+      .from("students")
+      .select("user_id, first_name, last_name")
+      .eq("id", input.studentId)
+      .maybeSingle(),
+    ctx.supabase
+      .from("pay_merchants")
+      .select("name, owner_user_id")
+      .eq("id", input.merchantId)
+      .maybeSingle(),
   ]);
-  const notes: any[] = [];
+  const notes: TablesInsert<"notifications">[] = [];
   if (student?.user_id) {
     notes.push({
       user_id: student.user_id,
@@ -187,7 +226,7 @@ export async function createSchedule(ctx: Ctx, input: ScheduleInput) {
   if (notes.length) {
     // Notifications are insert-only for the service role; the user-scoped client is denied.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error: noteErr } = await (supabaseAdmin as any).from("notifications").insert(notes);
+    const { error: noteErr } = await supabaseAdmin.from("notifications").insert(notes);
     if (noteErr) console.error("pay schedule notification failed", noteErr.message);
   }
 
@@ -195,17 +234,28 @@ export async function createSchedule(ctx: Ctx, input: ScheduleInput) {
 }
 
 /** Pause, resume or cancel a schedule. Remaining lines follow the schedule. */
-export async function setScheduleStatus(ctx: Ctx, scheduleId: string, status: "active" | "paused" | "cancelled") {
+export async function setScheduleStatus(
+  ctx: Ctx,
+  scheduleId: string,
+  status: "active" | "paused" | "cancelled",
+) {
   await requireOperator(ctx);
-  const { error } = await ctx.supabase.from("pay_schedules").update({ status }).eq("id", scheduleId);
+  const { error } = await ctx.supabase
+    .from("pay_schedules")
+    .update({ status })
+    .eq("id", scheduleId);
   if (error) throw new Error(error.message);
   if (status === "cancelled") {
-    await ctx.supabase.from("pay_schedule_items")
+    await ctx.supabase
+      .from("pay_schedule_items")
       .update({ status: "skipped", note: "Schedule cancelled" })
-      .eq("schedule_id", scheduleId).eq("status", "scheduled");
+      .eq("schedule_id", scheduleId)
+      .eq("status", "scheduled");
   }
   await ctx.supabase.from("pay_events").insert({
-    actor_id: ctx.userId, action: `schedule_${status}`, detail: { scheduleId },
+    actor_id: ctx.userId,
+    action: `schedule_${status}`,
+    detail: { scheduleId },
   });
   return { ok: true };
 }
@@ -213,9 +263,15 @@ export async function setScheduleStatus(ctx: Ctx, scheduleId: string, status: "a
 /** Skip a single month without touching the rest of the year. */
 export async function skipScheduleItem(ctx: Ctx, itemId: string, note: string) {
   await requireOperator(ctx);
-  const { error } = await ctx.supabase.from("pay_schedule_items")
-    .update({ status: "skipped", note: note || "Skipped by finance", processed_at: new Date().toISOString() })
-    .eq("id", itemId).eq("status", "scheduled");
+  const { error } = await ctx.supabase
+    .from("pay_schedule_items")
+    .update({
+      status: "skipped",
+      note: note || "Skipped by finance",
+      processed_at: new Date().toISOString(),
+    })
+    .eq("id", itemId)
+    .eq("status", "scheduled");
   if (error) throw new Error(error.message);
   return { ok: true };
 }
@@ -224,7 +280,8 @@ export async function skipScheduleItem(ctx: Ctx, itemId: string, note: string) {
 export async function releaseScheduleMonth(ctx: Ctx, itemId: string) {
   await requireOperator(ctx);
   const result = await processScheduleItems(ctx.supabase, { itemId, actorId: ctx.userId });
-  if (result.processed === 0) throw new Error(result.errors[0] ?? "This month could not be released.");
+  if (result.processed === 0)
+    throw new Error(result.errors[0] ?? "This month could not be released.");
   return result;
 }
 
@@ -243,7 +300,7 @@ export type ReleaseRunResult = {
  * Runs from the monthly cron, or for one line when finance releases early.
  */
 export async function processScheduleItems(
-  db: any,
+  db: SupabaseClient<Database>,
   opts: { itemId?: string; today?: string; limit?: number; actorId?: string | null } = {},
 ): Promise<ReleaseRunResult> {
   const today = opts.today ?? new Date().toISOString().slice(0, 10);
@@ -262,7 +319,7 @@ export async function processScheduleItems(
 
   const { data: items, error } = await query;
   if (error) throw new Error(error.message);
-  const rows = (items ?? []) as any[];
+  const rows = items ?? [];
 
   for (const item of rows) {
     const schedule = item.pay_schedules;
@@ -274,46 +331,59 @@ export async function processScheduleItems(
     const student = schedule.students;
 
     try {
-      const alloc = await db.from("pay_allocations").insert({
-        wallet_id: schedule.wallet_id,
-        bursary_id: schedule.bursary_id,
-        category: schedule.category,
-        period_month: item.period_month,
-        amount: item.amount,
-        merchant_id: schedule.merchant_id,
-        schedule_item_id: item.id,
-        notes: `Scheduled payment — ${monthLabel(item.period_month)}`,
-        created_by: opts.actorId ?? schedule.created_by ?? null,
-      }).select("id").single();
+      const alloc = await db
+        .from("pay_allocations")
+        .insert({
+          wallet_id: schedule.wallet_id,
+          bursary_id: schedule.bursary_id,
+          category: schedule.category,
+          period_month: item.period_month,
+          amount: item.amount,
+          merchant_id: schedule.merchant_id,
+          schedule_item_id: item.id,
+          notes: `Scheduled payment — ${monthLabel(item.period_month)}`,
+          created_by: opts.actorId ?? schedule.created_by ?? null,
+        })
+        .select("id")
+        .single();
       if (alloc.error) throw new Error(alloc.error.message);
 
       const status = schedule.auto_authorize
-        ? (schedule.escrow_condition ? "held_in_escrow" : "authorized")
+        ? schedule.escrow_condition
+          ? "held_in_escrow"
+          : "authorized"
         : "awaiting_student";
 
-      const auth = await db.from("pay_authorizations").insert({
-        wallet_id: schedule.wallet_id,
-        student_id: schedule.student_id,
-        accommodation_id: merchant?.accommodation_id ?? null,
-        merchant_id: schedule.merchant_id,
-        schedule_item_id: item.id,
-        amount: item.amount,
-        category: schedule.category,
-        period_month: item.period_month,
-        escrow_condition: schedule.escrow_condition,
-        notes: `Monthly release from the ${schedule.academic_year} payment plan`,
-        created_by: opts.actorId ?? schedule.created_by ?? null,
-        status,
-        authorized_at: status === "awaiting_student" ? null : new Date().toISOString(),
-      }).select("id, reference").single();
+      const auth = await db
+        .from("pay_authorizations")
+        .insert({
+          wallet_id: schedule.wallet_id,
+          student_id: schedule.student_id,
+          accommodation_id: merchant?.accommodation_id ?? null,
+          merchant_id: schedule.merchant_id,
+          schedule_item_id: item.id,
+          amount: item.amount,
+          category: schedule.category,
+          period_month: item.period_month,
+          escrow_condition: schedule.escrow_condition,
+          notes: `Monthly release from the ${schedule.academic_year} payment plan`,
+          created_by: opts.actorId ?? schedule.created_by ?? null,
+          status,
+          authorized_at: status === "awaiting_student" ? null : new Date().toISOString(),
+        })
+        .select("id, reference")
+        .single();
       if (auth.error) throw new Error(auth.error.message);
 
-      const upd = await db.from("pay_schedule_items").update({
-        status: status === "awaiting_student" ? "released_to_student" : "authorized",
-        allocation_id: alloc.data.id,
-        authorization_id: auth.data.id,
-        processed_at: new Date().toISOString(),
-      }).eq("id", item.id);
+      const upd = await db
+        .from("pay_schedule_items")
+        .update({
+          status: status === "awaiting_student" ? "released_to_student" : "authorized",
+          allocation_id: alloc.data.id,
+          authorization_id: auth.data.id,
+          processed_at: new Date().toISOString(),
+        })
+        .eq("id", item.id);
       if (upd.error) throw new Error(upd.error.message);
 
       await db.from("pay_events").insert({
@@ -326,7 +396,10 @@ export async function processScheduleItems(
 
       // The instruction is raised either way, but the money stays in escrow until the landlord is ready.
       const { landlordPayoutBlockers } = await import("@/lib/landlord-payout.server");
-      const blockers = await landlordPayoutBlockers(merchant?.accommodation_id ?? null, schedule.merchant_id);
+      const blockers = await landlordPayoutBlockers(
+        merchant?.accommodation_id ?? null,
+        schedule.merchant_id,
+      );
       if (blockers.length) {
         await db.from("pay_events").insert({
           authorization_id: auth.data.id,
@@ -339,7 +412,8 @@ export async function processScheduleItems(
 
       // Notify the student and the merchant on the channels each chose.
       const { notifyPayEvent } = await import("@/lib/pay-notify.server");
-      const studentName = `${student?.first_name ?? ""} ${student?.last_name ?? ""}`.trim() || "A student";
+      const studentName =
+        `${student?.first_name ?? ""} ${student?.last_name ?? ""}`.trim() || "A student";
       const vars = {
         student_name: studentName,
         merchant_name: merchant?.name ?? schedule.category,
@@ -352,8 +426,12 @@ export async function processScheduleItems(
 
       if (student?.user_id) {
         let contact: { email: string | null; phone: string | null } = { email: null, phone: null };
-        const prof = await db.from("profiles").select("email, phone").eq("id", student.user_id).maybeSingle();
-        if (prof.data) contact = prof.data as any;
+        const prof = await db
+          .from("profiles")
+          .select("email, phone")
+          .eq("id", student.user_id)
+          .maybeSingle();
+        if (prof.data) contact = prof.data;
         notified += await notifyPayEvent(
           db,
           "pay_schedule_month_due",

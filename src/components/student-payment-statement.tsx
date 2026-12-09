@@ -4,16 +4,27 @@ import { Download, Loader2, Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { saveSheet } from "@/lib/workbook-download";
 import { getMyPaymentStatement } from "@/lib/pay-payments.functions";
 
-const zar = (v: number) => `R ${Number(v ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const zar = (v: number) =>
+  `R ${Number(v ?? 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** A student's own proof of payment: what was paid, what was deducted and when it settled. */
 export function StudentPaymentStatement() {
   const load = useServerFn(getMyPaymentStatement);
-  const q = useQuery({ queryKey: ["my-payment-statement"], queryFn: () => load({ data: undefined as never }) });
+  const q = useQuery({
+    queryKey: ["my-payment-statement"],
+    queryFn: () => load({ data: undefined as never }),
+  });
 
   const lines = q.data?.lines ?? [];
   const totals = q.data?.totals;
@@ -23,7 +34,18 @@ export function StudentPaymentStatement() {
       ["Grow-Link Pay — proof of payment statement"],
       ["Generated", new Date().toLocaleString("en-ZA")],
       [],
-      ["Date", "Funder", "Category", "Period", "Gross", "Fee", "Net paid to me", "Status", "Settlement", "Reference"],
+      [
+        "Date",
+        "Funder",
+        "Category",
+        "Period",
+        "Gross",
+        "Fee",
+        "Net paid to me",
+        "Status",
+        "Settlement",
+        "Reference",
+      ],
       ...lines.map((l) => [
         new Date(l.date).toLocaleDateString("en-ZA"),
         l.funder ?? "",
@@ -42,7 +64,12 @@ export function StudentPaymentStatement() {
       ["Payment history"],
       ["Reference", "When", "Step", "Detail"],
       ...lines.flatMap((l) =>
-        l.history.map((h) => [l.reference ?? "", new Date(h.at).toLocaleString("en-ZA"), h.action, h.detail ?? ""]),
+        l.history.map((h) => [
+          l.reference ?? "",
+          new Date(h.at).toLocaleString("en-ZA"),
+          h.action,
+          h.detail ?? "",
+        ]),
       ),
     ];
     saveSheet(rows, "my-grow-link-pay-statement.xlsx", "Statement");
@@ -56,7 +83,8 @@ export function StudentPaymentStatement() {
             <Receipt className="h-4 w-4" /> Proof of payment
           </CardTitle>
           <CardDescription>
-            Every allowance paid to you, what was deducted and when the bank settled it. Download it as an Excel file for your funder or landlord.
+            Every allowance paid to you, what was deducted and when the bank settled it. Download it
+            as an Excel file for your funder or landlord.
           </CardDescription>
         </div>
         <Button variant="outline" size="sm" onClick={download} disabled={lines.length === 0}>
@@ -65,10 +93,13 @@ export function StudentPaymentStatement() {
       </CardHeader>
       <CardContent className="p-0">
         {q.isLoading ? (
-          <div className="flex justify-center p-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
         ) : lines.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            No payments have been released to you yet. They appear here as soon as your funder releases one.
+            No payments have been released to you yet. They appear here as soon as your funder
+            releases one.
           </div>
         ) : (
           <>
@@ -89,12 +120,16 @@ export function StudentPaymentStatement() {
                   <TableRow key={l.id}>
                     <TableCell>{new Date(l.date).toLocaleDateString()}</TableCell>
                     <TableCell>{l.funder ?? "—"}</TableCell>
-                    <TableCell className="capitalize">{l.category} · {l.periodMonth ?? "—"}</TableCell>
+                    <TableCell className="capitalize">
+                      {l.category} · {l.periodMonth ?? "—"}
+                    </TableCell>
                     <TableCell className="text-right">{zar(l.gross)}</TableCell>
                     <TableCell className="text-right">{zar(l.fee)}</TableCell>
                     <TableCell className="text-right font-medium">{zar(l.net)}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="capitalize">{l.settlementStatus.replace(/_/g, " ")}</Badge>
+                      <Badge variant="outline" className="capitalize">
+                        {l.settlementStatus.replace(/_/g, " ")}
+                      </Badge>
                     </TableCell>
                   </TableRow>
                 ))}

@@ -9,16 +9,22 @@ export const getStudentLoadOptions = createServerFn({ method: "POST" })
   .handler(async ({ context }): Promise<LoadOptions> => {
     const ctx = await authenticateSessionContext(context);
     const { loadStudentLoadOptions } = await import("@/lib/pay-student-load.server");
-    return loadStudentLoadOptions(ctx as any);
+    return loadStudentLoadOptions(ctx);
   });
 
 export const getFundedProfiles = createServerFn({ method: "POST" })
   .middleware([carrySessionToken])
-  .inputValidator((data: { universityId?: string | null; funderId?: string | null; academicYear?: number | null }) => data ?? {})
+  .inputValidator(
+    (data: {
+      universityId?: string | null;
+      funderId?: string | null;
+      academicYear?: number | null;
+    }) => data ?? {},
+  )
   .handler(async ({ data, context }): Promise<FundedProfileRow[]> => {
     const ctx = await authenticateSessionContext(context);
     const { loadFundedProfiles } = await import("@/lib/pay-student-load.server");
-    return loadFundedProfiles(ctx as any, data ?? {});
+    return loadFundedProfiles(ctx, data ?? {});
   });
 
 export const suspendStudentFunding = createServerFn({ method: "POST" })
@@ -27,7 +33,7 @@ export const suspendStudentFunding = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = await authenticateSessionContext(context);
     const { suspendFundedStudent } = await import("@/lib/pay-student-load.server");
-    return suspendFundedStudent(ctx as any, data);
+    return suspendFundedStudent(ctx, data);
   });
 
 export const reinstateStudentFunding = createServerFn({ method: "POST" })
@@ -36,7 +42,7 @@ export const reinstateStudentFunding = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = await authenticateSessionContext(context);
     const { reinstateFundedStudent } = await import("@/lib/pay-student-load.server");
-    return reinstateFundedStudent(ctx as any, data);
+    return reinstateFundedStudent(ctx, data);
   });
 
 export const removeStudentFunding = createServerFn({ method: "POST" })
@@ -45,16 +51,20 @@ export const removeStudentFunding = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = await authenticateSessionContext(context);
     const { removeFundedStudent } = await import("@/lib/pay-student-load.server");
-    return removeFundedStudent(ctx as any, data);
+    return removeFundedStudent(ctx, data);
   });
 
 export const linkFundedStudentsPortal = createServerFn({ method: "POST" })
   .middleware([carrySessionToken])
   .inputValidator(
-    (data: { universityId?: string | null; funderId?: string | null; academicYear?: number | null }) => data ?? {},
+    (data: {
+      universityId?: string | null;
+      funderId?: string | null;
+      academicYear?: number | null;
+    }) => data ?? {},
   )
   .handler(async ({ data, context }) => {
     const ctx = await authenticateSessionContext(context);
     const { linkFundedStudentsToPortal } = await import("@/lib/pay-student-load.server");
-    return linkFundedStudentsToPortal(ctx as any, data ?? {});
+    return linkFundedStudentsToPortal(ctx, data ?? {});
   });

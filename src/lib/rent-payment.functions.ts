@@ -24,7 +24,9 @@ export const createRentCheckout = createServerFn({ method: "POST" })
 
     const { data: invoice, error } = await supabase
       .from("invoices")
-      .select("id, student_id, accommodation_id, reference, period_month, amount, amount_paid, status")
+      .select(
+        "id, student_id, accommodation_id, reference, period_month, amount, amount_paid, status",
+      )
       .eq("id", data.invoiceId)
       .maybeSingle();
     if (error) throw new Error(error.message);

@@ -21,9 +21,23 @@ type Row = {
   owner_university: { name: string | null; short_code: string | null } | null;
 };
 
-type Profile = { id: string; full_name: string | null; email: string | null; phone: string | null; organization_name: string | null };
+type Profile = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  organization_name: string | null;
+};
 
-function Line({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string }) {
+function Line({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+}) {
   return (
     <div className="flex items-start gap-2 text-sm">
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -72,9 +86,10 @@ export function BuildingProviderDetails({ accIds }: { accIds: string[] }) {
       {rows.map((b) => {
         const owner = profiles.find((p) => p.id === b.owner_user_id) ?? null;
         // University-owned residences: the university's Student Housing unit is the landlord.
-        const providerName = b.ownership === "university"
-          ? `${b.owner_university?.short_code || b.owner_university?.name || "University"} Student Housing`
-          : b.owner_company || owner?.organization_name || owner?.full_name || "Not linked yet";
+        const providerName =
+          b.ownership === "university"
+            ? `${b.owner_university?.short_code || b.owner_university?.name || "University"} Student Housing`
+            : b.owner_company || owner?.organization_name || owner?.full_name || "Not linked yet";
         const uni = b.campus?.university?.name;
         return (
           <Card key={b.id}>
@@ -96,7 +111,10 @@ export function BuildingProviderDetails({ accIds }: { accIds: string[] }) {
                     {[b.campus?.name, uni].filter(Boolean).join(" · ") || "No campus linked"}
                   </CardDescription>
                 </div>
-                <Badge variant={b.accreditation_status === "accredited" ? "default" : "secondary"} className="capitalize">
+                <Badge
+                  variant={b.accreditation_status === "accredited" ? "default" : "secondary"}
+                  className="capitalize"
+                >
                   {String(b.accreditation_status).replace(/_/g, " ")}
                 </Badge>
               </div>
@@ -107,13 +125,29 @@ export function BuildingProviderDetails({ accIds }: { accIds: string[] }) {
                 icon={ShieldCheck}
                 label="Rooms / accreditation expiry"
                 value={`${b.total_rooms ?? "—"} rooms · ${
-                  b.accreditation_expires_on ? new Date(b.accreditation_expires_on).toLocaleDateString("en-ZA") : "no expiry"
+                  b.accreditation_expires_on
+                    ? new Date(b.accreditation_expires_on).toLocaleDateString("en-ZA")
+                    : "no expiry"
                 }`}
               />
-              <Line icon={User} label={b.ownership === "university" ? "Landlord (university-owned)" : "Landlord"} value={providerName} />
-              <Line icon={Mail} label="Contact email" value={b.contact_email || owner?.email || "—"} />
-              <Line icon={Phone} label="Contact phone" value={b.contact_phone || owner?.phone || "—"} />
-              {owner?.full_name ? <Line icon={User} label="Account holder" value={owner.full_name} /> : null}
+              <Line
+                icon={User}
+                label={b.ownership === "university" ? "Landlord (university-owned)" : "Landlord"}
+                value={providerName}
+              />
+              <Line
+                icon={Mail}
+                label="Contact email"
+                value={b.contact_email || owner?.email || "—"}
+              />
+              <Line
+                icon={Phone}
+                label="Contact phone"
+                value={b.contact_phone || owner?.phone || "—"}
+              />
+              {owner?.full_name ? (
+                <Line icon={User} label="Account holder" value={owner.full_name} />
+              ) : null}
             </CardContent>
           </Card>
         );

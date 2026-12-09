@@ -11,14 +11,16 @@ import {
 export type { CreateInviteInput };
 
 type RoleChecker = {
-  rpc: (fn: "has_role", args: { _user_id: string; _role: "super_admin" }) => PromiseLike<{ data: unknown }>;
+  rpc: (
+    fn: "has_role",
+    args: { _user_id: string; _role: "super_admin" },
+  ) => PromiseLike<{ data: unknown }>;
 };
 
 async function assertSuperAdmin(supabase: RoleChecker, userId: string) {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
   if (!data) throw new Error("Only super admins can manage admin invitations.");
 }
-
 
 /**
  * Creates (or refreshes) an admin invitation and returns a one-time signup link.

@@ -6,12 +6,21 @@
  * payment to a registered accommodation merchant, which produces a payment
  * instruction the university then releases.
  */
-import { createHash, randomBytes, randomInt } from "crypto";
+import { randomBytes, randomInt } from "crypto";
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
+import { hashPayOtp, hashPayPin, verifyPayOtp, verifyPayPin } from "@/lib/pay-auth-crypto.server";
 
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+type Ctx = AuthenticatedSessionContext;
 
 export type PayCategory =
-  | "accommodation" | "meals" | "transport" | "books" | "data" | "stipend" | "emergency";
+  | "accommodation"
+  | "meals"
+  | "transport"
+  | "books"
+  | "data"
+  | "stipend"
+  | "emergency";
 
 export type WalletSummary = {
   walletId: string;
@@ -24,8 +33,26 @@ export type WalletSummary = {
   authorizedThisMonth: number;
 };
 
-const hashPin = (pin: string, salt: string) =>
-  createHash("sha256").update(`${salt}:${pin}`).digest("hex");
+async function consumePayAuthAttempt(ctx: Ctx, bucket: string, maxAttempts: number): Promise<void> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("consume_pay_authorization_attempt", {
+    _actor_user_id: ctx.userId,
+    _bucket: bucket,
+    _max_attempts: maxAttempts,
+    _window_seconds: 900,
+  });
+  if (error) {
+    console.error("[Grow-Link Pay] Could not enforce authorization attempt limit.", error);
+    throw new Error("Payment verification is temporarily unavailable. Please try again later.");
+  }
+  if (!data) throw new Error("Too many payment verification attempts. Please wait 15 minutes.");
+}
+
+function paymentOtpSecret(): string {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) throw new Error("Payment OTP signing secret is not configured.");
+  return secret;
+}
 
 async function requireStudent(ctx: Ctx) {
   const { data, error } = await ctx.supabase
@@ -35,12 +62,17 @@ async function requireStudent(ctx: Ctx) {
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error("No student record is linked to this account yet.");
-  return data as { id: string; first_name: string; last_name: string };
+  return data;
 }
 
 async function logEvent(
   ctx: Ctx,
-  row: { authorizationId?: string | null; walletId?: string | null; action: string; detail?: Record<string, unknown> },
+  row: {
+    authorizationId?: string | null;
+    walletId?: string | null;
+    action: string;
+    detail?: Json;
+  },
 ) {
   await ctx.supabase.from("pay_events").insert({
     authorization_id: row.authorizationId ?? null,
@@ -55,11 +87,12 @@ async function logEvent(
 export async function loadWallet(ctx: Ctx): Promise<WalletSummary> {
   const student = await requireStudent(ctx);
 
-  let { data: wallet, error } = await ctx.supabase
+  const { data: walletData, error } = await ctx.supabase
     .from("pay_wallets")
     .select("*")
     .eq("student_id", student.id)
     .maybeSingle();
+  let wallet = walletData;
   if (error) throw new Error(error.message);
 
   if (!wallet) {
@@ -73,12 +106,18 @@ export async function loadWallet(ctx: Ctx): Promise<WalletSummary> {
   }
 
   const [{ data: allocations }, { data: auths }] = await Promise.all([
-    ctx.supabase.from("pay_allocations").select("category, amount, status").eq("wallet_id", wallet.id),
-    ctx.supabase.from("pay_authorizations").select("category, amount, status, created_at").eq("wallet_id", wallet.id),
+    ctx.supabase
+      .from("pay_allocations")
+      .select("category, amount, status")
+      .eq("wallet_id", wallet.id),
+    ctx.supabase
+      .from("pay_authorizations")
+      .select("category, amount, status, created_at")
+      .eq("wallet_id", wallet.id),
   ]);
 
   const balances: Record<string, number> = {};
-  for (const row of (allocations ?? []) as any[]) {
+  for (const row of allocations ?? []) {
     if (row.status !== "available") continue;
     balances[row.category] = (balances[row.category] ?? 0) + Number(row.amount);
   }
@@ -86,7 +125,7 @@ export async function loadWallet(ctx: Ctx): Promise<WalletSummary> {
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
   let authorizedThisMonth = 0;
-  for (const row of (auths ?? []) as any[]) {
+  for (const row of auths ?? []) {
     if (!["authorized", "held_in_escrow", "released"].includes(row.status)) continue;
     balances[row.category] = (balances[row.category] ?? 0) - Number(row.amount);
     if (new Date(row.created_at) >= monthStart) authorizedThisMonth += Number(row.amount);
@@ -109,12 +148,19 @@ export async function setWalletPin(ctx: Ctx, input: { studentId: string; pin: st
   await requirePayStaff(ctx);
   if (!/^\d{4,6}$/.test(input.pin)) throw new Error("The PIN must be 4 to 6 digits.");
 
-  let { data: wallet, error } = await ctx.supabase
-    .from("pay_wallets").select("id").eq("student_id", input.studentId).maybeSingle();
+  const { data: walletData, error } = await ctx.supabase
+    .from("pay_wallets")
+    .select("id")
+    .eq("student_id", input.studentId)
+    .maybeSingle();
+  let wallet = walletData;
   if (error) throw new Error(error.message);
   if (!wallet) {
     const created = await ctx.supabase
-      .from("pay_wallets").insert({ student_id: input.studentId }).select("id").single();
+      .from("pay_wallets")
+      .insert({ student_id: input.studentId })
+      .select("id")
+      .single();
     if (created.error) throw new Error(created.error.message);
     wallet = created.data;
   }
@@ -122,30 +168,46 @@ export async function setWalletPin(ctx: Ctx, input: { studentId: string; pin: st
   const salt = randomBytes(12).toString("hex");
   const upd = await ctx.supabase
     .from("pay_wallets")
-    .update({ pin_salt: salt, pin_hash: hashPin(input.pin, salt) })
+    .update({ pin_salt: salt, pin_hash: await hashPayPin(input.pin, salt) })
     .eq("id", wallet.id);
   if (upd.error) throw new Error(upd.error.message);
-  await logEvent(ctx, { walletId: wallet.id, action: "pin_set_by_staff", detail: { studentId: input.studentId } });
+  await logEvent(ctx, {
+    walletId: wallet.id,
+    action: "pin_set_by_staff",
+    detail: { studentId: input.studentId },
+  });
   return { ok: true };
 }
 
 /** Staff set the monthly spending limit on a student's wallet. */
-export async function setWalletMonthlyLimit(ctx: Ctx, input: { studentId: string; monthlyLimit: number }) {
+export async function setWalletMonthlyLimit(
+  ctx: Ctx,
+  input: { studentId: string; monthlyLimit: number },
+) {
   await requirePayStaff(ctx);
   if (!(input.monthlyLimit >= 0)) throw new Error("Enter a spending limit of zero or more.");
 
-  let { data: wallet, error } = await ctx.supabase
-    .from("pay_wallets").select("id").eq("student_id", input.studentId).maybeSingle();
+  const { data: walletData, error } = await ctx.supabase
+    .from("pay_wallets")
+    .select("id")
+    .eq("student_id", input.studentId)
+    .maybeSingle();
+  let wallet = walletData;
   if (error) throw new Error(error.message);
   if (!wallet) {
     const created = await ctx.supabase
-      .from("pay_wallets").insert({ student_id: input.studentId }).select("id").single();
+      .from("pay_wallets")
+      .insert({ student_id: input.studentId })
+      .select("id")
+      .single();
     if (created.error) throw new Error(created.error.message);
     wallet = created.data;
   }
 
   const upd = await ctx.supabase
-    .from("pay_wallets").update({ monthly_limit: input.monthlyLimit }).eq("id", wallet.id);
+    .from("pay_wallets")
+    .update({ monthly_limit: input.monthlyLimit })
+    .eq("id", wallet.id);
   if (upd.error) throw new Error(upd.error.message);
   await logEvent(ctx, {
     walletId: wallet.id,
@@ -176,7 +238,8 @@ export async function createAuthorization(
   },
 ) {
   const wallet = await loadWallet(ctx);
-  if (wallet.status !== "active") throw new Error("This wallet is not active. Contact your bursary office.");
+  if (wallet.status !== "active")
+    throw new Error("This wallet is not active. Contact your bursary office.");
   if (!(input.amount > 0)) throw new Error("Enter an amount greater than zero.");
 
   const available = wallet.balances[input.category] ?? 0;
@@ -218,20 +281,31 @@ export async function createAuthorization(
 /** Issue a one-time code the student must enter to approve the payment. */
 export async function issueOneTimeCode(ctx: Ctx, authorizationId: string) {
   const wallet = await loadWallet(ctx);
-  const code = String(randomInt(100000, 999999));
-  const expires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-  // Codes are written by the server only (the student's own access may never set one) — scoped to the
-  // caller's own wallet and to a payment still waiting for their approval.
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: updated, error } = await (supabaseAdmin as any)
+  const { data: authorization, error: authorizationError } = await ctx.supabase
     .from("pay_authorizations")
-    .update({ otp_code: code, otp_expires_at: expires })
+    .select("id")
     .eq("id", authorizationId)
     .eq("wallet_id", wallet.walletId)
     .eq("status", "awaiting_student")
-    .select("id");
+    .maybeSingle();
+  if (authorizationError) throw new Error(authorizationError.message);
+  if (!authorization) throw new Error("This payment is not waiting for your approval.");
+
+  await consumePayAuthAttempt(ctx, `otp-request-wallet:${wallet.walletId}`, 3);
+  await consumePayAuthAttempt(ctx, `otp-request-authorization:${authorizationId}`, 3);
+
+  const code = String(randomInt(100000, 999999));
+  const expires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.from("pay_authorization_otp_codes").upsert(
+    {
+      authorization_id: authorization.id,
+      code_hash: hashPayOtp(authorization.id, code, paymentOtpSecret()),
+      expires_at: expires,
+    },
+    { onConflict: "authorization_id" },
+  );
   if (error) throw new Error(error.message);
-  if (!updated?.length) throw new Error("This payment is not waiting for your approval.");
   await logEvent(ctx, { authorizationId, walletId: wallet.walletId, action: "otp_issued" });
   // Delivered in-app for now; SMS/e-mail delivery reuses the notification service.
   return { code, expiresAt: expires };
@@ -244,40 +318,98 @@ export async function approveAuthorization(
 ) {
   const student = await requireStudent(ctx);
   const { data: wallet, error: wErr } = await ctx.supabase
-    .from("pay_wallets").select("*").eq("student_id", student.id).maybeSingle();
+    .from("pay_wallets")
+    .select("id, pin_hash, pin_salt")
+    .eq("student_id", student.id)
+    .maybeSingle();
   if (wErr) throw new Error(wErr.message);
   if (!wallet) throw new Error("No wallet found.");
   if (!wallet.pin_hash || !wallet.pin_salt) throw new Error("Set your payment PIN first.");
-  if (hashPin(input.pin, wallet.pin_salt) !== wallet.pin_hash) {
-    await logEvent(ctx, { authorizationId: input.authorizationId, walletId: wallet.id, action: "pin_failed" });
-    throw new Error("That PIN is incorrect.");
-  }
 
   const { data: auth, error } = await ctx.supabase
     .from("pay_authorizations")
-    .select("*")
+    .select("id, reference, status, escrow_condition, amount")
     .eq("id", input.authorizationId)
     .eq("wallet_id", wallet.id)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!auth) throw new Error("Payment request not found.");
-  if (auth.status !== "awaiting_student") throw new Error("This payment has already been actioned.");
-  if (!auth.otp_code || auth.otp_code !== input.code) throw new Error("That one-time code is incorrect.");
-  if (!auth.otp_expires_at || new Date(auth.otp_expires_at) < new Date()) {
+  if (auth.status !== "awaiting_student")
+    throw new Error("This payment has already been actioned.");
+
+  await consumePayAuthAttempt(ctx, `approval-wallet:${wallet.id}`, 5);
+  await consumePayAuthAttempt(ctx, `approval-authorization:${auth.id}`, 5);
+
+  if (!/^\d{4,6}$/.test(input.pin) || !/^\d{6}$/.test(input.code)) {
+    await logEvent(ctx, {
+      authorizationId: auth.id,
+      walletId: wallet.id,
+      action: "approval_credentials_failed",
+    });
+    throw new Error("The PIN or one-time code is incorrect.");
+  }
+
+  const pinCheck = await verifyPayPin(input.pin, wallet.pin_salt, wallet.pin_hash);
+  if (!pinCheck.valid) {
+    await logEvent(ctx, {
+      authorizationId: auth.id,
+      walletId: wallet.id,
+      action: "pin_failed",
+    });
+    throw new Error("The PIN or one-time code is incorrect.");
+  }
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  if (pinCheck.needsRehash) {
+    const { error: pinUpdateError } = await supabaseAdmin
+      .from("pay_wallets")
+      .update({ pin_hash: await hashPayPin(input.pin, wallet.pin_salt) })
+      .eq("id", wallet.id)
+      .eq("pin_hash", wallet.pin_hash);
+    if (pinUpdateError) throw new Error(pinUpdateError.message);
+  }
+
+  const { data: otp, error: otpError } = await supabaseAdmin
+    .from("pay_authorization_otp_codes")
+    .select("code_hash, expires_at")
+    .eq("authorization_id", auth.id)
+    .maybeSingle();
+  if (otpError) throw new Error(otpError.message);
+  if (!otp) throw new Error("The PIN or one-time code is incorrect.");
+  if (new Date(otp.expires_at) < new Date()) {
+    const { error: deleteError } = await supabaseAdmin
+      .from("pay_authorization_otp_codes")
+      .delete()
+      .eq("authorization_id", auth.id);
+    if (deleteError) throw new Error(deleteError.message);
     throw new Error("That one-time code has expired. Request a new one.");
+  }
+  if (!verifyPayOtp(auth.id, input.code, otp.code_hash, paymentOtpSecret())) {
+    await logEvent(ctx, {
+      authorizationId: auth.id,
+      walletId: wallet.id,
+      action: "otp_failed",
+    });
+    throw new Error("The PIN or one-time code is incorrect.");
   }
 
   const nextStatus = auth.escrow_condition ? "held_in_escrow" : "authorized";
-  // Only the server authorizes, after the PIN and code checks above; students cannot authorize directly.
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const upd = await (supabaseAdmin as any)
+  const upd = await supabaseAdmin
     .from("pay_authorizations")
-    .update({ status: nextStatus, authorized_at: new Date().toISOString(), otp_code: null, otp_expires_at: null })
+    .update({
+      status: nextStatus,
+      authorized_at: new Date().toISOString(),
+    })
     .eq("id", auth.id)
     .eq("status", "awaiting_student")
     .select("id, reference, status")
     .single();
   if (upd.error) throw new Error(upd.error.message);
+  const { error: deleteOtpError } = await supabaseAdmin
+    .from("pay_authorization_otp_codes")
+    .delete()
+    .eq("authorization_id", auth.id);
+  if (deleteOtpError) throw new Error(deleteOtpError.message);
 
   await logEvent(ctx, {
     authorizationId: auth.id,
@@ -298,7 +430,12 @@ export async function cancelAuthorization(ctx: Ctx, authorizationId: string, rea
     .eq("wallet_id", wallet.walletId)
     .in("status", ["awaiting_student", "authorized", "held_in_escrow"]);
   if (error) throw new Error(error.message);
-  await logEvent(ctx, { authorizationId, walletId: wallet.walletId, action: "cancelled", detail: { reason } });
+  await logEvent(ctx, {
+    authorizationId,
+    walletId: wallet.walletId,
+    action: "cancelled",
+    detail: { reason },
+  });
   return { ok: true };
 }
 
@@ -325,25 +462,36 @@ export async function loadAllocation(
   await requireOperator(ctx);
   if (!(input.amount > 0)) throw new Error("Enter an amount greater than zero.");
 
-  let { data: wallet, error } = await ctx.supabase
-    .from("pay_wallets").select("id").eq("student_id", input.studentId).maybeSingle();
+  const { data: walletData, error } = await ctx.supabase
+    .from("pay_wallets")
+    .select("id")
+    .eq("student_id", input.studentId)
+    .maybeSingle();
+  let wallet = walletData;
   if (error) throw new Error(error.message);
   if (!wallet) {
     const created = await ctx.supabase
-      .from("pay_wallets").insert({ student_id: input.studentId }).select("id").single();
+      .from("pay_wallets")
+      .insert({ student_id: input.studentId })
+      .select("id")
+      .single();
     if (created.error) throw new Error(created.error.message);
     wallet = created.data;
   }
 
-  const ins = await ctx.supabase.from("pay_allocations").insert({
-    wallet_id: wallet.id,
-    bursary_id: input.bursaryId,
-    category: input.category,
-    period_month: input.periodMonth,
-    amount: input.amount,
-    notes: input.notes,
-    created_by: ctx.userId,
-  }).select("id").single();
+  const ins = await ctx.supabase
+    .from("pay_allocations")
+    .insert({
+      wallet_id: wallet.id,
+      bursary_id: input.bursaryId,
+      category: input.category,
+      period_month: input.periodMonth,
+      amount: input.amount,
+      notes: input.notes,
+      created_by: ctx.userId,
+    })
+    .select("id")
+    .single();
   if (ins.error) throw new Error(ins.error.message);
 
   await logEvent(ctx, {
@@ -371,7 +519,10 @@ export async function markEscrowMet(ctx: Ctx, authorizationId: string) {
 export async function releasePayment(ctx: Ctx, authorizationId: string, reference: string) {
   await requireOperator(ctx);
   const { data: auth, error } = await ctx.supabase
-    .from("pay_authorizations").select("*").eq("id", authorizationId).maybeSingle();
+    .from("pay_authorizations")
+    .select("*")
+    .eq("id", authorizationId)
+    .maybeSingle();
   if (error) throw new Error(error.message);
   if (!auth) throw new Error("Payment authorization not found.");
   if (auth.status !== "authorized") {
@@ -423,7 +574,12 @@ export async function releasePayment(ctx: Ctx, authorizationId: string, referenc
     authorizationId,
     walletId: auth.wallet_id,
     action: "released",
-    detail: { amount: Number(auth.amount), reference, escrowAccount: escrow.name, escrowAccountId: escrow.id },
+    detail: {
+      amount: Number(auth.amount),
+      reference,
+      escrowAccount: escrow.name,
+      escrowAccountId: escrow.id,
+    },
   });
 
   // Close off the scheduled month, if this payment came from a payment plan.
@@ -438,25 +594,33 @@ export async function releasePayment(ctx: Ctx, authorizationId: string, referenc
   // Looked up with the service role: a finance officer may not be allowed to read the student's record,
   // but the student must still hear that their payment went out.
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const sa = supabaseAdmin as any;
-  const { data: student } = await sa
-    .from("students").select("user_id").eq("id", auth.student_id).maybeSingle();
+  const { data: student } = await supabaseAdmin
+    .from("students")
+    .select("user_id")
+    .eq("id", auth.student_id)
+    .maybeSingle();
   const recipients: string[] = [];
   if (student?.user_id) recipients.push(student.user_id);
   if (auth.merchant_id) {
-    const { data: merchant } = await sa
-      .from("pay_merchants").select("owner_user_id").eq("id", auth.merchant_id).maybeSingle();
+    const { data: merchant } = await supabaseAdmin
+      .from("pay_merchants")
+      .select("owner_user_id")
+      .eq("id", auth.merchant_id)
+      .maybeSingle();
     if (merchant?.owner_user_id) recipients.push(merchant.owner_user_id);
   }
   if (auth.accommodation_id) {
-    const { data: acc } = await sa
-      .from("accommodations").select("owner_user_id").eq("id", auth.accommodation_id).maybeSingle();
+    const { data: acc } = await supabaseAdmin
+      .from("accommodations")
+      .select("owner_user_id")
+      .eq("id", auth.accommodation_id)
+      .maybeSingle();
     if (acc?.owner_user_id) recipients.push(acc.owner_user_id);
   }
 
   if (recipients.length) {
     // Notifications are insert-only for the service role; the user-scoped client is denied.
-    const { error: noteErr } = await (supabaseAdmin as any).from("notifications").insert(
+    const { error: noteErr } = await supabaseAdmin.from("notifications").insert(
       Array.from(new Set(recipients)).map((uid) => ({
         user_id: uid,
         title: "Grow-Link Pay: payment released",
@@ -468,7 +632,7 @@ export async function releasePayment(ctx: Ctx, authorizationId: string, referenc
     );
     if (noteErr) console.error("pay release notification failed", noteErr.message);
   }
-  return upd.data as { id: string; reference: string };
+  return upd.data;
 }
 
 /** Finance rejects a payment instruction with a reason. */

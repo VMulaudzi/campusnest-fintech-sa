@@ -2,7 +2,10 @@ import { assertAnyRole } from "@/lib/authz";
 import type { AppRole } from "@/lib/rbac";
 
 type RpcClient = {
-  rpc: (fn: "has_role", args: { _user_id: string; _role: AppRole }) => PromiseLike<{ data: unknown }>;
+  rpc: (
+    fn: "has_role",
+    args: { _user_id: string; _role: AppRole },
+  ) => PromiseLike<{ data: unknown }>;
 };
 
 /** Only super admins and campus admins may mint bulk sign-in accounts. */

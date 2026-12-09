@@ -65,8 +65,13 @@ export const getBuildingRanking = createServerFn({ method: "POST" })
 
     let q = supabase
       .from("maintenance_requests")
-      .select("id, accommodation_id, category, status, priority, created_at, completed_at, final_cost, quoted_cost")
-      .in("accommodation_id", allowed.map((a) => a.id))
+      .select(
+        "id, accommodation_id, category, status, priority, created_at, completed_at, final_cost, quoted_cost",
+      )
+      .in(
+        "accommodation_id",
+        allowed.map((a) => a.id),
+      )
       .order("created_at", { ascending: false })
       .limit(5000);
     if (data.from) q = q.gte("created_at", new Date(data.from).toISOString());
@@ -79,7 +84,10 @@ export const getBuildingRanking = createServerFn({ method: "POST" })
     const requests = reqs ?? [];
 
     const isOpen = (r: { status: string | null; completed_at: string | null }) =>
-      !r.completed_at && r.status !== "completed" && r.status !== "cancelled" && r.status !== "paid";
+      !r.completed_at &&
+      r.status !== "completed" &&
+      r.status !== "cancelled" &&
+      r.status !== "paid";
 
     type Agg = {
       total: number;
@@ -96,9 +104,15 @@ export const getBuildingRanking = createServerFn({ method: "POST" })
     let costTotal = 0;
 
     for (const r of requests) {
-      const a =
-        agg.get(r.accommodation_id) ??
-        { total: 0, open: 0, urgent: 0, cost: 0, closeDays: [], categories: new Map<string, number>(), lastReported: 0 };
+      const a = agg.get(r.accommodation_id) ?? {
+        total: 0,
+        open: 0,
+        urgent: 0,
+        cost: 0,
+        closeDays: [],
+        categories: new Map<string, number>(),
+        lastReported: 0,
+      };
       const open = isOpen(r);
       const cost = Number(r.final_cost ?? r.quoted_cost ?? 0) || 0;
       const category = String(r.category ?? "other");
@@ -127,11 +141,16 @@ export const getBuildingRanking = createServerFn({ method: "POST" })
     const buildings: BuildingStat[] = [...agg.entries()]
       .map(([id, a]) => {
         const repeats = [...a.categories.values()].reduce((s, n) => s + Math.max(0, n - 1), 0);
-        const avg = a.closeDays.length ? round1(a.closeDays.reduce((s, d) => s + d, 0) / a.closeDays.length) : null;
+        const avg = a.closeDays.length
+          ? round1(a.closeDays.reduce((s, d) => s + d, 0) / a.closeDays.length)
+          : null;
         const lastDays = a.lastReported ? round1((now - a.lastReported) / DAY) : null;
         const recency = lastDays === null ? 0 : Math.max(0, 1 - lastDays / 90);
         const riskScore = Math.round(
-          Math.min(100, a.total * 8 + a.open * 12 + repeats * 10 + recency * 20 + (avg && avg > 14 ? 10 : 0)),
+          Math.min(
+            100,
+            a.total * 8 + a.open * 12 + repeats * 10 + recency * 20 + (avg && avg > 14 ? 10 : 0),
+          ),
         );
         const topCategory = [...a.categories.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
         return {

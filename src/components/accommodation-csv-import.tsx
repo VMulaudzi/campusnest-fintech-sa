@@ -6,7 +6,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, CheckCircle2, Download, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -14,19 +21,26 @@ import { validateAccommodation } from "@/lib/accommodation-validation";
 
 /** Spreadsheet columns accepted by the importer. */
 const COLUMNS = [
-  "name", "contact_email", "contact_phone", "owner_company",
-  "address", "campus_name", "distance_from_campus_km",
+  "name",
+  "contact_email",
+  "contact_phone",
+  "owner_company",
+  "address",
+  "campus_name",
+  "distance_from_campus_km",
 ] as const;
 
-const SAMPLE = [{
-  name: "Fulo 885 P",
-  contact_email: "manager@fulo885.co.za",
-  contact_phone: "0821234567",
-  owner_company: "Fulo Properties",
-  address: "885 Fulo Street, Thohoyandou",
-  campus_name: "Thohoyandou",
-  distance_from_campus_km: 1.2,
-}];
+const SAMPLE = [
+  {
+    name: "Fulo 885 P",
+    contact_email: "manager@fulo885.co.za",
+    contact_phone: "0821234567",
+    owner_company: "Fulo Properties",
+    address: "885 Fulo Street, Thohoyandou",
+    campus_name: "Thohoyandou",
+    distance_from_campus_km: 1.2,
+  },
+];
 
 type Row = { id: string; name: string } & Record<string, unknown>;
 type ParsedRow = {
@@ -79,11 +93,16 @@ export function AccommodationCsvImport() {
     setResult(null);
     setFileName(file.name);
     const refs = existing.data;
-    if (!refs) { toast.error("Still loading residences — try again in a moment"); return; }
+    if (!refs) {
+      toast.error("Still loading residences — try again in a moment");
+      return;
+    }
 
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf, { type: "array" });
-    const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]], {
+      defval: "",
+    });
 
     const byName = new Map(refs.accommodations.map((a) => [a.name.trim().toLowerCase(), a]));
     const campusByName = new Map(refs.campuses.map((c) => [c.name.trim().toLowerCase(), c.id]));
@@ -148,7 +167,12 @@ export function AccommodationCsvImport() {
     if (failed.length) toast.error(`${failed.length} row(s) failed`);
   };
 
-  const reset = () => { setRows(null); setFileName(""); setResult(null); if (fileRef.current) fileRef.current.value = ""; };
+  const reset = () => {
+    setRows(null);
+    setFileName("");
+    setResult(null);
+    if (fileRef.current) fileRef.current.value = "";
+  };
 
   return (
     <Card className="mb-6">
@@ -165,15 +189,27 @@ export function AccommodationCsvImport() {
             <Download className="mr-1 h-4 w-4" /> Download template
           </Button>
           <input
-            ref={fileRef} id="accommodation-csv" type="file" className="hidden"
+            ref={fileRef}
+            id="accommodation-csv"
+            type="file"
+            className="hidden"
             accept=".csv,.xlsx,.xls"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) void parseFile(f); }}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void parseFile(f);
+            }}
           />
           <Button size="sm" onClick={() => fileRef.current?.click()} disabled={existing.isLoading}>
             <Upload className="mr-1 h-4 w-4" /> Choose file
           </Button>
-          {rows && <Button variant="ghost" size="sm" onClick={reset}>Clear</Button>}
-          {fileName && <span className="self-center text-sm text-muted-foreground">{fileName}</span>}
+          {rows && (
+            <Button variant="ghost" size="sm" onClick={reset}>
+              Clear
+            </Button>
+          )}
+          {fileName && (
+            <span className="self-center text-sm text-muted-foreground">{fileName}</span>
+          )}
         </div>
 
         {rows && rows.length > 0 && (
@@ -202,7 +238,9 @@ export function AccommodationCsvImport() {
                       <TableCell className="text-muted-foreground">{r.rowNum}</TableCell>
                       <TableCell className="font-medium">{r.name || "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {Object.entries(r.payload).map(([k, v]) => `${k}: ${String(v)}`).join(" · ") || "—"}
+                        {Object.entries(r.payload)
+                          .map(([k, v]) => `${k}: ${String(v)}`)
+                          .join(" · ") || "—"}
                       </TableCell>
                       <TableCell>
                         {r.errors.length === 0 ? (
@@ -228,13 +266,19 @@ export function AccommodationCsvImport() {
 
         {result && (
           <Alert variant={result.failed.length ? "destructive" : "default"}>
-            {result.failed.length ? <AlertCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+            {result.failed.length ? (
+              <AlertCircle className="h-4 w-4" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4" />
+            )}
             <AlertTitle>Import finished</AlertTitle>
             <AlertDescription>
               {result.updated} residence{result.updated === 1 ? "" : "s"} updated.
               {result.failed.length > 0 && (
                 <ul className="mt-1 list-disc pl-5">
-                  {result.failed.map((f) => <li key={f}>{f}</li>)}
+                  {result.failed.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
                 </ul>
               )}
             </AlertDescription>

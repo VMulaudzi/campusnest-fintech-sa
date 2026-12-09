@@ -13,7 +13,12 @@ import { ProviderJobsCard } from "@/components/provider-jobs-card";
 import { ProviderAvailabilityCard } from "@/components/provider-availability-card";
 import { supabase } from "@/integrations/supabase/client";
 import { Wrench } from "lucide-react";
-import { ContractorReviewList, Stars, summarise, useContractorReviews } from "@/components/contractor-reviews";
+import {
+  ContractorReviewList,
+  Stars,
+  summarise,
+  useContractorReviews,
+} from "@/components/contractor-reviews";
 
 function MyReviewsCard({ providerId }: { providerId: string }) {
   const q = useContractorReviews(providerId);
@@ -26,7 +31,8 @@ function MyReviewsCard({ providerId }: { providerId: string }) {
         <CardDescription>
           {s ? (
             <span className="inline-flex items-center gap-2">
-              <Stars value={s.avg} /> {s.avg} out of 5 from {s.count} landlord review{s.count === 1 ? "" : "s"}
+              <Stars value={s.avg} /> {s.avg} out of 5 from {s.count} landlord review
+              {s.count === 1 ? "" : "s"}
             </span>
           ) : (
             "Landlords can rate you once a job is paid. Reviews are shown to other landlords."
@@ -124,7 +130,7 @@ function Page() {
   const [form, setForm] = useState<Partial<Listing>>({});
   useEffect(() => {
     if (listing) setForm(listing);
-  }, [listing?.id]);
+  }, [listing]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -133,12 +139,29 @@ function Page() {
       const { error } = await supabase
         .from("service_providers")
         .update({
-          name: String(form.name ?? "").trim().slice(0, 160),
-          trade: String(form.trade ?? "").trim().slice(0, 120) || null,
-          contact_person: String(form.contact_person ?? "").trim().slice(0, 120) || null,
-          phone: String(form.phone ?? "").trim().slice(0, 40) || null,
-          service_areas: String(form.service_areas ?? "").trim().slice(0, 300) || null,
-          about: String(form.about ?? "").trim().slice(0, 2000) || null,
+          name: String(form.name ?? "")
+            .trim()
+            .slice(0, 160),
+          trade:
+            String(form.trade ?? "")
+              .trim()
+              .slice(0, 120) || null,
+          contact_person:
+            String(form.contact_person ?? "")
+              .trim()
+              .slice(0, 120) || null,
+          phone:
+            String(form.phone ?? "")
+              .trim()
+              .slice(0, 40) || null,
+          service_areas:
+            String(form.service_areas ?? "")
+              .trim()
+              .slice(0, 300) || null,
+          about:
+            String(form.about ?? "")
+              .trim()
+              .slice(0, 2000) || null,
           hourly_rate: Number.isFinite(rate) && rate > 0 ? rate : null,
         })
         .eq("id", listing.id);
@@ -152,7 +175,11 @@ function Page() {
   });
 
   if (listingQ.isLoading) {
-    return <main id="main-content" className="mx-auto max-w-3xl px-4 py-16 text-muted-foreground">Loading…</main>;
+    return (
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-16 text-muted-foreground">
+        Loading…
+      </main>
+    );
   }
 
   if (!listing) {
@@ -162,8 +189,8 @@ function Page() {
           <CardHeader>
             <CardTitle>No provider listing yet</CardTitle>
             <CardDescription>
-              This account isn't linked to a contractor listing. Register your business first and we'll
-              connect it to your login.
+              This account isn't linked to a contractor listing. Register your business first and
+              we'll connect it to your login.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -254,7 +281,9 @@ function Page() {
                     id="p-rate"
                     inputMode="decimal"
                     value={String(form.hourly_rate ?? "")}
-                    onChange={(e) => setForm((f) => ({ ...f, hourly_rate: e.target.value as unknown as number }))}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, hourly_rate: e.target.value as unknown as number }))
+                    }
                   />
                 </div>
               </div>

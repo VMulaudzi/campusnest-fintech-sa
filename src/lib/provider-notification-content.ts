@@ -36,7 +36,12 @@ const detailRows = (d: ProviderJobDetails): Array<[string, string]> => [
   ["Status", human(d.status)],
   ["Building", d.building ?? "—"],
   ["Room / area", d.roomOrArea ?? "—"],
-  ["Reported by", d.reporterName ? `${d.reporterName}${d.reporterRole ? ` (${human(d.reporterRole)})` : ""}` : "—"],
+  [
+    "Reported by",
+    d.reporterName
+      ? `${d.reporterName}${d.reporterRole ? ` (${human(d.reporterRole)})` : ""}`
+      : "—",
+  ],
   ["Logged", d.loggedAt ? new Date(d.loggedAt).toLocaleString("en-ZA") : "—"],
   ["Due by", formatDue(d.dueAt)],
 ];
@@ -54,7 +59,8 @@ export function buildProviderText(d: ProviderJobDetails): string {
   ];
   if (d.description) lines.push("", "Issue description:", d.description);
   if (d.notes) lines.push("", "Notes for you:", d.notes);
-  if (d.completionUrl) lines.push("", "Accept the job and update its status here:", d.completionUrl);
+  if (d.completionUrl)
+    lines.push("", "Accept the job and update its status here:", d.completionUrl);
   lines.push("", "Please confirm receipt and share an ETA.", "", d.signOff, ...d.contactLines);
   return lines.join("\n");
 }

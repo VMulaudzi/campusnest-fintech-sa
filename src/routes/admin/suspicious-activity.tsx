@@ -11,9 +11,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export const Route = createFileRoute("/admin/suspicious-activity")({
   head: () => ({
@@ -28,7 +39,9 @@ export const Route = createFileRoute("/admin/suspicious-activity")({
     ],
   }),
   component: () => (
-    <RequireModule module="audit_log"><Page /></RequireModule>
+    <RequireModule module="audit_log">
+      <Page />
+    </RequireModule>
   ),
 });
 
@@ -108,7 +121,9 @@ function Page() {
     );
   }, [q.data, search]);
 
-  const openCritical = (q.data ?? []).filter((r) => r.severity === "critical" && !r.acknowledged_at).length;
+  const openCritical = (q.data ?? []).filter(
+    (r) => r.severity === "critical" && !r.acknowledged_at,
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -134,7 +149,9 @@ function Page() {
               className="max-w-md"
             />
             <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-56">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="open">Unreviewed</SelectItem>
                 <SelectItem value="critical">Critical only</SelectItem>
@@ -151,7 +168,9 @@ function Page() {
       <Card className="shadow-soft">
         {q.isLoading ? (
           <div className="space-y-2 p-4">
-            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
           </div>
         ) : rows.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted-foreground">
@@ -182,7 +201,9 @@ function Page() {
                         {EVENT_LABEL[r.event_type] ?? r.event_type}
                       </Badge>
                       {r.error_code && (
-                        <div className="mt-1 font-mono text-[11px] text-muted-foreground">{r.error_code}</div>
+                        <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+                          {r.error_code}
+                        </div>
                       )}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
@@ -194,16 +215,20 @@ function Page() {
                       {r.actor_roles && r.actor_roles.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {r.actor_roles.map((role) => (
-                            <Badge key={role} variant="outline" className="text-[10px]">{role}</Badge>
+                            <Badge key={role} variant="outline" className="text-[10px]">
+                              {role}
+                            </Badge>
                           ))}
                         </div>
                       )}
                     </TableCell>
                     <TableCell className="text-sm font-medium">{r.request_count}</TableCell>
                     <TableCell>
-                      {r.acknowledged_at
-                        ? <Badge variant="outline">Reviewed</Badge>
-                        : <Badge>Needs review</Badge>}
+                      {r.acknowledged_at ? (
+                        <Badge variant="outline">Reviewed</Badge>
+                      ) : (
+                        <Badge>Needs review</Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       {!r.acknowledged_at && (

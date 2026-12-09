@@ -1,7 +1,16 @@
 import { DocumentOrPhotoPicker } from "@/components/document-or-photo-picker";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Clock, FileText, Loader2, ShieldCheck, Trash2, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Loader2,
+  ShieldCheck,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -12,9 +21,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 
 const BUCKET = "partner-verification-docs";
@@ -64,9 +84,20 @@ function statusOf(doc: DocRow | undefined): Status {
 }
 
 function StatusBadge({ status, expiresOn }: { status: Status; expiresOn?: string | null }) {
-  const map: Record<Status, { label: string; className: string; Icon: React.ComponentType<{ className?: string }> }> = {
-    missing: { label: "Missing", className: "border-destructive/40 text-destructive", Icon: AlertTriangle },
-    expired: { label: "Expired", className: "border-destructive/40 text-destructive", Icon: AlertTriangle },
+  const map: Record<
+    Status,
+    { label: string; className: string; Icon: React.ComponentType<{ className?: string }> }
+  > = {
+    missing: {
+      label: "Missing",
+      className: "border-destructive/40 text-destructive",
+      Icon: AlertTriangle,
+    },
+    expired: {
+      label: "Expired",
+      className: "border-destructive/40 text-destructive",
+      Icon: AlertTriangle,
+    },
     expiring: {
       label: expiresOn ? `Renew in ${Math.max(daysUntil(expiresOn), 0)} day(s)` : "Renew soon",
       className: "border-amber-500/50 text-amber-700 dark:text-amber-400",
@@ -85,7 +116,13 @@ function StatusBadge({ status, expiresOn }: { status: Status; expiresOn?: string
 }
 
 const dateZA = (v: string | null | undefined) =>
-  v ? new Date(`${v}T00:00:00`).toLocaleDateString("en-ZA", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+  v
+    ? new Date(`${v}T00:00:00`).toLocaleDateString("en-ZA", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "—";
 
 /**
  * Compliance register for an accommodation provider: licences, tax paperwork and
@@ -134,7 +171,7 @@ export function ProviderComplianceBox({
     },
   });
 
-  const docs = docsQ.data ?? [];
+  const docs = useMemo(() => docsQ.data ?? [], [docsQ.data]);
 
   /** Latest document per type — that's the one whose status the box reports. */
   const latestByType = useMemo(() => {
@@ -216,7 +253,10 @@ export function ProviderComplianceBox({
 
   const remove = useMutation({
     mutationFn: async (row: DocRow) => {
-      const { error } = await supabase.from("provider_compliance_documents").delete().eq("id", row.id);
+      const { error } = await supabase
+        .from("provider_compliance_documents")
+        .delete()
+        .eq("id", row.id);
       if (error) throw error;
       if (row.file_path) await supabase.storage.from(BUCKET).remove([row.file_path]);
     },
@@ -239,7 +279,8 @@ export function ProviderComplianceBox({
               Compliance &amp; documents
             </CardTitle>
             <CardDescription>
-              {buildings.length === 1 ? `For ${buildings[0].name}. ` : ""}Licences, tax paperwork and proof of address. We remind you in the portal when a document is within{" "}
+              {buildings.length === 1 ? `For ${buildings[0].name}. ` : ""}Licences, tax paperwork
+              and proof of address. We remind you in the portal when a document is within{" "}
               {WARN_DAYS} days of expiring.
             </CardDescription>
           </div>
@@ -278,7 +319,9 @@ export function ProviderComplianceBox({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium">{t.label}</span>
                       {t.required ? (
-                        <Badge variant="secondary" className="text-[10px] font-normal">Required</Badge>
+                        <Badge variant="secondary" className="text-[10px] font-normal">
+                          Required
+                        </Badge>
                       ) : null}
                       <StatusBadge status={status} expiresOn={doc?.expires_on ?? null} />
                     </div>
@@ -301,7 +344,13 @@ export function ProviderComplianceBox({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => preview({ kind: "storage", bucket: BUCKET, path: doc.file_path as string })}
+                          onClick={() =>
+                            preview({
+                              kind: "storage",
+                              bucket: BUCKET,
+                              path: doc.file_path as string,
+                            })
+                          }
                         >
                           View
                         </Button>
@@ -335,12 +384,19 @@ export function ProviderComplianceBox({
         </CardContent>
       </Card>
 
-      <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (!o) reset();
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Upload compliance document</DialogTitle>
             <DialogDescription>
-              PDF, JPG or PNG up to 15 MB. Only you and the Grow-Link review team can open these files.
+              PDF, JPG or PNG up to 15 MB. Only you and the Grow-Link review team can open these
+              files.
             </DialogDescription>
           </DialogHeader>
 
@@ -348,9 +404,15 @@ export function ProviderComplianceBox({
             <div className="space-y-1.5">
               <Label htmlFor="pc-type">Document type</Label>
               <Select value={docType} onValueChange={setDocType}>
-                <SelectTrigger id="pc-type"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="pc-type">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {DOC_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                  {DOC_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -359,10 +421,16 @@ export function ProviderComplianceBox({
               <div className="space-y-1.5">
                 <Label htmlFor="pc-building">Applies to</Label>
                 <Select value={buildingId} onValueChange={setBuildingId}>
-                  <SelectTrigger id="pc-building"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="pc-building">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All residences / the company</SelectItem>
-                    {buildings.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                    {buildings.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        {b.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -371,30 +439,55 @@ export function ProviderComplianceBox({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="pc-issued">Issued on</Label>
-                <Input id="pc-issued" type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} />
+                <Input
+                  id="pc-issued"
+                  type="date"
+                  value={issuedOn}
+                  onChange={(e) => setIssuedOn(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pc-expires">Expires on</Label>
-                <Input id="pc-expires" type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} />
+                <Input
+                  id="pc-expires"
+                  type="date"
+                  value={expiresOn}
+                  onChange={(e) => setExpiresOn(e.target.value)}
+                />
               </div>
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="pc-ref">Reference number</Label>
-              <Input id="pc-ref" value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
+              <Input
+                id="pc-ref"
+                value={reference}
+                maxLength={80}
+                onChange={(e) => setReference(e.target.value)}
+              />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="pc-file">File</Label>
-              <DocumentOrPhotoPicker id="pc-file" ref={fileRef} file={file} onPick={setFile}
-                context="Compliance document" accept="application/pdf,.pdf" />
+              <DocumentOrPhotoPicker
+                id="pc-file"
+                ref={fileRef}
+                file={file}
+                onPick={setFile}
+                context="Compliance document"
+                accept="application/pdf,.pdf"
+              />
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
             <Button disabled={!file || save.isPending} onClick={() => save.mutate()}>
-              {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+              {save.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              ) : null}
               Save document
             </Button>
           </DialogFooter>

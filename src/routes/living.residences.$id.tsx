@@ -36,21 +36,26 @@ export const Route = createFileRoute("/living/residences/$id")({
       { title: "Accredited residence — Grow-Link Student Living" },
       {
         name: "description",
-        content: "Sign in to a Grow-Link account to view photos, address, room counts and amenities for this accredited student residence.",
+        content:
+          "Sign in to a Grow-Link account to view photos, address, room counts and amenities for this accredited student residence.",
       },
       { name: "robots", content: "noindex" },
     ],
   }),
   errorComponent: () => (
     <Shell>
-      <h1 className="font-serif text-2xl font-semibold text-primary">Could not load this residence</h1>
+      <h1 className="font-serif text-2xl font-semibold text-primary">
+        Could not load this residence
+      </h1>
       <p className="mt-2 text-muted-foreground">Please try again in a moment.</p>
     </Shell>
   ),
   notFoundComponent: () => (
     <Shell>
       <h1 className="font-serif text-2xl font-semibold text-primary">Residence not found</h1>
-      <p className="mt-2 text-muted-foreground">This residence is not published or is no longer accredited.</p>
+      <p className="mt-2 text-muted-foreground">
+        This residence is not published or is no longer accredited.
+      </p>
     </Shell>
   ),
   component: ResidenceDetailRoute,
@@ -60,14 +65,24 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <Button asChild variant="ghost" size="sm" className="mb-6">
-        <Link to="/living/residences"><ArrowLeft className="mr-1 h-4 w-4" /> All residences</Link>
+        <Link to="/living/residences">
+          <ArrowLeft className="mr-1 h-4 w-4" /> All residences
+        </Link>
       </Button>
       {children}
     </div>
   );
 }
 
-function Gallery({ photos, name, accommodationId }: { photos: string[]; name: string; accommodationId: string }) {
+function Gallery({
+  photos,
+  name,
+  accommodationId,
+}: {
+  photos: string[];
+  name: string;
+  accommodationId: string;
+}) {
   const signed = useSignedPhotos(photos, accommodationId);
   const [active, setActive] = useState<string | null>(null);
 
@@ -126,7 +141,13 @@ function Gallery({ photos, name, accommodationId }: { photos: string[]; name: st
 
       <Dialog open={Boolean(active)} onOpenChange={(o) => !o && setActive(null)}>
         <DialogContent className="max-w-3xl p-2">
-          {active && <img src={active} alt={`${name} enlarged photo`} className="w-full rounded-md object-contain" />}
+          {active && (
+            <img
+              src={active}
+              alt={`${name} enlarged photo`}
+              className="w-full rounded-md object-contain"
+            />
+          )}
         </DialogContent>
       </Dialog>
     </>
@@ -166,20 +187,30 @@ function ResidenceDetail() {
     queryKey: ["residence-campus", campusId],
     enabled: Boolean(campusId),
     queryFn: async () =>
-      (await supabase.from("campuses").select("id, name, city, province").eq("id", campusId!).maybeSingle()).data,
+      (
+        await supabase
+          .from("campuses")
+          .select("id, name, city, province")
+          .eq("id", campusId!)
+          .maybeSingle()
+      ).data,
   });
 
   if (q.isLoading) {
     return (
       <Shell>
-        <div className="flex justify-center py-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        <div className="flex justify-center py-16">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
       </Shell>
     );
   }
   if (q.error) {
     return (
       <Shell>
-        <h1 className="font-serif text-2xl font-semibold text-primary">Could not load this residence</h1>
+        <h1 className="font-serif text-2xl font-semibold text-primary">
+          Could not load this residence
+        </h1>
         <p className="mt-2 text-muted-foreground">Please try again in a moment.</p>
       </Shell>
     );
@@ -188,7 +219,9 @@ function ResidenceDetail() {
     return (
       <Shell>
         <h1 className="font-serif text-2xl font-semibold text-primary">Residence not found</h1>
-        <p className="mt-2 text-muted-foreground">This residence is not published or is no longer accredited.</p>
+        <p className="mt-2 text-muted-foreground">
+          This residence is not published or is no longer accredited.
+        </p>
       </Shell>
     );
   }
@@ -198,7 +231,9 @@ function ResidenceDetail() {
 
   return (
     <Shell>
-      <p className="text-xs font-semibold uppercase tracking-wider text-success-ink">Grow-Link Student Living</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-success-ink">
+        Grow-Link Student Living
+      </p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <h1 className="font-serif text-3xl font-semibold text-primary sm:text-4xl">{r.name}</h1>
         <Badge className="bg-success text-success-foreground">
@@ -209,8 +244,12 @@ function ResidenceDetail() {
         <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           {r.address ?? "Address on request"}
-          {campus.data ? ` · ${campus.data.name}${campus.data.city ? `, ${campus.data.city}` : ""}` : ""}
-          {r.distance_from_campus_km != null ? ` · ${r.distance_from_campus_km} km from campus` : ""}
+          {campus.data
+            ? ` · ${campus.data.name}${campus.data.city ? `, ${campus.data.city}` : ""}`
+            : ""}
+          {r.distance_from_campus_km != null
+            ? ` · ${r.distance_from_campus_km} km from campus`
+            : ""}
         </span>
       </p>
 
@@ -229,12 +268,16 @@ function ResidenceDetail() {
           {amenities.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {amenities.map((a) => (
-                <Badge key={a} variant="outline" className="font-normal">{a}</Badge>
+                <Badge key={a} variant="outline" className="font-normal">
+                  {a}
+                </Badge>
               ))}
             </div>
           )}
           <Button asChild>
-            <Link to="/portal/housing/apply" search={{ accommodation: r.id }}>Apply for this residence</Link>
+            <Link to="/portal/housing/apply" search={{ accommodation: r.id }}>
+              Apply for this residence
+            </Link>
           </Button>
         </CardContent>
       </Card>

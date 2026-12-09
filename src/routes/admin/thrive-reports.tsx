@@ -19,8 +19,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadCSV, downloadPDF, type ExportCol } from "@/lib/table-export";
 import { toast } from "sonner";
@@ -37,7 +50,8 @@ export const Route = createFileRoute("/admin/thrive-reports")({
       { property: "og:title", content: "Thrive monthly sponsor reports | Grow-Link" },
       {
         property: "og:description",
-        content: "Monthly Thrive risk alert, follow-up and outcome reporting per funder and campus.",
+        content:
+          "Monthly Thrive risk alert, follow-up and outcome reporting per funder and campus.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -49,7 +63,8 @@ export const Route = createFileRoute("/admin/thrive-reports")({
 
 const pct = (n: number) => `${(Number.isFinite(n) ? n : 0).toFixed(1)}%`;
 const num = (n: number) => Number(n || 0).toLocaleString("en-ZA");
-const money = (n: number) => `R ${Number(n || 0).toLocaleString("en-ZA", { maximumFractionDigits: 0 })}`;
+const money = (n: number) =>
+  `R ${Number(n || 0).toLocaleString("en-ZA", { maximumFractionDigits: 0 })}`;
 
 const monthLabel = (month: string) => {
   const [y, m] = month.split("-").map(Number);
@@ -340,8 +355,10 @@ function ThriveReportsPage() {
       if (i.status !== "completed" && i.status !== "done") continue;
       const g = programmeGroups.get(i.programme_id);
       if (!g) continue;
-      byFunder.get(g.funder) && (byFunder.get(g.funder)!.interventionsDone += 1);
-      byCampus.get(g.campus) && (byCampus.get(g.campus)!.interventionsDone += 1);
+      const funderStats = byFunder.get(g.funder);
+      if (funderStats) funderStats.interventionsDone += 1;
+      const campusStats = byCampus.get(g.campus);
+      if (campusStats) campusStats.interventionsDone += 1;
     }
 
     const sortRows = (rows: GroupStats[]) =>
@@ -380,7 +397,15 @@ function ThriveReportsPage() {
       funderOptions: [...funderOptions.entries()].sort((a, b) => a[1].localeCompare(b[1])),
       campusOptions: [...campusOptions.entries()].sort((a, b) => a[1].localeCompare(b[1])),
     };
-  }, [alerts.data, followups.data, checkins.data, interventions.data, month, funderFilter, campusFilter]);
+  }, [
+    alerts.data,
+    followups.data,
+    checkins.data,
+    interventions.data,
+    month,
+    funderFilter,
+    campusFilter,
+  ]);
 
   const completion = (g: GroupStats) => (g.opened ? (g.compliantAlerts / g.opened) * 100 : 0);
   const closureRate = (g: GroupStats) => (g.opened ? (g.closed / g.opened) * 100 : 0);
@@ -407,15 +432,31 @@ function ThriveReportsPage() {
   ];
 
   const kpis = [
-    { label: "Alerts opened", value: num(report.totals.opened), hint: `${report.totals.red} red · ${report.totals.amber} amber` },
-    { label: "Closed in month", value: num(report.totals.closed), hint: pct(closureRate(report.totals)) + " of opened" },
+    {
+      label: "Alerts opened",
+      value: num(report.totals.opened),
+      hint: `${report.totals.red} red · ${report.totals.amber} amber`,
+    },
+    {
+      label: "Closed in month",
+      value: num(report.totals.closed),
+      hint: pct(closureRate(report.totals)) + " of opened",
+    },
     {
       label: "Follow-up completion",
       value: pct(completion(report.totals)),
       hint: `${num(report.totals.followups)} follow-ups logged`,
     },
-    { label: "Open at month end", value: num(report.totals.openAtEnd), hint: `${report.totals.overdue} past deadline` },
-    { label: "Students supported", value: num(report.totals.students.size), hint: `${num(report.totals.checkins)} check-ins` },
+    {
+      label: "Open at month end",
+      value: num(report.totals.openAtEnd),
+      hint: `${report.totals.overdue} past deadline`,
+    },
+    {
+      label: "Students supported",
+      value: num(report.totals.students.size),
+      hint: `${num(report.totals.checkins)} check-ins`,
+    },
   ];
 
   const exportRows = (scope: "funder" | "campus") =>
@@ -441,8 +482,7 @@ function ThriveReportsPage() {
           kpis,
           notes: {
             title: "How to read this report",
-            body:
-              "Alerts opened counts risk alerts raised during the reporting month. Follow-up completion is the share of those alerts with at least the required number of documented follow-ups. Open at month end and overdue reflect the position on the last day of the month. Outcomes cover quarterly student check-ins submitted and reviewed, and support interventions completed in the month.",
+            body: "Alerts opened counts risk alerts raised during the reporting month. Follow-up completion is the share of those alerts with at least the required number of documented follow-ups. Open at month end and overdue reflect the position on the last day of the month. Outcomes cover quarterly student check-ins submitted and reviewed, and support interventions completed in the month.",
           },
         },
       );
@@ -551,7 +591,9 @@ function ThriveReportsPage() {
               <SelectContent>
                 <SelectItem value="all">All funders</SelectItem>
                 {report.funderOptions.map(([id, name]) => (
-                  <SelectItem key={id} value={id}>{name}</SelectItem>
+                  <SelectItem key={id} value={id}>
+                    {name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -565,7 +607,9 @@ function ThriveReportsPage() {
               <SelectContent>
                 <SelectItem value="all">All campuses</SelectItem>
                 {report.campusOptions.map(([id, name]) => (
-                  <SelectItem key={id} value={id}>{name}</SelectItem>
+                  <SelectItem key={id} value={id}>
+                    {name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -619,7 +663,8 @@ function ThriveReportsPage() {
               <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <CardTitle className="text-base">
-                    {scope === "funder" ? "Sponsor summary" : "Campus summary"} — {monthLabel(month)}
+                    {scope === "funder" ? "Sponsor summary" : "Campus summary"} —{" "}
+                    {monthLabel(month)}
                   </CardTitle>
                   <CardDescription>
                     {scope === "funder"
@@ -642,7 +687,10 @@ function ThriveReportsPage() {
                 {loading ? (
                   <Skeleton className="h-48" />
                 ) : (
-                  renderTable(scope === "funder" ? report.funders : report.campuses, scope === "funder" ? "Funder" : "Campus")
+                  renderTable(
+                    scope === "funder" ? report.funders : report.campuses,
+                    scope === "funder" ? "Funder" : "Campus",
+                  )
                 )}
               </CardContent>
             </Card>
@@ -657,18 +705,18 @@ function ThriveReportsPage() {
         <CardContent className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
           <p>
             <ShieldAlert className="mr-1 inline h-4 w-4" aria-hidden="true" />
-            Risk alerts raised in the month, split into red, amber and green bands with the position at
-            month end.
+            Risk alerts raised in the month, split into red, amber and green bands with the position
+            at month end.
           </p>
           <p>
             <CheckCircle2 className="mr-1 inline h-4 w-4" aria-hidden="true" />
-            Follow-up completion: the share of alerts with at least the required documented follow-ups,
-            plus average days to close.
+            Follow-up completion: the share of alerts with at least the required documented
+            follow-ups, plus average days to close.
           </p>
           <p>
             <Users className="mr-1 inline h-4 w-4" aria-hidden="true" />
-            Outcomes: quarterly check-ins submitted and reviewed, attendance and wellbeing averages, and
-            interventions completed.
+            Outcomes: quarterly check-ins submitted and reviewed, attendance and wellbeing averages,
+            and interventions completed.
           </p>
         </CardContent>
       </Card>

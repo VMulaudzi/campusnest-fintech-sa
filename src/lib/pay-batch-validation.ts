@@ -139,48 +139,84 @@ export function validateRow(
 
   const recordAction = (s(input.recordAction)?.toLowerCase() ?? "add") as RecordAction;
   if (!RECORD_ACTIONS.includes(recordAction))
-    fail("Record Action", `"${input.recordAction}" is not a recognised action.`, `Use one of: ${RECORD_ACTIONS.join(", ")}.`);
+    fail(
+      "Record Action",
+      `"${input.recordAction}" is not a recognised action.`,
+      `Use one of: ${RECORD_ACTIONS.join(", ")}.`,
+    );
 
   const fullName = s(input.fullName);
-  if (!fullName) fail("Full Name", "The student's full name is missing.", "Add the student's full name.");
+  if (!fullName)
+    fail("Full Name", "The student's full name is missing.", "Add the student's full name.");
 
   const studentNumber = s(input.studentNumber);
   const idNumber = s(input.idNumber);
   if (!studentNumber && !idNumber)
-    fail("Student Number / ID", "No student number or ID/passport number.", "Add a student number or an ID/passport number.");
+    fail(
+      "Student Number / ID",
+      "No student number or ID/passport number.",
+      "Add a student number or an ID/passport number.",
+    );
 
   const mobileNumber = s(input.mobileNumber);
   const email = s(input.email);
   if (!mobileNumber && !email)
-    fail("Mobile / Email", "No way to contact the student.", "Add a mobile number or an email address.");
+    fail(
+      "Mobile / Email",
+      "No way to contact the student.",
+      "Add a mobile number or an email address.",
+    );
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     fail("Email Address", `"${email}" is not a valid email address.`, "Correct the email address.");
 
   const category = s(input.category)?.toLowerCase() as PayBatchCategory | undefined;
   if (!category || !PAY_CATEGORIES.includes(category))
-    fail("Expense Category", `"${input.category ?? ""}" is not a funding category.`, `Use one of: ${PAY_CATEGORIES.join(", ")}.`);
+    fail(
+      "Expense Category",
+      `"${input.category ?? ""}" is not a funding category.`,
+      `Use one of: ${PAY_CATEGORIES.join(", ")}.`,
+    );
 
   const amountRaw = s(input.amount)?.replace(/[R,\s]/g, "");
   const amount = Number(amountRaw);
   if (!amountRaw || !Number.isFinite(amount) || amount <= 0)
-    fail("Monthly or Approved Amount", "The amount is missing or not a positive number.", "Enter the monthly amount, for example 4500.00.");
+    fail(
+      "Monthly or Approved Amount",
+      "The amount is missing or not a positive number.",
+      "Enter the monthly amount, for example 4500.00.",
+    );
 
   const approvedRaw = s(input.approvedAmount)?.replace(/[R,\s]/g, "");
   const approvedAmount = approvedRaw ? Number(approvedRaw) : null;
   if (approvedRaw && (!Number.isFinite(approvedAmount!) || approvedAmount! < 0))
-    fail("Approved Amount", "The approved amount is not a valid number.", "Enter a number or leave it blank.");
+    fail(
+      "Approved Amount",
+      "The approved amount is not a valid number.",
+      "Enter a number or leave it blank.",
+    );
 
   const startDate = s(input.startDate);
-  if (!startDate) fail("Start Date", "The start date is missing.", "Enter the start date as YYYY-MM-DD.");
-  else if (!isDate(startDate)) fail("Start Date", `"${startDate}" is not a valid date.`, "Use the format YYYY-MM-DD.");
+  if (!startDate)
+    fail("Start Date", "The start date is missing.", "Enter the start date as YYYY-MM-DD.");
+  else if (!isDate(startDate))
+    fail("Start Date", `"${startDate}" is not a valid date.`, "Use the format YYYY-MM-DD.");
   const endDate = s(input.endDate);
-  if (endDate && !isDate(endDate)) fail("End Date", `"${endDate}" is not a valid date.`, "Use the format YYYY-MM-DD or leave it blank.");
+  if (endDate && !isDate(endDate))
+    fail(
+      "End Date",
+      `"${endDate}" is not a valid date.`,
+      "Use the format YYYY-MM-DD or leave it blank.",
+    );
   if (isDate(startDate) && isDate(endDate) && endDate! < startDate!)
     fail("End Date", "The end date is before the start date.", "Correct the dates.");
 
   const sponsorReference = s(input.sponsorReference);
   if (!sponsorReference)
-    fail("Sponsor / Funder Reference", "The sponsor reference is missing.", "Add the funder's reference for this allocation.");
+    fail(
+      "Sponsor / Funder Reference",
+      "The sponsor reference is missing.",
+      "Add the funder's reference for this allocation.",
+    );
 
   const beneficiaryCode = s(input.beneficiaryCode);
   const beneficiaryName = s(input.beneficiaryName);
@@ -192,41 +228,80 @@ export function validateRow(
     );
 
   let studentBankStatus = s(input.studentBankStatus)?.toLowerCase() ?? "pending";
-  if (!BANK_STATUSES.includes(studentBankStatus as any)) {
-    fail("Student Bank Status", `"${input.studentBankStatus}" is not a bank status.`, "Use verified, pending or failed.");
+  if (!BANK_STATUSES.some((status) => status === studentBankStatus)) {
+    fail(
+      "Student Bank Status",
+      `"${input.studentBankStatus}" is not a bank status.`,
+      "Use verified, pending or failed.",
+    );
     studentBankStatus = "pending";
   }
 
   const invoiceReference = s(input.invoiceReference);
   if (category === "tuition" && !invoiceReference)
-    fail("Invoice / Fee Statement Reference", "Tuition needs a fee statement reference.", "Add the invoice or fee statement reference.");
+    fail(
+      "Invoice / Fee Statement Reference",
+      "Tuition needs a fee statement reference.",
+      "Add the invoice or fee statement reference.",
+    );
 
   const academicTerm = s(input.academicTerm);
-  if (!academicTerm) fail("Academic Term", "The academic period is missing.", "Add the academic year, semester or month.");
+  if (!academicTerm)
+    fail(
+      "Academic Term",
+      "The academic period is missing.",
+      "Add the academic year, semester or month.",
+    );
 
   const funderApprovalRequired = yes(input.funderApprovalRequired, category === "tuition");
-  let funderApprovalStatus = s(input.funderApprovalStatus)?.toLowerCase() ?? (funderApprovalRequired ? "pending" : "not_applicable");
-  if (!APPROVAL_STATUSES.includes(funderApprovalStatus as any)) {
-    fail("Funder Approval Status", `"${input.funderApprovalStatus}" is not an approval status.`, "Use pending, approved or rejected.");
+  let funderApprovalStatus =
+    s(input.funderApprovalStatus)?.toLowerCase() ??
+    (funderApprovalRequired ? "pending" : "not_applicable");
+  if (!APPROVAL_STATUSES.some((status) => status === funderApprovalStatus)) {
+    fail(
+      "Funder Approval Status",
+      `"${input.funderApprovalStatus}" is not an approval status.`,
+      "Use pending, approved or rejected.",
+    );
     funderApprovalStatus = "pending";
   }
   if (funderApprovalRequired && funderApprovalStatus === "approved" && approvedAmount == null)
-    fail("Approved Amount", "Funder approval applies but no approved amount was given.", "Enter the amount the funder approved.");
+    fail(
+      "Approved Amount",
+      "Funder approval applies but no approved amount was given.",
+      "Enter the amount the funder approved.",
+    );
 
   const amendmentReason = s(input.amendmentReason);
   const effectiveDate = s(input.effectiveDate);
   if (["amend", "suspend", "terminate"].includes(recordAction)) {
     if (!amendmentReason)
-      fail("Amendment Reason", `A ${recordAction} record needs a written reason.`, "Add the reason for the change.");
+      fail(
+        "Amendment Reason",
+        `A ${recordAction} record needs a written reason.`,
+        "Add the reason for the change.",
+      );
     if (!effectiveDate)
-      fail("Effective Date", `A ${recordAction} record needs an effective date.`, "Enter the effective date as YYYY-MM-DD.");
+      fail(
+        "Effective Date",
+        `A ${recordAction} record needs an effective date.`,
+        "Enter the effective date as YYYY-MM-DD.",
+      );
     else if (!isDate(effectiveDate))
-      fail("Effective Date", `"${effectiveDate}" is not a valid date.`, "Use the format YYYY-MM-DD.");
+      fail(
+        "Effective Date",
+        `"${effectiveDate}" is not a valid date.`,
+        "Use the format YYYY-MM-DD.",
+      );
   }
 
   const paymentPurpose = s(input.paymentPurpose);
   if (!paymentPurpose)
-    fail("Payment Purpose", "The payment narrative is missing.", "Add a short description that will appear on the payment.");
+    fail(
+      "Payment Purpose",
+      "The payment narrative is missing.",
+      "Add a short description that will appear on the payment.",
+    );
 
   if (errors.length) return { row: null, errors };
 
@@ -373,12 +448,16 @@ function splitCsvLine(line: string): string[] {
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-      else if (ch === '"') quoted = false;
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
       else cur += ch;
     } else if (ch === '"') quoted = true;
-    else if (ch === ",") { out.push(cur); cur = ""; }
-    else cur += ch;
+    else if (ch === ",") {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
   }
   out.push(cur);
   return out.map((v) => v.trim());
@@ -394,7 +473,7 @@ export function parseUploadCsv(text: string): BatchRowInput[] {
     const row: BatchRowInput = { sourceRow: i + 2 };
     headers.forEach((h, c) => {
       const key = HEADER_TO_KEY[h];
-      if (key) (row as any)[key] = cells[c] ?? "";
+      if (key) Object.assign(row, { [key]: cells[c] ?? "" });
     });
     return row;
   });
@@ -407,5 +486,8 @@ export function templateCsv(): string {
 export function errorReportCsv(errors: RowError[]): string {
   const head = "Row,Field,Reason,Required correction";
   const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-  return [head, ...errors.map((e) => [e.row, esc(e.field), esc(e.reason), esc(e.correction)].join(","))].join("\n");
+  return [
+    head,
+    ...errors.map((e) => [e.row, esc(e.field), esc(e.reason), esc(e.correction)].join(",")),
+  ].join("\n");
 }

@@ -10,11 +10,17 @@
  * every account; a funder only ever sees its own; a university team only its
  * own institution.
  */
-type Ctx = { supabase: any; userId: string; claims?: { email?: string } | null };
+import type { AuthenticatedSessionContext } from "@/lib/session-auth-middleware";
+import type { Database, Json, Tables } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+type Ctx = Pick<AuthenticatedSessionContext, "supabase" | "userId"> & {
+  claims?: AuthenticatedSessionContext["claims"] | null;
+};
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as any;
+  return supabaseAdmin;
 }
 
 export type EscrowScope = {
@@ -77,7 +83,7 @@ export type EscrowWorkspace = {
 
 const num = (v: unknown) => Number(v ?? 0) || 0;
 
-async function role(ctx: Ctx, name: string) {
+async function role(ctx: Ctx, name: Database["public"]["Enums"]["app_role"]) {
   const { data } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: name });
   return data === true;
 }
@@ -100,12 +106,15 @@ export async function resolveScope(ctx: Ctx): Promise<EscrowScope> {
 
   return {
     isAdmin,
-    funderIds: (funders.data ?? []).map((r: any) => r.id),
-    universityIds: (unis.data ?? []).map((r: any) => r.university_id),
+    funderIds: (funders.data ?? []).map((r) => r.id),
+    universityIds: (unis.data ?? []).map((r) => r.university_id),
   };
 }
 
-function assertVisible(scope: EscrowScope, row: any) {
+function assertVisible(
+  scope: EscrowScope,
+  row: Pick<Tables<"pay_escrow_accounts">, "funder_id" | "university_id">,
+) {
   if (scope.isAdmin) return;
   const mine =
     (row.funder_id && scope.funderIds.includes(row.funder_id)) ||
@@ -113,9 +122,10 @@ function assertVisible(scope: EscrowScope, row: any) {
   if (!mine) throw new Error("That escrow account is not available to you.");
 }
 
-async function balances(db: any, accountId: string): Promise<EscrowBalances> {
+async function balances(db: SupabaseClient<Database>, accountId: string): Promise<EscrowBalances> {
   const { data } = await db.rpc("pay_escrow_balances", { _account_id: accountId });
-  const r = (Array.isArray(data) ? data[0] : data) ?? {};
+  const r = data?.[0];
+  if (!r) throw new Error("Could not load the escrow account balance.");
   return {
     opening: num(r.opening),
     deposits: num(r.deposits),
@@ -126,8 +136,16 @@ async function balances(db: any, accountId: string): Promise<EscrowBalances> {
   };
 }
 
-async function logEvent(db: any, accountId: string, actorId: string, action: string, detail: any = {}) {
-  await db.from("pay_escrow_account_events").insert({ account_id: accountId, actor_id: actorId, action, detail });
+async function logEvent(
+  db: SupabaseClient<Database>,
+  accountId: string,
+  actorId: string,
+  action: string,
+  detail: Json = {},
+) {
+  await db
+    .from("pay_escrow_account_events")
+    .insert({ account_id: accountId, actor_id: actorId, action, detail });
 }
 
 /* --------------------------------- Read ---------------------------------- */
@@ -162,7 +180,7 @@ export async function loadEscrowWorkspace(ctx: Ctx): Promise<EscrowWorkspace> {
 
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  const rows = (data ?? []) as any[];
+  const rows = data ?? [];
   const ids = rows.map((r) => r.id);
 
   const [payoutsRes, movementsRes, fundersRes, unisRes] = await Promise.all([
@@ -183,20 +201,32 @@ export async function loadEscrowWorkspace(ctx: Ctx): Promise<EscrowWorkspace> {
       : Promise.resolve({ data: [] }),
     scope.isAdmin
       ? db.from("funders").select("id, name").order("name").limit(300)
-      : db.from("funders").select("id, name").in("id", scope.funderIds.length ? scope.funderIds : ["00000000-0000-0000-0000-000000000000"]),
+      : db
+          .from("funders")
+          .select("id, name")
+          .in(
+            "id",
+            scope.funderIds.length ? scope.funderIds : ["00000000-0000-0000-0000-000000000000"],
+          ),
     scope.isAdmin
       ? db.from("universities").select("id, name").order("name").limit(300)
       : db
           .from("universities")
           .select("id, name")
-          .in("id", scope.universityIds.length ? scope.universityIds : ["00000000-0000-0000-0000-000000000000"]),
+          .in(
+            "id",
+            scope.universityIds.length
+              ? scope.universityIds
+              : ["00000000-0000-0000-0000-000000000000"],
+          ),
   ]);
 
   const openByAccount = new Map<string, number>();
-  for (const p of (payoutsRes.data ?? []) as any[]) {
+  for (const p of payoutsRes.data ?? []) {
+    if (!p.escrow_account_id) continue;
     openByAccount.set(p.escrow_account_id, (openByAccount.get(p.escrow_account_id) ?? 0) + 1);
   }
-  const nameById = new Map(rows.map((r) => [r.id, r.name as string]));
+  const nameById = new Map(rows.map((r) => [r.id, r.name]));
 
   const accounts: ProgrammeAccount[] = [];
   for (const r of rows) {
@@ -226,7 +256,7 @@ export async function loadEscrowWorkspace(ctx: Ctx): Promise<EscrowWorkspace> {
   return {
     scope,
     accounts,
-    movements: ((movementsRes.data ?? []) as any[]).map((m) => ({
+    movements: (movementsRes.data ?? []).map((m) => ({
       id: m.id,
       accountId: m.account_id,
       accountName: nameById.get(m.account_id) ?? "—",
@@ -236,8 +266,8 @@ export async function loadEscrowWorkspace(ctx: Ctx): Promise<EscrowWorkspace> {
       description: m.description,
       createdAt: m.created_at,
     })),
-    funders: (fundersRes.data ?? []) as any[],
-    universities: (unisRes.data ?? []) as any[],
+    funders: fundersRes.data ?? [],
+    universities: unisRes.data ?? [],
     canManage: scope.isAdmin,
     canApprove: (await role(ctx, "super_admin")) || (await role(ctx, "finance_officer")),
   };
@@ -263,7 +293,8 @@ export type ProgrammeAccountInput = {
 
 async function assertManager(ctx: Ctx) {
   const scope = await resolveScope(ctx);
-  if (!scope.isAdmin) throw new Error("Only the bursary finance office can manage escrow accounts.");
+  if (!scope.isAdmin)
+    throw new Error("Only the bursary finance office can manage escrow accounts.");
   return scope;
 }
 
@@ -289,8 +320,13 @@ export async function saveProgrammeAccount(ctx: Ctx, input: ProgrammeAccountInpu
   };
 
   if (input.id) {
-    const existing = await db.from("pay_escrow_accounts").select("status").eq("id", input.id).maybeSingle();
-    if (existing.data?.status === "closed") throw new Error("A closed escrow account can no longer be edited.");
+    const existing = await db
+      .from("pay_escrow_accounts")
+      .select("status")
+      .eq("id", input.id)
+      .maybeSingle();
+    if (existing.data?.status === "closed")
+      throw new Error("A closed escrow account can no longer be edited.");
     const { error } = await db.from("pay_escrow_accounts").update(payload).eq("id", input.id);
     if (error) throw new Error(error.message);
     await logEvent(db, input.id, ctx.userId, "account_updated", payload);
@@ -319,7 +355,11 @@ export async function submitProgrammeAccount(ctx: Ctx, accountId: string) {
 
   const { error } = await db
     .from("pay_escrow_accounts")
-    .update({ status: "pending_approval", submitted_by: ctx.userId, submitted_at: new Date().toISOString() })
+    .update({
+      status: "pending_approval",
+      submitted_by: ctx.userId,
+      submitted_at: new Date().toISOString(),
+    })
     .eq("id", accountId);
   if (error) throw new Error(error.message);
   await logEvent(db, accountId, ctx.userId, "submitted_for_verification", {});
@@ -332,11 +372,17 @@ export async function decideProgrammeAccount(
 ) {
   await assertManager(ctx);
   const isApprover = (await role(ctx, "super_admin")) || (await role(ctx, "finance_officer"));
-  if (!isApprover) throw new Error("Only a finance officer or super admin can activate an escrow account.");
+  if (!isApprover)
+    throw new Error("Only a finance officer or super admin can activate an escrow account.");
   const db = await admin();
-  const acc = await db.from("pay_escrow_accounts").select("*").eq("id", input.accountId).maybeSingle();
+  const acc = await db
+    .from("pay_escrow_accounts")
+    .select("*")
+    .eq("id", input.accountId)
+    .maybeSingle();
   if (!acc.data) throw new Error("That escrow account could not be found.");
-  if (acc.data.status !== "pending_approval") throw new Error("This account is not awaiting verification.");
+  if (acc.data.status !== "pending_approval")
+    throw new Error("This account is not awaiting verification.");
   if (acc.data.submitted_by === ctx.userId && !(await role(ctx, "super_admin"))) {
     await db.from("pay_exceptions").insert({
       scope: "escrow",
@@ -345,7 +391,9 @@ export async function decideProgrammeAccount(
       reason: "The person who submitted this escrow account tried to activate it themselves.",
       actor_id: ctx.userId,
     });
-    throw new Error("You cannot activate an escrow account you submitted. A second approver must review it.");
+    throw new Error(
+      "You cannot activate an escrow account you submitted. A second approver must review it.",
+    );
   }
   if (input.decision === "reject" && (input.notes ?? "").trim().length < 10)
     throw new Error("Give a written reason of at least 10 characters when rejecting an account.");
@@ -360,9 +408,15 @@ export async function decideProgrammeAccount(
     })
     .eq("id", input.accountId);
   if (error) throw new Error(error.message);
-  await logEvent(db, input.accountId, ctx.userId, input.decision === "activate" ? "account_activated" : "account_rejected", {
-    notes: input.notes ?? "",
-  });
+  await logEvent(
+    db,
+    input.accountId,
+    ctx.userId,
+    input.decision === "activate" ? "account_activated" : "account_rejected",
+    {
+      notes: input.notes ?? "",
+    },
+  );
   return { ok: true };
 }
 
@@ -376,7 +430,10 @@ export async function setProgrammeAccountSuspension(
   const db = await admin();
   const { error } = await db
     .from("pay_escrow_accounts")
-    .update({ status: input.suspend ? "suspended" : "approved", decision_notes: input.reason?.trim() || null })
+    .update({
+      status: input.suspend ? "suspended" : "approved",
+      decision_notes: input.reason?.trim() || null,
+    })
     .eq("id", input.accountId);
   if (error) throw new Error(error.message);
   if (input.suspend) {
@@ -388,21 +445,37 @@ export async function setProgrammeAccountSuspension(
       actor_id: ctx.userId,
     });
   }
-  await logEvent(db, input.accountId, ctx.userId, input.suspend ? "account_suspended" : "account_reinstated", {
-    reason: input.reason ?? "",
-  });
+  await logEvent(
+    db,
+    input.accountId,
+    ctx.userId,
+    input.suspend ? "account_suspended" : "account_reinstated",
+    {
+      reason: input.reason ?? "",
+    },
+  );
   return { ok: true };
 }
 
 export async function depositToEscrow(
   ctx: Ctx,
-  input: { accountId: string; amount: number; reference?: string | null; description?: string | null },
+  input: {
+    accountId: string;
+    amount: number;
+    reference?: string | null;
+    description?: string | null;
+  },
 ) {
   await assertManager(ctx);
   const amount = Number(input.amount);
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter a deposit amount greater than zero.");
+  if (!Number.isFinite(amount) || amount <= 0)
+    throw new Error("Enter a deposit amount greater than zero.");
   const db = await admin();
-  const acc = await db.from("pay_escrow_accounts").select("status, name").eq("id", input.accountId).maybeSingle();
+  const acc = await db
+    .from("pay_escrow_accounts")
+    .select("status, name")
+    .eq("id", input.accountId)
+    .maybeSingle();
   if (!acc.data) throw new Error("That escrow account could not be found.");
   if (acc.data.status !== "approved")
     throw new Error("Deposits can only be recorded against an active escrow account.");
@@ -416,13 +489,20 @@ export async function depositToEscrow(
     created_by: ctx.userId,
   });
   if (error) throw new Error(error.message);
-  await logEvent(db, input.accountId, ctx.userId, "deposit_recorded", { amount, reference: input.reference ?? "" });
+  await logEvent(db, input.accountId, ctx.userId, "deposit_recorded", {
+    amount,
+    reference: input.reference ?? "",
+  });
   return { ok: true, balances: await balances(db, input.accountId) };
 }
 
-export async function closeProgrammeAccount(ctx: Ctx, input: { accountId: string; reason: string }) {
+export async function closeProgrammeAccount(
+  ctx: Ctx,
+  input: { accountId: string; reason: string },
+) {
   await assertManager(ctx);
-  if ((input.reason ?? "").trim().length < 5) throw new Error("Give a reason for closing this escrow account.");
+  if ((input.reason ?? "").trim().length < 5)
+    throw new Error("Give a reason for closing this escrow account.");
   const db = await admin();
 
   const open = await db
@@ -431,7 +511,9 @@ export async function closeProgrammeAccount(ctx: Ctx, input: { accountId: string
     .eq("escrow_account_id", input.accountId)
     .in("status", ["awaiting_verification", "ready", "reserved", "processing", "on_hold"]);
   if ((open.count ?? 0) > 0)
-    throw new Error(`This account still has ${open.count} payment(s) in progress. Close them first.`);
+    throw new Error(
+      `This account still has ${open.count} payment(s) in progress. Close them first.`,
+    );
 
   const unsettled = await db
     .from("pay_student_payouts")
@@ -463,7 +545,7 @@ export async function closeProgrammeAccount(ctx: Ctx, input: { accountId: string
 
 /** The active escrow account covering a funder / university / programme. */
 export async function resolveProgrammeAccount(
-  db: any,
+  db: SupabaseClient<Database>,
   input: { funderId?: string | null; universityId?: string | null; programmeCode?: string | null },
 ) {
   const { data } = await db
@@ -471,11 +553,12 @@ export async function resolveProgrammeAccount(
     .select("id, name, status, funder_id, university_id, programme_code")
     .eq("status", "approved")
     .limit(200);
-  const rows = (data ?? []) as any[];
-  const score = (r: any) => {
+  const rows = data ?? [];
+  const score = (r: (typeof rows)[number]) => {
     if (input.funderId && r.funder_id && r.funder_id !== input.funderId) return -1;
     if (input.universityId && r.university_id && r.university_id !== input.universityId) return -1;
-    if (input.programmeCode && r.programme_code && r.programme_code !== input.programmeCode) return -1;
+    if (input.programmeCode && r.programme_code && r.programme_code !== input.programmeCode)
+      return -1;
     return (
       (r.funder_id === input.funderId ? 4 : 0) +
       (r.university_id === input.universityId ? 2 : 0) +
@@ -489,7 +572,7 @@ export async function resolveProgrammeAccount(
   return best?.r ?? null;
 }
 
-export async function accountBalances(db: any, accountId: string) {
+export async function accountBalances(db: SupabaseClient<Database>, accountId: string) {
   return balances(db, accountId);
 }
 
